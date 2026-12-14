@@ -8,15 +8,15 @@ function Main() {
     return (
         <div>
             <Helmet>
-                <title>{headerData.name} - Portfolio</title>
+                <title>{headerData.name} | {headerData.title}</title>
             </Helmet>
             <Navbar />        
             <Landing />
             <About />
-            <Education />
-            <Skills />
             <Experience />
             <Projects />
+            <Education />
+            <Skills />
             {/* <Achievement /> */}
             <Contacts />
             <Footer />

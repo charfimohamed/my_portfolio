@@ -3,10 +3,8 @@ import profile_pic from '../assets/png/profile_pic.png'
 
 export const headerData = {
     name: 'Mohamed Charfi',
-    title: "Junior Data Analyst",
-    desciption:"As a dedicated and ambitious master's degree student at the École Polytechnique " +
-        "Fédérale de Lausanne (EPFL), " +
-        "I'm committed to using my diverse technological expertise to create meaningful impact, all while enjoying the journey.",
+    title: "Forward Deployed Engineer",
+    description: "I built the investor platform and investment data room from scratch at MAYA Private Capital Investments in Geneva.",
     image: profile_pic,
     resumePdf: resume
 }

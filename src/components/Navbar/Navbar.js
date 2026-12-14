@@ -213,7 +213,7 @@ function Navbar() {
 
                         <Fade left>
                             <NavLink
-                                to='/#resume'
+                                to='/#experience'
                                 smooth={true}
                                 spy='true'
                                 duration={2000}
@@ -225,6 +225,15 @@ function Navbar() {
                                     <span className={classes.drawerLinks}>
                                         Resume
                                     </span>
+                                </div>
+                            </NavLink>
+                        </Fade>
+
+                        <Fade left>
+                            <NavLink to='/#projects' smooth={true}>
+                                <div className={classes.drawerItem}>
+                                    <FaFolderOpen className={classes.drawerIcon} />
+                                    <span className={classes.drawerLinks}>Projects</span>
                                 </div>
                             </NavLink>
                         </Fade>

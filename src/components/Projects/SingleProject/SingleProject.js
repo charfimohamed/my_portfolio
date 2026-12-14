@@ -48,9 +48,18 @@ function SingleProject({ id, name, desc, tags, code, demo, image, theme }) {
                     >
                         {name}
                     </h2>
-                    <img src={image ? image : placeholder} alt={name} />
+                    <img
+                        src={image || placeholder}
+                        alt=""
+                        loading="lazy"
+                        onError={event => {
+                            if (event.currentTarget.getAttribute('src') !== placeholder) {
+                                event.currentTarget.src = placeholder;
+                            }
+                        }}
+                    />
                     <div className='project--showcaseBtn'>
-                        <a
+                        {demo && <a
                             href={demo}
                             target='_blank'
                             rel='noreferrer'
@@ -68,7 +77,7 @@ function SingleProject({ id, name, desc, tags, code, demo, image, theme }) {
                                 className={classes.icon}
                                 aria-label='Demo'
                             />
-                        </a>
+                        </a>}
                         <a
                             href={code}
                             target='_blank'

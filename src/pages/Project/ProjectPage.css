@@ -41,6 +41,11 @@
     width: 100%;
 }
 
+.project-search-status {
+    margin-top: 2rem;
+    text-align: center;
+}
+
 .project-grid {
     display: flex;
     gap: 4rem; 

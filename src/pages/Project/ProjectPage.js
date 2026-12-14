@@ -9,11 +9,13 @@ import './ProjectPage.css';
 import { SingleProject } from '../../components';
 import { ThemeContext } from '../../contexts/ThemeContext';
 import { fetchProjectsData } from '../../data/projectsData';  // Adjust the path as necessary
+import { selectedProjects } from '../../data/selectedProjects';
+import SelectedProjects from '../../components/Projects/SelectedProjects';
 import { headerData } from '../../data/headerData';
 
 function ProjectPage() {
     const [search, setSearch] = useState('');
-    const [projectsData, setProjectsData] = useState([]);  // State to hold fetched projects data
+    const [projectsData, setProjectsData] = useState(null);
     const { theme } = useContext(ThemeContext);
 
     useEffect(() => {
@@ -25,10 +27,13 @@ function ProjectPage() {
         getProjectsData();
     }, []);  // Empty dependency array ensures this runs only once when the component mounts
 
-    const filteredArticles = projectsData.filter((project) => {
-        const content = project.projectName + project.projectDesc + project.tags
-        return content.toLowerCase().includes(search.toLowerCase())
-    })
+    const query = search.trim().toLowerCase();
+    const highlights = selectedProjects.filter(project =>
+        [project.title, project.description, project.organization].join(' ').toLowerCase().includes(query)
+    );
+    const filteredArticles = (projectsData || []).filter(project =>
+        [project.projectName, project.projectDesc, ...project.tags].join(' ').toLowerCase().includes(query)
+    );
 
     const useStyles = makeStyles((t) => ({
         search : {
@@ -89,9 +94,16 @@ function ProjectPage() {
             </div>
            <div className="projectPage-container">
                <div className="projectPage-search">
-                   <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search project..." className={classes.search} />
+                   <input type="search" aria-label="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" className={classes.search} />
                </div>
-               <div className="project-container">
+               {highlights.length > 0 && (
+                   <section className="project-container">
+                       <h2 className="projects-heading" style={{color: theme.primary}}>Selected projects</h2>
+                       <SelectedProjects projects={highlights} />
+                   </section>
+               )}
+               {filteredArticles.length > 0 && <section className="project-container">
+                   <h2 className="projects-heading" style={{color: theme.primary}}>Public GitHub projects</h2>
                    <Grid className="project-grid" container direction="row" alignItems="center" justifyContent="center">
                         {filteredArticles.map(project => (
                             <SingleProject
@@ -107,7 +119,14 @@ function ProjectPage() {
                             />
                         ))}
                    </Grid>
-               </div>
+               </section>}
+               {projectsData && query && !filteredArticles.length && !highlights.length && (
+                   <p className="project-search-status" style={{color: theme.tertiary}} role="status">No matching projects.</p>
+               )}
+               {projectsData && !projectsData.length && !query && (
+                   <a className="project-search-status" style={{color: theme.tertiary}}
+                      href="https://github.com/charfimohamed?tab=repositories">Browse public repositories on GitHub</a>
+               )}
            </div>    
         </div>
     )

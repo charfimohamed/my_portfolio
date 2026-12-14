@@ -1,8 +1,6 @@
 export const aboutData = {
     title: "Who I am",
-    description1: "My name is Mohamed, I'm a master degree student at EPFL.",
-    description2: "I am a passionate data science master's student with a strong interest in turning data into useful insights. I enjoy working on projects involving machine learning, data analysis, and visualization.\n" +
-        "\n" +
-        "I am especially interested in applying data science to solve real-world problems in different fields like healthcare, finance, market analysis etc. I am eager to join a team where I can continue learning and contribute to exciting projects.",
+    description1: "I like following a question from the first look at the data to an application someone can use. At Philip Morris International, I built software for the people planning production shifts. In a project at EPFL, I used historical train delays to estimate how likely a traveler was to make a connection.",
+    description2: "I earned my master’s in Data Science and my bachelor’s in Communication Systems at EPFL. I’m also part of the content team for Applied Machine Learning Days Africa.",
     image: 1
 }
