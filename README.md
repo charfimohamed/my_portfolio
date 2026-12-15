@@ -1,42 +1,47 @@
-# My portfolio
+# [Mohamed Charfi](https://mohamedcharfi.com/) — Portfolio
 
-# [DEMO HERE](https://mohamedcharfi.com)
+The homepage brings visitors up to an iMac. Its clock wakes into a working desktop. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
 
-This project is a modified version of [Developer Portfolio](https://github.com/hhhrrrttt222111/developer-portfolio), enhanced to automatically fetch project data directly from your GitHub repositories. Additionally, some design tweaks have been made to improve the website's overall look and feel.
+## Local development
 
-## Modifications
+Use Node.js 20 or later. Run `npm ci`, then `npm run dev` and open [the portfolio](http://127.0.0.1:4321/) in Google Chrome. Useful shortcuts include [the desktop](http://127.0.0.1:4321/#intro), [Projects](http://127.0.0.1:4321/#projects) and [the résumé](http://127.0.0.1:4321/#resume).
 
-* **Dynamic Project Fetching:** Projects are now automatically pulled from your GitHub account, simplifying updates and ensuring your portfolio stays current with your latest work.
-* **Design Enhancements:** Minor design improvements have been implemented to enhance the visual appeal and user experience.
+Click the moon for dusk. Try the espresso or the physical keyboard. Clicking the display, pressing its space bar or double-clicking the mouse starts the welcome with sound. The muted option uses timed captions. The synthetic welcome and the Developer Mode voice clip are local recordings.
 
-## Getting Started
+Press **D** or click the cube for [Developer Mode](http://127.0.0.1:4321/#developer). Drag to orbit. Pick a model or use the part buttons. The slider separates the layers. In Lights, click a source to switch it on or off. Press R to reset and Escape to return. Developer Mode uses the original desk geometry and separate inspection materials. Without WebGL, visitors can open [Terminal](http://127.0.0.1:4321/#terminal) from this view.
 
-1. **Clone the Repository:**
+Double-click a desktop icon or tap it on a phone. Press Space with a file selected for Quick Look and / for Spotlight. Use Escape to leave a view. Click the wallpaper to put windows away and click again to restore them. On a wide desktop, drag a title bar to the left, right or top edge to tile or fill the screen. Double-click the title bar to restore it.
 
-   ```bash
-   git clone https://github.com/charfimohamed/my_portfolio.git
-   cd my_portfolio
-   ```
+The grid in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Share individual project URLs or add `/demo` for an interactive example, such as [the apartment](http://127.0.0.1:4321/#projects/aura/demo). The 25 self-contained demonstrations illustrate specific features with sample data. They never access a private account, external device or real terminal. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
-2. **Install Dependencies:**
+## Static release
 
-   ```bash
-   npm install
-   ```
+Netlify builds the main branch using the settings in [netlify.toml](netlify.toml).
 
-3. **Start the Development Server:**
+1. Run `npm run build`. The build bundles the Mac edition and copies the public assets to `dist/`. Previous builds are kept under `.local/`.
+2. Run `npm test` with Google Chrome installed. It starts an isolated preview and checks desktop and mobile navigation, all 25 projects, window controls, Mail, the PDF download, preferences and the static fallback.
+3. Run `npm run preview -- --port 4322` to [review the build](http://127.0.0.1:4322/). Check the opening with and without audio. Try the desktop on an actual phone before launch.
+4. Serve only the contents of `dist/` at the root of [mohamedcharfi.com](https://mohamedcharfi.com/) over HTTPS. Keep directory indexes enabled for old links and use `404.html` for missing pages. Hashed files under `/assets/` can use long-lived immutable caching. Revalidate HTML and stable filenames including the PDF. Publish new assets before the new homepage so existing tabs can finish loading modules.
 
-   ```bash
-   npm start
-   ```
+The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The welcome uses a temporary synthetic voice. The website needs no speech service at runtime.
 
-## Customization
+## Where to make updates
 
-* Update your personal details in the `src/data` folder.
-* update your github user name
-* The projects section will automatically populate with data from your GitHub repositories.
+| Change | Source |
+| --- | --- |
+| Homepage and metadata | [index.html](public/index.html) |
+| Desktop, windows and interactions | [mac.js](public/rooms/studio/mac.js), [windows.js](public/rooms/studio/windows.js), [os.js](public/rooms/studio/os.js) |
+| Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
+| 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
+| Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
+| Personal apps and interactive examples | [terminal.js](public/rooms/studio/terminal.js), [demos.js](public/rooms/studio/demos.js) and the corresponding `demo-*` modules |
+| Notes and Mail | [personal-apps.js](public/rooms/studio/personal-apps.js) |
+| Voice | Replace [welcome.mp3](public/rooms/studio/welcome.mp3) and update the duration, transcript timing and envelope in [welcome.js](public/rooms/studio/welcome.js). The Developer Mode clip is `inside.mp3` in the same folder. |
+| Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
+| Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 
-## Deployment
+The desk, catalogue and developer view share one WebGL 2 context. The apartment demo creates a separate renderer while open. Without WebGL, the same controls and content use stills rendered from the scenes. Changes to the scenes or ordering of entries should be reflected in those stills. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
 
-Easily deploy on platforms like Netlify, Firebase, or GitHub Pages.
+## Earlier version
 
+The [previous React portfolio](https://github.com/charfimohamed/my_portfolio/tree/a1fd83b7fc0f68bbab2fc199ad0e65ac744188e9) was adapted from [Developer Portfolio](https://github.com/hhhrrrttt222111/developer-portfolio). Its original source remains in the repository history.

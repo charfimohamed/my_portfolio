@@ -1,0 +1,4 @@
+Wood Table 001 by Dimitrios Savva (photography) and Rico Cilliers (processing)
+https://polyhaven.com/a/wood_table_001
+CC0. https://polyhaven.com/license
+Diffuse material, 2K. The desk shader controls the finish, light and grain direction.

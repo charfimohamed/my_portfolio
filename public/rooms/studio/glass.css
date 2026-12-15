@@ -1,0 +1,234 @@
+#mac {
+  --edge-light:
+    inset 0 1px 1px #ffffffa6, inset 1px 0 1px #ffffff4f, inset -1px -1px 1px #ffffff6b, inset 0 -3px 9px #e8f5ff25;
+  --pane: linear-gradient(146deg, #ffffff41, #c7def41c 39%, #c8ddff22 68%, #fff3), #c6d8ed1c;
+  --frost: blur(22px) saturate(150%);
+}
+#mac .mc-bar {
+  background: linear-gradient(#070e222e, #0b123518);
+  text-shadow: 0 1px 3px #07122954;
+  padding-inline: clamp(6px, 1cqw, 20px);
+}
+.mc-bar button[aria-expanded='true'],
+.mc-bar button:hover {
+  border-radius: 6px;
+}
+.mc-menu {
+  margin-top: 2px;
+  backdrop-filter: var(--frost);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fffd, #f5f8ffb8);
+  box-shadow:
+    var(--edge-light),
+    0 7px 34px #06204433,
+    0 1px 3px #07153322;
+  padding: 6px;
+  overflow: auto;
+  max-height: calc(100cqh - 48px);
+}
+.mc-menu button {
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.mc-search,
+.mc-preview {
+  border-radius: 24px;
+  background: linear-gradient(140deg, #ffffffdc, #ecf2ffe3);
+  box-shadow:
+    var(--edge-light),
+    0 18px 55px #00123259;
+}
+/* Full-bleed scenes with controls on separate pieces of glass. */
+#mac .mx-window,
+#mac .mc-window {
+  border-radius: 19px;
+}
+#mac .mx-immersive .mx-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(#0005, transparent);
+  border: 0;
+  color: white;
+  height: calc(var(--bar) + 8px);
+  text-shadow: 0 1px 5px #0007;
+}
+.mx-immersive .mx-title b {
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+.mx-immersive .mx-content {
+  height: 100%;
+}
+#mac .mx-immersive .mc-lights,
+#mac .sc-look {
+  border-radius: 99px;
+  border: 0;
+  backdrop-filter: blur(18px) saturate(135%);
+  background: linear-gradient(165deg, #fff2, transparent), #1522354a;
+  box-shadow:
+    var(--edge-light),
+    0 3px 13px #04163422;
+  color: white;
+}
+#mac .mx-immersive .mc-lights {
+  left: 13px;
+  top: 11px;
+  height: 32px;
+  padding: 0;
+  width: 79px;
+  justify-content: center;
+}
+#mac .sc-look {
+  width: 36px;
+  height: 34px;
+  right: 13px;
+}
+#mac .sc-look:hover,
+#mac .sc-look[aria-pressed='true'] {
+  background: #ffffffde;
+  color: #132039;
+}
+#mac .mc-toolbar button,
+#mac .mc-side button {
+  border-radius: 21px;
+}
+.mc-side button svg {
+  color: #007deb;
+}
+#mac .sc-collections {
+  gap: 0;
+  border-radius: 99px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px;
+  margin-inline: auto;
+  background: #1b1b2191;
+  box-shadow:
+    var(--edge-light),
+    0 3px 13px #04163422;
+  backdrop-filter: var(--frost);
+}
+#mac .sc-collections button {
+  border-radius: 30px;
+  padding: 0 1.45cqw;
+  height: 100%;
+  border: 0;
+  text-shadow: none;
+  color: white;
+  font-size: clamp(13px, 1.34cqw, 17px);
+}
+#mac .sc-collections button:hover {
+  background: #fff2;
+}
+#mac .sc-collections button[aria-pressed='true'] {
+  background: #fdfdffed;
+  color: #16161c;
+  box-shadow: 0 2px 6px #0002;
+}
+@container (width<640px) {
+  #mac .sc-collections {
+    width: 100%;
+  }
+  #mac .sc-collections button {
+    flex: auto;
+    font-size: clamp(11px, 3.25cqw, 14px);
+    padding: 0 0.5cqw;
+  }
+}
+@container (height<430px) {
+  #mac .sc-collections {
+    padding: 2px;
+  }
+  #mac .sc-collections button {
+    font-size: 12px;
+  }
+}
+@container (height<500px) and (aspect-ratio >= 1.08) {
+  #mac .mx-immersive .mx-title {
+    height: 41px;
+    padding-bottom: 0;
+  }
+  #mac .mx-immersive .mc-lights {
+    height: 26px;
+    top: 7px;
+  }
+  #mac .sc-look {
+    height: 27px;
+    width: 31px;
+  }
+}
+.finder.studio #home .pill {
+  background: linear-gradient(165deg, #ffffff21, transparent 59%), #161513dc;
+  box-shadow:
+    inset 0 1px 1px #fff8,
+    inset 0 -1px 3px #fff2,
+    0 5px 18px #27160920;
+  backdrop-filter: blur(16px) saturate(135%);
+}
+.finder.studio #home #silent {
+  background: #fffc;
+  color: #1b1918;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 1px #fffd,
+    inset 0 -1px 2px #fff9,
+    0 4px 18px #2716091a;
+  backdrop-filter: blur(16px) saturate(135%);
+}
+@media (max-aspect-ratio: 95/100) {
+  .finder.studio #home .pill {
+    background: #fcf9f2e8;
+  }
+  .finder.studio #home #silent {
+    background: #ffffff30;
+    color: white;
+  }
+}
+.finder.studio body[data-view='intro'].night #caption {
+  bottom: clamp(90px, 14dvh, 155px);
+  border-radius: 99px;
+  padding: 0.4em 0.9em;
+  background: #08173698;
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 1px #fff4;
+  font-size: clamp(13px, 1.2vw, 19px);
+  max-width: 94vw;
+}
+@media (max-width: 699px) {
+  .finder.studio body[data-view='intro'].night #caption {
+    bottom: calc(min(13.16vw, clamp(56px, 9.8dvh, 81.2px)) + max(env(safe-area-inset-bottom, 0px), 7px) + 16px);
+  }
+}
+@media (max-height: 440px) {
+  .finder.studio body[data-view='intro'].night #caption {
+    bottom: calc(min(13.16vw, 14dvh, 50px) + 18px);
+    font-size: 13px;
+  }
+}
+
+@container (aspect-ratio >= 1.08) {
+  .mx-immersive .sc-body {
+    top: calc(var(--bar) + 9px);
+  }
+}
+@container (height < 440px) {
+  #mac .mx-immersive {
+    --avail: calc(100cqh - 102px);
+  }
+}
+@container (height < 300px) and (aspect-ratio >= 1.08) {
+  .mx-immersive .sc-body {
+    width: 56%;
+    top: 41px;
+  }
+  .mx-immersive .sc-copy {
+    padding: 0;
+  }
+  .mx-immersive .sc-links {
+    margin: 0;
+  }
+}

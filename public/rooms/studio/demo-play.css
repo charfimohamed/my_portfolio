@@ -1,0 +1,318 @@
+.mc-demo .xp {
+  --base: #183b36;
+  --ink: #fffbee;
+  --tint: #fff2;
+  --hi: #f7d194;
+  --on: #352006;
+  display: grid;
+  align-content: center;
+  min-height: 100%;
+  padding: clamp(15px, 3cqh, 32px) 4cqw;
+  color: var(--ink);
+  background: var(--base);
+  text-align: center;
+}
+.xp-box {
+  width: min(100%, 105cqh, 925px);
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 1.75cqh, 19px);
+}
+.xp-box small {
+  opacity: 0.76;
+  font-size: 0.87em;
+  letter-spacing: 0.025em;
+}
+.xp-box h4 {
+  margin: 0;
+  letter-spacing: -0.042em;
+  font:
+    400 clamp(30px, min(7cqw, 6.5cqh), 58px)/1.06 Book,
+    Georgia,
+    serif;
+}
+.xp-box output {
+  font-size: 0.92em;
+  min-height: 1.43em;
+}
+.xp-view {
+  width: 100%;
+  position: relative;
+}
+#mac .xp-view svg {
+  stroke: none;
+  width: 100%;
+  height: auto;
+}
+.xp-tools,
+.xp-options {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.xp-tools {
+  width: 100%;
+}
+.xp-options {
+  gap: 5px;
+  padding: 5px;
+  background: var(--tint);
+  border-radius: 35px;
+}
+.xp-tools button,
+.xp-view button {
+  padding: 9px 18px;
+  background: var(--tint);
+  font-weight: 500;
+  border-radius: 35px;
+}
+.xp-tools button:hover,
+.xp-view button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.xp-tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.xp-options button {
+  background: none;
+}
+.xp-tools :is(button:first-child:not(.xp-options button), button[aria-pressed='true']) {
+  background: var(--hi);
+  color: var(--on);
+}
+.xp-range {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  white-space: nowrap;
+  flex: 1;
+  padding: 8px 16px;
+  max-width: 540px;
+}
+#mac .xp-range input[type='range'] {
+  flex: 1;
+  accent-color: var(--hi);
+  min-width: 86px;
+}
+.mc-demo .xp-music {
+  --base: radial-gradient(ellipse at 10% 20%, #884d46, #422336 50%, #201624);
+  --hi: #ffe2a2;
+}
+.xp-music .xp-view {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  justify-content: center;
+  margin: 2.6cqh auto;
+}
+.xp-lp {
+  width: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    conic-gradient(transparent 12%, #d7eaf333, transparent 30% 62%, #d7eaf333, transparent 80%),
+    repeating-radial-gradient(#141417, #141417 2px, #2a292d 3px, #101016 4px);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 10px 40px #0409166b,
+    inset 0 0 0 6px #09090f;
+}
+.xp-lp > div {
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #261926 0 6%, transparent 7%),
+    linear-gradient(34deg, #d37351 30%, #ffd779 30% 70%, #a95548 70%);
+}
+.xp-songs {
+  width: 44%;
+  display: grid;
+  gap: 6px;
+}
+.xp-songs button {
+  display: grid;
+  text-align: left;
+  padding: 1em 1.25em;
+  gap: 5px;
+  background: none;
+  border-radius: 16px;
+}
+.xp-songs button[aria-pressed='true'] {
+  background: #ffebe322;
+  color: #ffdea1;
+}
+.mc-demo .xp-tchu {
+  --base: #f1f2e8;
+  --ink: #2b3327;
+  --hi: #243628;
+  --on: white;
+  --tint: #25361a0e;
+}
+.xp-tchu .xp-view {
+  aspect-ratio: 640/328;
+  background:
+    linear-gradient(162deg, transparent 43%, #8bbaa728 43% 47%, transparent 47%),
+    repeating-radial-gradient(ellipse at 55% 130%, #2444300c, #2444300c 1px, transparent 2px, transparent 11px);
+  border-radius: 18px;
+}
+.xp-tchu .xp-view button {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: clamp(11px, 1.47cqw, 17px);
+  padding: 0.65em 0.77em;
+  background: #fff;
+  box-shadow: 0 2px 7px #3443271a;
+}
+.xp-tchu .xp-view button[aria-pressed='true'] {
+  color: white;
+  background: #ad352b;
+}
+.xp-tchu .xp-view button:enabled {
+  color: white;
+  background: #264932;
+  box-shadow: 0 0 0 4px #27573820;
+}
+.xp-tchu .xp-view button:disabled {
+  cursor: default;
+}
+.xp-tchu .xp-view button:enabled:hover {
+  box-shadow: 0 0 0 6px #27573838;
+}
+.mc-demo .xp-arcade {
+  --base: #171831;
+  --ink: #e3dffd;
+  --hi: #c7ff60;
+  --on: #181f10;
+}
+.xp-arcade .xp-view,
+.xp-ships .xp-view {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+  width: min(100%, 78cqh);
+}
+.xp-arcade .xp-view button,
+.xp-ships .xp-view button {
+  padding: 0;
+  aspect-ratio: 1;
+  line-height: 1.1;
+  border-radius: 8px;
+  min-height: 24px;
+  font-size: 0.92em;
+  background: var(--tint);
+}
+.xp-arcade .xp-view button[aria-pressed='true'] {
+  background: #7458b2;
+  box-shadow: inset 0 -4px #5e47a7;
+}
+.xp-arcade .xp-view button.is-path {
+  background: #bded7344;
+}
+.xp-arcade .xp-view button.is-path::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c7ff60;
+}
+.xp-arcade .xp-view button.is-path:disabled {
+  cursor: default;
+  background: #c7ff60;
+  color: #151a0c;
+  font-weight: 650;
+}
+.xp-arcade .xp-view button.is-path:disabled::after {
+  display: none;
+}
+.mc-demo .xp-ships {
+  --base: linear-gradient(40deg, #0c535b, #16707e, #183b61);
+  --ink: white;
+  --hi: #d2fbf9;
+  --on: #153941;
+}
+.xp-ships .xp-view {
+  grid-template-columns: repeat(7, 1fr);
+  width: min(100%, 69cqh);
+  gap: 6px;
+}
+.xp-ships .xp-view button:disabled {
+  background: #294c57;
+  cursor: default;
+  color: #c0ffde;
+}
+.mc-demo .xp-movies {
+  --base: #f5eee2;
+  --hi: #b85236;
+  --ink: #462717;
+}
+.mc-demo .xp-football {
+  --base: radial-gradient(ellipse at 50% 40%, #166342, #0e3429);
+  --hi: #c8ffc1;
+  --on: #113929;
+}
+.mc-demo .xp-mlops {
+  --base: #ffefe2;
+  --ink: #3a261c;
+  --hi: #b05a35;
+}
+.xp-mlops .xp-view {
+  background: radial-gradient(ellipse 21% 5% at 50% 92%, #98513429, transparent);
+}
+@container (width<510px) {
+  .xp-box {
+    gap: 3cqh;
+  }
+  .xp-options {
+    gap: 0;
+  }
+  .xp-options button {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .xp-range {
+    min-width: 100%;
+    padding: 4px;
+  }
+  .xp-music .xp-view {
+    margin-block: 1cqh;
+    gap: 5%;
+  }
+  .xp-songs {
+    width: 49%;
+  }
+  .xp-songs button {
+    padding: 10px;
+  }
+  .xp-ships .xp-view button {
+    font-size: 12px;
+  }
+  .xp-tchu .xp-view {
+    margin-block: 2em;
+  }
+  .xp-arcade .xp-view button {
+    border-radius: 5px;
+  }
+  .xp-tools {
+    gap: 7px;
+  }
+  .xp-football text,
+  .xp-movies text {
+    font-size: 23px;
+  }
+}
+.xp-ships .xp-view button.xp-found {
+  background: #fff1be;
+  color: #153941;
+}
+.xp-arcade .xp-view button:disabled {
+  cursor: default;
+  color: #d5f599;
+}

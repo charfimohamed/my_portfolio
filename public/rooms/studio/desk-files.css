@@ -1,0 +1,183 @@
+/* Desktop items live on the wallpaper even when windows cover part of it. */
+.mc-launch {
+  --tile: min(var(--file-size, 68px), max(48px, 16cqh));
+  position: absolute;
+  z-index: 0;
+  inset: max(39px, 4.5cqh) clamp(8px, 1cqw, 22px) clamp(76px, 12cqh, 110px);
+  touch-action: none;
+  overflow: visible;
+}
+#mac .mc-launch button {
+  position: absolute;
+  width: max(96px, calc(var(--tile) + 36px));
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  cursor: default;
+  touch-action: none;
+  color: white;
+  font-size: clamp(13px, 0.94cqw, 15px);
+  line-height: 1.24;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  text-shadow:
+    0 1px 3px #020716d9,
+    0 1px 8px #000b;
+  outline: none;
+}
+.df-icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--tile) + 10px);
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+.df-icon img {
+  display: block;
+  width: calc(var(--tile) * 0.9);
+  filter: drop-shadow(0 1px 1px #00133666) drop-shadow(0 3px 3px #000e2736);
+  -webkit-user-drag: none;
+}
+[data-launch='resume'] .df-icon img {
+  height: calc(var(--tile) * 0.92);
+  width: auto;
+  background: white;
+  border-radius: 2px;
+}
+.df-name {
+  padding: 1px 5px 2px;
+  border-radius: 5px;
+}
+.mc-launch button[aria-pressed='true'] {
+  z-index: 1;
+}
+.mc-launch button:is([aria-pressed='true'], :focus-visible) .df-name {
+  background: #0965d7;
+  text-shadow: none;
+}
+.mc-launch button:is([aria-pressed='true'], :focus-visible) .df-icon {
+  box-shadow:
+    inset 0 0 0 1.3px #ffffff65,
+    inset 0 0 0 2px #11203524;
+  background: #14213352;
+}
+.mc-launch button:active img {
+  filter: brightness(0.86);
+}
+.df-selection {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: #f8fbff2e;
+  border: 1px solid #ffffffb5;
+  box-shadow: 0 0 1px #0007;
+}
+.mc-menu hr {
+  height: 1px;
+  border: 0;
+  background: #1c222f26;
+  margin: 4px 8px;
+}
+.mc-menu button small {
+  float: right;
+  color: inherit;
+  font-size: inherit;
+  opacity: 0.6;
+}
+.mc-bar .mc-wifi {
+  margin-inline: 0.68em;
+  width: 1.37em;
+  height: 1.37em;
+}
+#mac .mc-bar [data-menu='Control'] svg {
+  width: 1.32em;
+  height: 1.32em;
+}
+.mc-bar svg {
+  filter: drop-shadow(0 0.5px 1px #0003);
+}
+.mc-bar time {
+  white-space: nowrap;
+}
+@container (width < 810px) {
+  .mc-bar button:is([data-menu='Edit'], [data-menu='Help']) {
+    display: none;
+  }
+}
+@container (width < 700px) {
+  #mac .mc-bar time {
+    font-size: 11px;
+  }
+  #mac .mc-launch button {
+    font-size: 13px;
+  }
+  .mc-launch {
+    inset: 44px 4px clamp(104px, 15cqh, 140px);
+  }
+  .mc-bar [data-menu='Finder'] {
+    max-width: 24cqw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+}
+@container (width < 475px) {
+  .mc-bar .mc-wifi {
+    display: none;
+  }
+}
+@container (width < 410px) {
+  .mc-bar button {
+    padding-inline: 0.42em;
+  }
+  .mc-bar time {
+    margin-right: 0.2em;
+  }
+}
+@container (width < 370px) {
+  .mc-bar [data-menu='Finder'] {
+    max-width: 30cqw;
+  }
+  .mc-bar button[data-menu='Control'] {
+    display: none;
+  }
+}
+@container (height < 440px) {
+  .mc-launch {
+    inset: 38px 3px 96px;
+  }
+  .mc-launch .df-icon {
+    width: calc(var(--tile) + 6px);
+  }
+  .mc-launch button {
+    width: 94px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mac.mc-invite #mac-dock :is([data-app='education'], [data-app='experience'], [data-app='projects']) .dock-tile {
+    animation: mc-nudge 0.65s ease-in-out;
+  }
+  #mac.mc-invite #mac-dock [data-app='experience'] .dock-tile {
+    animation-delay: 0.12s;
+  }
+  #mac.mc-invite #mac-dock [data-app='projects'] .dock-tile {
+    animation-delay: 0.24s;
+  }
+  @keyframes mc-nudge {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    44% {
+      translate: 0 -16%;
+    }
+  }
+}
+.mc-preview img.df-pdf {
+  height: min(72cqh, 780px);
+  object-fit: contain;
+  padding: 12px;
+  background: #0b102342;
+  filter: drop-shadow(0 3px 7px #0e162c33);
+}

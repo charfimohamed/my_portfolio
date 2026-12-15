@@ -1,0 +1,188 @@
+#mac-dock {
+  --pitch: 1.18;
+  --divider: 0.2;
+  position: absolute;
+  z-index: 16;
+  bottom: max(env(safe-area-inset-bottom, 0px), clamp(7px, 1.15cqh, 12px));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: end;
+  width: max-content;
+  padding: 0 0.13em;
+  font-size: min(6.86cqw, clamp(40px, 7cqh, 58px));
+  user-select: none;
+  border-radius: 0.46em;
+  background: linear-gradient(165deg, #ffffff28, #ffffff06 65%, #eef9ff18), #c6d8f32e;
+  box-shadow:
+    inset 0 1px 0.025em #fffb,
+    inset 0 -0.6px 1px #ffffff82,
+    inset 1px 0 1px #fff6,
+    inset -1px 0 0.8px #fff4,
+    inset 0 -0.04em 0.18em #eff8ff28,
+    0 0 0 0.6px #08132648,
+    0 0.08em 0.3em #05122954;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+@container (height < 440px) {
+  #mac-dock {
+    font-size: min(6.86cqw, 10cqh, 36px);
+  }
+}
+#mac-dock button {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: calc((var(--pitch) + var(--grow, 0)) * 1em);
+  height: 1.4em;
+  padding: 0 calc((var(--pitch) - 1) * 0.5em) 0.238em;
+  border: 0;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+  transition: width 155ms cubic-bezier(0.19, 0.8, 0.29, 1);
+}
+#mac-dock button:last-child {
+  margin-left: calc(var(--divider) * 1em);
+}
+#mac-dock button:last-child::before {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 1.02em;
+  left: calc(var(--divider) * -0.5em);
+  top: 0.16em;
+  background: #0d1c3959;
+  box-shadow: 1px 0 #fff5;
+}
+#mac-dock :is([data-running], [data-app='finder'])::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.07em;
+  translate: -50% 0;
+  width: max(0.085em, 3px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0.01em 0.025em #0615246b;
+}
+#mac-dock .dock-icon,
+#mac-dock .dock-tile {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+#mac-dock .dock-tile {
+  filter: drop-shadow(0 0.04em 0.04em #05112569);
+  pointer-events: none;
+}
+#mac-dock img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#mac-dock button:active .dock-tile {
+  filter: brightness(0.76) drop-shadow(0 1px 1px #03162e5e);
+}
+#mac-dock [data-app='resume'] img {
+  width: 69%;
+  height: 96%;
+  border-radius: 4%;
+  background: white;
+  margin-inline: auto;
+}
+#mac-dock [data-app='resume'] .dock-tile::after {
+  content: 'PDF';
+  position: absolute;
+  left: 7%;
+  bottom: 11%;
+  border-radius: 0.24em;
+  color: white;
+  letter-spacing: 0.03em;
+  padding: 0.12em 0.28em;
+  background: linear-gradient(#ff574a, #de261f);
+  box-shadow: 0 0.1em 0.2em #0004;
+  font:
+    700 0.19em/1 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+}
+#mac-dock button:focus-visible {
+  outline: none;
+}
+#mac-dock button:focus-visible .dock-icon {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  border-radius: 26%;
+}
+#mac-dock .dock-label {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 22px);
+  left: 50%;
+  translate: -50% 0;
+  opacity: 0;
+  padding: 5px 12px;
+  border-radius: 10px;
+  color: #141924;
+  background: #f3f6fcf5;
+  box-shadow: inset 0 1px 1px #fffffff5;
+  filter: drop-shadow(0 1px 1px #06112440) drop-shadow(0 3px 7px #06112433);
+  font:
+    500 13px/1.35 -apple-system,
+    BlinkMacSystemFont,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  white-space: nowrap;
+}
+#mac-dock .dock-label::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: #f3f6fcf5;
+}
+#mac-dock button:focus-visible .dock-label {
+  opacity: 1;
+}
+@media (hover: hover) {
+  #mac-dock:has(button:hover) button:not(:hover) .dock-label {
+    opacity: 0;
+  }
+  #mac-dock button:not(.dock-clicked):hover .dock-label {
+    opacity: 1;
+    transition: opacity 90ms 70ms;
+  }
+}
+@container (width < 520px) {
+  #mac-dock button:first-child .dock-label {
+    margin-left: 10px;
+  }
+  #mac-dock button:first-child .dock-label::after {
+    margin-left: -10px;
+  }
+  #mac-dock button:last-child .dock-label {
+    margin-left: -22px;
+  }
+  #mac-dock button:last-child .dock-label::after {
+    margin-left: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mac-dock button,
+  #mac-dock button:not(.dock-clicked):hover .dock-label {
+    transition: none;
+  }
+}

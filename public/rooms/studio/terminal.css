@@ -1,0 +1,122 @@
+.term-terminal {
+  height: 100%;
+  color: #f4f3f6;
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 6% 120%, #27324466, transparent 68%), #191a1e;
+  font:
+    400 clamp(12px, 2.27cqw, 16px)/1.58 'SF Mono',
+    Menlo,
+    Mono,
+    monospace;
+  letter-spacing: -0.01em;
+}
+.term-screen {
+  height: 100%;
+  padding: clamp(12px, 3cqw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+  touch-action: pan-y;
+}
+.term-log {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.term-log .term-echo {
+  margin-top: 0.68em;
+  color: #f3f3f6;
+}
+.term-log .term-echo:first-child {
+  margin-top: 0;
+}
+.term-log .term-who {
+  color: #9ee0b1;
+}
+.term-log .term-muted {
+  color: #b6bac4;
+}
+.term-log .term-warn {
+  color: #f7bf91;
+}
+.term-prompt {
+  display: flex;
+  gap: 1ch;
+  width: 100%;
+  margin-top: 0.68em;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.term-prompt span {
+  color: #9ee0b1;
+}
+#mac .term-prompt input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  outline: none !important;
+  border: 0;
+  cursor: text;
+  padding: 0;
+  border-radius: 0;
+  min-width: 8ch;
+  flex: 1;
+  background: none;
+  caret-color: #9ee0b1;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.term-paths {
+  display: flex;
+  gap: 0.25em 2ch;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.term-first {
+  margin-block: 0.45em 1em;
+}
+.term-command {
+  display: grid;
+  grid-template-columns: 13ch 1fr;
+}
+.term-log button {
+  color: #87cbff;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #87cbff87;
+}
+.term-log button:hover {
+  color: white;
+}
+@container (width < 430px) {
+  .term-prompt {
+    display: block;
+  }
+  #mac .term-prompt input {
+    display: block;
+    width: 100%;
+    height: 2.2em;
+    font-size: 16px;
+  }
+  .term-log button {
+    min-height: 2.2em;
+  }
+  .term-command {
+    align-items: center;
+  }
+}
+
+.term-prompt input::placeholder {
+  color: #858892;
+}
+.term-prompt input:focus::placeholder {
+  color: transparent;
+}
+@media (pointer: coarse) {
+  .term-prompt input:focus::placeholder {
+    color: #858892;
+  }
+}

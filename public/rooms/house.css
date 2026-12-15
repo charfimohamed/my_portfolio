@@ -1,0 +1,377 @@
+/* The original lamp composition is also available at ?classic. */
+body[data-view='home'] {
+  color: #fff8eb;
+}
+body[data-view='home'] #brand img {
+  filter: url(#ink);
+}
+body:is([data-view='home'], [data-view='intro']) #stage {
+  background: radial-gradient(ellipse at 66% 41%, #102c30, #051116 94%);
+}
+body[data-view='intro'] #stage:after {
+  display: none;
+}
+#screen-start {
+  position: absolute;
+  left: 51%;
+  top: 13%;
+  height: 71%;
+  width: 38%;
+  border-radius: 46%;
+}
+.name {
+  left: 9.45%;
+}
+h1 em {
+  color: #ffb879;
+}
+.pill {
+  background: #fff9ec;
+  color: #171410;
+}
+.name p {
+  margin-bottom: 2.8dvh;
+}
+.entry {
+  margin-top: 5.3dvh;
+}
+#shortcut {
+  margin-left: auto;
+}
+#speaker,
+#widen {
+  width: 44px;
+  margin-left: -10px;
+}
+#speaker svg,
+#widen svg {
+  width: 22px;
+  height: 22px;
+}
+#speaker[aria-pressed='false'] svg:first-child,
+#speaker[aria-pressed='true'] svg:last-child {
+  display: none;
+}
+#widen {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  transition: scale 0.3s;
+}
+#widen:hover {
+  scale: 1.08;
+}
+#caption {
+  bottom: 9%;
+  text-shadow: none;
+}
+.night #caption {
+  color: white;
+  text-shadow:
+    0 1px 8px black,
+    0 2px 13px black;
+}
+body.in-room #stage:after {
+  content: '';
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #10070064, transparent 22%, transparent 76%, #100900a1),
+    linear-gradient(90deg, #0b0a0a5c, #130d0740 35%, #07060499 68%, #0c0708a1);
+  transition: opacity 0.46s;
+  animation: dim 0.55s both;
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+body.busy.in-room #stage:after,
+body.wide #stage:after {
+  opacity: 0;
+}
+body.wide :is(header, footer) {
+  filter: drop-shadow(0 1px 3px #18110a);
+}
+#archive {
+  max-height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #fff5 transparent;
+}
+#entries {
+  overflow: visible;
+  max-height: none;
+}
+#entries li {
+  flex: none;
+}
+#shelves {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 1.1dvh;
+}
+#shelves button {
+  white-space: nowrap;
+  font-size: clamp(12px, 1.03vw, 19px);
+  letter-spacing: -0.01em;
+  min-height: 42px;
+  color: #fff9edbc;
+  position: relative;
+  transition: color 0.25s;
+}
+#shelves button[aria-pressed='true'],
+#shelves button:hover {
+  color: #fff8eb;
+}
+#shelves button[aria-pressed='true']:after {
+  position: absolute;
+  content: '';
+  inset: auto 0 3px;
+  height: 1px;
+  background: #fff8eb;
+}
+#shelves button:focus-visible {
+  outline-offset: -2px;
+}
+#heading,
+#archive {
+  transition:
+    opacity 0.42s,
+    transform 0.52s var(--ease);
+}
+body.wide #collection {
+  cursor: grab;
+  touch-action: none;
+}
+body.wide #collection:active {
+  cursor: grabbing;
+}
+body.wide :is(#archive, #heading) {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+}
+body[data-view='projects'] #entries {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.75dvh, 10px);
+  height: auto;
+  justify-content: flex-start;
+}
+body[data-view='projects'] #entries li {
+  flex: 0 0 auto;
+}
+body[data-view='projects'] #entries li > button {
+  height: auto;
+  min-height: clamp(57px, min(11.1dvh, 7.18vw), 144px);
+  transition: min-height 0.34s;
+}
+body[data-view='projects'].expanded #entries li > button {
+  min-height: clamp(42px, 6.94dvh, 102px);
+}
+body[data-view='projects'] .details {
+  max-width: 80%;
+  padding-bottom: 1.65dvh;
+  animation-delay: 0s;
+}
+body[data-view='projects'] .details a {
+  margin-right: 1.6em;
+  display: inline-flex;
+}
+body[data-view='projects'] #entries .open:before {
+  background: linear-gradient(90deg, #100e0ced, #15110cc2 68%, #17120c47);
+}
+body[data-view='projects'] #entries .details #test-light {
+  display: inline-block;
+  padding: 0;
+  border-bottom: 1px solid #fff8;
+  margin-top: 0.65em;
+  text-align: left;
+  width: auto;
+  height: auto;
+  line-height: 1.75;
+  font-size: inherit;
+}
+#entries #test-light:after,
+#entries #test-light:before {
+  display: none;
+}
+#lamp {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: clamp(55px, 10vw, 230px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  visibility: hidden;
+}
+body.wide #lamp {
+  pointer-events: auto;
+  visibility: visible;
+}
+#lamp:after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff6dc;
+  box-shadow:
+    0 0 0 6px #fff5,
+    0 1px 6px #6336;
+  transition: scale 0.3s;
+}
+#lamp:hover:after {
+  scale: 1.35;
+}
+body:not(.webgl, .booting)[data-view='home'] #stage,
+body:not(.webgl)[data-view='intro'] #stage {
+  background: #0b1d24 url('/four/stills/house.jpg') 65% center / cover;
+}
+body:not(.webgl)[data-view='intro'] #stage[data-frame='model'] {
+  background-image: url('/four/stills/house-hub.jpg');
+  background-position: center;
+}
+body:not(.webgl)[data-view='intro'] #stage[data-frame='gallery'] {
+  background-image: url('/images/resume/gallery.jpg');
+  background-position: center;
+}
+@media (max-aspect-ratio: 95/100) {
+  #screen-start {
+    width: 70%;
+    left: 15%;
+    height: 42%;
+    top: 12%;
+  }
+  .name {
+    top: 72%;
+    left: 50%;
+    text-align: center;
+    width: 100%;
+    transform: translate(-50%, -50%);
+  }
+  .name p {
+    margin-bottom: 1.75dvh;
+  }
+  .entry {
+    justify-content: center;
+    margin-top: 3.7dvh;
+  }
+  h1 {
+    font-size: min(14.8vw, 9.5dvh);
+  }
+  h1 em {
+    display: block;
+  }
+  body:not(.webgl, .booting)[data-view='home'] #stage {
+    background-position: 100% 12%;
+    background-size: auto 55%;
+    background-repeat: no-repeat;
+  }
+}
+@media (max-aspect-ratio: 17/20) {
+  #collection {
+    gap: 1.8dvh;
+  }
+  #heading {
+    font-size: min(14.6vw, 8.2dvh);
+  }
+  body.in-room #stage:after {
+    background: linear-gradient(#17130955, #120f0aa1 31%, #140e079f 73%, #16100870);
+  }
+  #shelves button {
+    font-size: clamp(11px, 3.14vw, 17px);
+  }
+  body[data-view='projects'] #entries li > button {
+    min-height: clamp(52px, 9.6dvh, 102px);
+  }
+  body[data-view='projects'].expanded #entries li > button {
+    min-height: clamp(41px, 6.8dvh, 70px);
+  }
+  body[data-view='projects'] .details {
+    max-width: 94%;
+  }
+  .expanded #collection {
+    gap: 1.2dvh;
+  }
+  #archive {
+    max-height: 100%;
+  }
+}
+@media (max-height: 630px) {
+  .expanded #heading {
+    display: none;
+  }
+  .expanded #archive {
+    grid-column: 2;
+  }
+  body[data-view='projects'] #entries li > button {
+    min-height: 42px;
+  }
+  body[data-view='projects'] #entries .open img,
+  body[data-view='projects'] #entries .open:before {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  #archive {
+    max-height: 100%;
+    overflow: auto;
+  }
+}
+#widen {
+  white-space: nowrap;
+  width: max-content;
+  font-size: var(--small);
+  gap: 9px;
+}
+#widen svg {
+  width: 18px;
+  height: 18px;
+}
+body.wide #lamp:after {
+  bottom: 3%;
+  left: calc(50% - 4px);
+}
+body.in-room:not(.wide):not(.busy) #stage:after {
+  animation: dim 0.58s 0.14s backwards;
+}
+body.wide #stage:after {
+  animation: none;
+}
+#test-light {
+  cursor: pointer;
+}
+body.in-room #archive {
+  overscroll-behavior: contain;
+}
+@media (max-width: 520px) {
+  #widen {
+    gap: 6px;
+    font-size: 11px;
+  }
+  #widen svg {
+    width: 15px;
+    height: 15px;
+  }
+  body.wide #exit span {
+    display: none;
+  }
+}
+@media (max-height: 490px) {
+  #collection {
+    padding: calc(var(--top) + 37px) 7vw calc(var(--bottom) + 35px);
+  }
+  body[data-view='projects'] #entries li > button {
+    min-height: 38px;
+  }
+}

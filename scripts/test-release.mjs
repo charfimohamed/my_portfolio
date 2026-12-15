@@ -1,0 +1,279 @@
+// Run against the finished static build, with an isolated Chrome profile.
+import { extras } from './test-extras.mjs';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { access, readFile } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
+import { chromium } from 'playwright-core';
+
+const root = new URL('../', import.meta.url);
+const app = (page, name) => page.locator(`[data-window="${name}"]`);
+const route = (page, hash) => page.waitForURL((url) => url.hash === hash);
+
+async function checkProjects(page) {
+  const projects = app(page, 'projects');
+  const ids = new Set();
+  for (const shelf of await projects.locator('[data-shelf]').all()) {
+    await shelf.click();
+    const files = await projects.locator('[data-file]').all();
+    assert(files.length, `Empty category: ${await shelf.getAttribute('data-shelf')}`);
+    for (const file of files) {
+      const id = await file.getAttribute('data-file');
+      assert(id && !ids.has(id), `Invalid or duplicate project: ${id}`);
+      ids.add(id);
+      await file.click();
+      await route(page, '#projects/' + id);
+      assert.equal(await projects.locator('h2').textContent(), await file.getAttribute('aria-label'), id);
+      assert((await projects.locator('p').textContent()).trim(), `Missing description for ${id}`);
+      await file.locator('img').evaluate((image) => image.decode());
+      const trial = projects.locator('.sc-demo');
+      await trial.click();
+      await route(page, '#projects/' + id + '/demo');
+      const panel = projects.locator('.mc-demo');
+      await panel.locator(':scope > *').first().waitFor({ state: 'attached' });
+      assert(
+        (await panel.locator('button,input,canvas,[tabindex],select,a,textarea').count()) > 0,
+        'No interaction for ' + id,
+      );
+      await projects.locator('.dm-back').click();
+      await route(page, '#projects/' + id);
+      await panel.waitFor({ state: 'hidden' });
+    }
+  }
+  assert.equal(ids.size, 25, 'Expected the complete project collection');
+  console.log(`Checked ${ids.size} project routes, descriptions, demos and covers`);
+}
+
+async function desktop(page, url) {
+  const dock = (key) => page.locator(`[data-app="${key}"]`).click();
+  const scene = (key) => app(page, key).locator('canvas:not(.sc-still)').waitFor();
+  await page.goto(url);
+  await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await page.locator('body.webgl').waitFor();
+  await page.keyboard.press('t');
+  assert.equal(page.url(), url);
+  await page.locator('#silent').click();
+  await page.locator('#mac.mc-live').waitFor();
+  assert.equal(await page.locator('[data-window]:visible').count(), 0);
+  for (const key of ['education', 'experience', 'projects']) {
+    const dockIcon = await page.locator(`[data-app="${key}"] img`).getAttribute('src');
+    const launcher = page.locator(`[data-launch="${key}"] img`);
+    await launcher.evaluate((image) => image.decode());
+    assert.equal(await launcher.getAttribute('src'), dockIcon, key + ' desktop icon');
+    assert.equal(await page.locator(`[data-room="${key}"] img`).getAttribute('src'), dockIcon, key + ' Finder icon');
+  }
+  await page.locator('#caption').waitFor();
+  await page.locator('#speaker').click();
+  await page.locator('#caption').waitFor({ state: 'hidden' });
+  await page.locator('#speaker').click();
+
+  await page.locator('[data-launch=education]').dblclick();
+  await scene('education');
+  await page.keyboard.press('ArrowRight');
+  await route(page, '#education/2');
+  await app(page, 'education').locator('[data-action=close]').click();
+  await dock('finder');
+  const finder = app(page, 'finder');
+  await finder.locator('[data-action=list]').click();
+  assert.deepEqual(await finder.locator('.mc-kind:visible').allTextContents(), Array(3).fill('Application'));
+  await finder.locator('[data-room=experience]').click();
+  await page.keyboard.press('Space');
+  assert.equal(
+    await page.locator('.mc-preview-title img').getAttribute('src'),
+    await page.locator('[data-app=experience] img').getAttribute('src'),
+  );
+  await page.locator('.mc-preview [data-action=open]').click();
+  await scene('experience');
+  await app(page, 'experience').locator('a[href^="#projects/"]').first().click();
+  await scene('projects');
+  const project = page.url();
+  await app(page, 'projects').locator('[data-action=min]').click();
+  await scene('experience');
+  await dock('projects');
+  await scene('projects');
+  assert.equal(page.url(), project, 'Restoring the window must preserve the selected project');
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual(page.url(), project, 'After a Dock launch the arrow keys should navigate the app');
+  await checkProjects(page);
+  const active = app(page, 'projects');
+  await active.locator('.sc-browse').click();
+  assert.equal(await active.locator('[data-project]:visible').count(), 25);
+  await active.locator('.sc-filter input').fill('Mistral');
+  assert.equal(await active.locator('[data-project]:visible').count(), 1);
+  await page.keyboard.press('Enter');
+  await route(page, '#projects/course');
+  await active.locator('.sc-library').waitFor({ state: 'hidden' });
+  await page.locator('[data-menu=Window]').click();
+  await page.locator('.mc-menu [data-action=left]').click();
+  await page.locator('[data-window=projects][data-tile=left]').waitFor();
+  await active.locator('.mx-title').dblclick();
+  await page.locator('[data-window=projects]:not([data-tile])').waitFor();
+
+  await page.locator('[data-shelf=Personal]').click();
+  await app(page, 'projects').locator('[data-file=aura]').click();
+  await page.locator('a[href="#projects/aura/lamp"]').click();
+  await page.locator('.mg-light').click();
+  assert.equal(await page.locator('.mg-light').getAttribute('aria-pressed'), 'false');
+  await page.keyboard.press('Escape');
+  await route(page, '#projects/aura');
+
+  // Only inspect the composed URL. Never open the external mail client.
+  await dock('contact');
+  const mail = app(page, 'contact');
+  await mail.locator('input').fill('Café & tea');
+  await mail.locator('textarea').fill('Hello / #1');
+  const draft = new URL(await mail.locator('a.mc-compose-open').getAttribute('href'));
+  assert.equal(draft.protocol, 'mailto:');
+  assert.equal(draft.searchParams.get('subject'), 'Café & tea');
+  assert.equal(draft.searchParams.get('body'), 'Hello / #1');
+  await mail.locator('[data-action=min]').click();
+  await mail.waitFor({ state: 'hidden' });
+  await dock('contact');
+  assert.equal(await mail.locator('textarea').inputValue(), 'Hello / #1');
+
+  await dock('about');
+  await app(page, 'about').locator('.mc-note-links button').first().click();
+  const preview = app(page, 'resume');
+  await preview.locator('.pv-next').click();
+  await preview.locator('.pv-count b').filter({ hasText: /^2$/ }).waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), preview.locator('[download]').click()]);
+  assert.deepEqual(await readFile(await download.path()), await readFile(new URL('dist/resume.pdf', root)));
+  await page.locator('.mc-bar [data-action=search]').click();
+  await page.getByRole('searchbox').fill('Mistral');
+  await page.keyboard.press('Enter');
+  await route(page, '#projects/course');
+  await page.goBack();
+  await route(page, '#resume');
+  await page.goForward();
+  await scene('projects');
+  await dock('settings');
+  const wallpaper = app(page, 'settings').locator('[data-wallpaper][aria-pressed=false]').first();
+  const choice = await wallpaper.getAttribute('data-wallpaper');
+  await wallpaper.click();
+  await page.reload();
+  await page.locator('#loader').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('[data-wallpaper][aria-pressed=true]').getAttribute('data-wallpaper'), choice);
+}
+
+async function mobile(page, url) {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.includes('webgl') ? null : get.call(this, type, ...args);
+    };
+  });
+  await page.goto(url);
+  await page.locator('#listen').tap();
+  await page.locator('#mac.mc-live').waitFor();
+  await page.locator('#speaker[aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('body.webgl').count(), 0);
+  await page.locator('[data-launch=experience]').tap();
+  await app(page, 'experience').locator('[data-file="4"]').tap();
+  await route(page, '#experience/4');
+  await app(page, 'experience').locator('[data-action=close]').tap();
+  await page.locator('.mc-bar [data-action=developer]').tap();
+  await page.locator('.dev-fallback button').tap();
+  await route(page, '#terminal');
+  await app(page, 'terminal').locator('.term-prompt input').waitFor();
+  await app(page, 'terminal').locator('[data-action=close]').tap();
+  await page.locator('[data-launch=projects]').tap();
+  await page.locator('[data-shelf=MAYA]').tap();
+  const projects = app(page, 'projects');
+  await projects.locator('[data-file]').first().tap();
+  await projects.locator('.sc-browse').tap();
+  const first = projects.locator('[data-project=aura]');
+  const next = projects.locator('[data-project=investor-platform]');
+  assert((await next.boundingBox()).y > (await first.boundingBox()).y, 'Project categories must not overlap');
+  await first.tap();
+  await route(page, '#projects/aura');
+  await projects.locator('h2').waitFor();
+  await projects.locator('[data-action=close]').tap();
+  await page.locator('[data-launch=education]').tap();
+  await app(page, 'education').locator('h2').waitFor();
+  await page.locator('[data-app=experience]').tap();
+  await app(page, 'experience').locator('h2').waitFor();
+  await app(page, 'experience').locator('[data-file="3"]').tap();
+  await app(page, 'experience').locator('.sc-world[style*="experience-3.jpg"]').waitFor();
+  await page.goto(url + '#rooms/projects');
+  await route(page, '#projects');
+  await projects.waitFor();
+}
+
+async function landscape(page, url) {
+  await page.goto(url + '#projects/aura/demo');
+  await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await page.locator('.au-scene canvas').waitFor();
+  const panel = page.locator('.mc-demo');
+  const lights = panel.locator('.au-switches button');
+  assert.equal(await lights.count(), 3);
+  for (const [width, height] of [[844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => innerWidth === window.visualViewport.width);
+    assert(await panel.evaluate((node) => node.scrollHeight <= node.clientHeight + 1),
+      'All apartment switches should fit beside the 3D view at ' + width);
+    const lamp = lights.last();
+    const before = await lamp.getAttribute('aria-pressed');
+    await lamp.tap();
+    assert.notEqual(await lamp.getAttribute('aria-pressed'), before);
+  }
+}
+
+async function run(browser, url, test, options) {
+  const page = await browser.newPage(options);
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.stack || error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
+  });
+  try {
+    await test(page, url);
+    assert.deepEqual(errors, [], `Chrome reported errors on ${test.name}`);
+    console.log(`Passed ${test.name}`);
+  } catch (error) {
+    console.error(`${test.name} failed at ${page.url()}`, ...errors);
+    throw error;
+  } finally {
+    await page.close();
+  }
+}
+
+await access(new URL('dist/index.html', root));
+const server = spawn(process.execPath, ['server.mjs', '--dist', '--port', '0'], {
+  cwd: root,
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+const stopped = once(server, 'exit');
+let browser;
+try {
+  const output = createInterface({ input: server.stdout });
+  const ready = once(output, 'line', { signal: AbortSignal.timeout(5000) });
+  const [line] = await Promise.race([ready, stopped]);
+  const url = String(line).match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+  assert(url, `Failed to start the preview server: ${line}`);
+  browser = await chromium.launch({
+    channel: 'chrome',
+    args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [],
+  });
+  await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
+  await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });
+  await run(browser, url, landscape, {
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  await run(browser, url, mobile, {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+} finally {
+  server.kill();
+  await Promise.all([stopped, browser?.close()]);
+}

@@ -1,0 +1,198 @@
+.mx-window {
+  position: absolute;
+  --bar: 46px;
+  --width: 620px;
+  --height: 446px;
+  --avail: calc(100cqh - clamp(130px, 16cqh, 154px));
+  --ww: min(var(--width), 100cqw - 34px);
+  --hh: min(var(--height), var(--avail));
+  left: clamp(10px, calc((100% - var(--ww)) / 2 + var(--dx, 0px)), 100% - var(--ww) - 10px);
+  top: clamp(40px, calc((100% - var(--hh)) / 2 - 31px + var(--dy, 0px)), 100% - var(--hh) - 86px);
+  width: var(--ww);
+  height: var(--hh);
+  background: white;
+  box-shadow:
+    0 0 0 1px #10122b38,
+    0 7px 18px #03152c18,
+    0 22px 65px -6px #0c122969;
+  overflow: hidden;
+  border-radius: 14px;
+}
+[data-window='about'] {
+  --dx: 55px;
+  --dy: -34px;
+}
+[data-window='contact'] {
+  --width: 595px;
+  --height: 432px;
+  --dx: -52px;
+  --dy: 35px;
+}
+[data-window='resume'] {
+  --width: 725px;
+  --height: 770px;
+  --dx: 80px;
+}
+.mx-immersive {
+  --width: clamp(885px, 79cqw, 1460px);
+  --height: min(80cqh, 890px);
+}
+[data-window='education'] {
+  --dx: -1.7cqw;
+  --dy: -0.85cqh;
+}
+[data-window='projects'] {
+  --dx: 1.7cqw;
+  --dy: 0.85cqh;
+}
+.mx-window.mc-max {
+  --ww: calc(100cqw - 16px);
+  --hh: var(--avail);
+  --dx: 0px;
+  --dy: 0px;
+  left: 8px;
+  top: 39px;
+}
+.mx-back {
+  box-shadow:
+    0 0 0 1px #0002,
+    0 5px 18px #0b14342d;
+}
+.mx-back .mc-lights:not(:hover) button {
+  background: #c6c6c8;
+}
+.mx-title {
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 90px;
+  background: linear-gradient(#fff, #f6f6f8);
+  border-bottom: 1px solid #0002;
+}
+.mx-title b {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-title .mc-lights {
+  width: 85px;
+}
+.mx-content {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  height: calc(100% - var(--bar));
+  width: 100%;
+}
+@container (width < 695px) {
+  .mx-window {
+    --bar: 44px;
+    --ww: calc(100cqw - 16px);
+    --dx: 0;
+    --dy: 0;
+    left: 8px;
+    top: calc((100% - var(--hh)) / 2 - 25px);
+  }
+  .mx-window.mx-immersive {
+    --height: 72cqh;
+  }
+  .mx-title {
+    padding: 0 79px;
+  }
+}
+@container (height < 565px) {
+  .mx-window {
+    --bar: 36px;
+    --avail: calc(100cqh - 119px);
+    top: 36px;
+  }
+}
+@container (width < 700px) {
+  .mx-back {
+    visibility: hidden;
+  }
+  #mac [data-window] .mc-lights button {
+    position: relative;
+  }
+  #mac [data-window] .mc-lights button::after {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
+  }
+}
+
+.mx-grip {
+  display: none;
+}
+@container (min-width: 700px) {
+  .mx-window:not(.mc-max) {
+    width: var(--manual-width, var(--ww));
+    height: var(--manual-height, var(--hh));
+  }
+  .mx-window:not(.mc-max) .mx-grip {
+    display: block;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
+    touch-action: none;
+  }
+}
+
+#mac [data-window].mc-max,
+#mac [data-tile] {
+  translate: none !important;
+}
+#mac [data-tile] {
+  --w: calc(50cqw - 12px);
+  --h: calc(100cqh - clamp(130px, 16cqh, 154px));
+  width: var(--w);
+  height: var(--h);
+  left: 8px;
+  top: 39px;
+}
+#mac [data-tile='max'] {
+  width: calc(100cqw - 16px);
+}
+#mac [data-tile='right'] {
+  left: calc(50cqw + 4px);
+}
+#mac .mc-window[data-tile] {
+  --side: 0px;
+}
+#mac .mc-window[data-tile] :is(.mc-side, [data-action='side'], [data-action='preview'], .mc-toolbar i),
+#mac [data-tile] .mx-grip {
+  display: none;
+}
+#mac .mc-window[data-tile] .mc-toolbar {
+  padding: 0 11px 0 85px;
+  gap: 1px;
+}
+#mac .mc-window[data-tile] .mc-lights {
+  width: 82px;
+}
+.mx-snap {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  background: #cee6ff50;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 2px #ffffffb8,
+    0 6px 30px #07143130;
+  backdrop-filter: blur(5px);
+}
+#mac [data-drag] {
+  touch-action: none;
+}
+#mac .mc-menu {
+  max-height: calc(100cqh - 42px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}

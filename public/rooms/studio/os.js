@@ -1,0 +1,255 @@
+import { showcase } from './showcase.js';
+import { journey, shelves } from '/four/content.js';
+import { soundtrack } from '/four/audio.js';
+import { createDesktop } from './mac.js';
+import { welcome } from './welcome.js';
+
+const $ = (selector) => document.querySelector(selector);
+const stage = $('#stage'),
+  screen = $('#mac'),
+  caption = $('#caption');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let world = { enabled: false, render() {} };
+try {
+  const context = stage
+    .querySelector('canvas')
+    .getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' });
+  if (context) world = (await import('./renderer.js')).createWorld(stage, context, reduced);
+} catch (error) {
+  console.warn('3D unavailable, using stills.', error);
+  document.body.classList.remove('webgl');
+}
+const voice = soundtrack('mac', welcome);
+const collections = {
+  education: journey.Education,
+  experience: journey.Experience,
+  projects: Object.values(shelves).flat(),
+};
+const desktop = createDesktop({
+  collections,
+  record,
+  home: () => route('home'),
+  voice,
+  reduced,
+  world,
+  explore: route,
+});
+const exhibit = showcase({ world, desktop, reduced, voice, route, record });
+let current = 'home';
+const aliases = {
+  gallery: 'intro',
+  rooms: 'intro',
+  work: 'projects',
+  skills: 'about',
+  contacts: 'contact',
+  desktop: 'intro',
+};
+const titles = {
+  home: 'Forward Deployed Engineer',
+  terminal: 'Terminal',
+  developer: 'Developer Mode',
+  intro: 'My Mac',
+  education: 'Education',
+  experience: 'Experience',
+  projects: 'Projects',
+  finder: 'Applications',
+  contact: 'Contact',
+  resume: 'Résumé',
+  about: 'About me',
+  settings: 'Desktop Settings',
+};
+let inMac = false,
+  arrival = 0,
+  settled = false,
+  destination,
+  searchPending = false;
+const desk = { view: 'home' },
+  approach = { view: 'intro' };
+const canvas = stage.querySelector('canvas');
+canvas.addEventListener('webglcontextlost', desktop.refresh);
+canvas.addEventListener('staticviews', desktop.refresh);
+canvas.addEventListener('webglcontextrestored', desktop.refresh);
+
+function record(path, replace = false, fromHistory = false) {
+  const [section, id] = path.split('/');
+  if (section !== 'developer') current = path;
+  const selected =
+    section === 'projects'
+      ? collections.projects.find((item) => item.id === id)
+      : Object.hasOwn(collections, section)
+        ? collections[section][Number(id) - 1]
+        : undefined;
+  document.title = 'Mohamed Charfi — ' + (selected?.title || titles[section]);
+  const address = location.pathname + location.search + (path === 'home' ? '' : '#' + path);
+  if (!fromHistory && address !== location.pathname + location.search + location.hash)
+    history[replace ? 'replaceState' : 'pushState']({}, '', address);
+}
+
+function route(request, { history = false, sound, initial = false, search = false } = {}) {
+  searchPending = search;
+  // Bookmarks from the former gallery open the corresponding app.
+  const original = request.replace(/^#\/?/, '');
+  const normalized = original === 'rooms/lamp' ? 'projects/aura/lamp' : original.replace(/^rooms\//, '');
+  const [name, ...parts] = normalized.split('/');
+  const key = Object.hasOwn(aliases, name) ? aliases[name] : name;
+  const path = !Object.hasOwn(titles, key)
+    ? 'home'
+    : Object.hasOwn(collections, key)
+      ? [key, ...parts].join('/')
+      : key;
+  const legacy = name === 'rooms' || name === 'gallery' || normalized !== original;
+  if (key === 'developer') {
+    if (initial) route('intro', { initial: true, history: true });
+    record(path, legacy, history);
+    exhibit.open(current);
+    return;
+  }
+  if (exhibit.active) {
+    const restored = path === exhibit.origin;
+    exhibit.hide();
+    if (restored) {
+      record(path, legacy, history);
+      return;
+    }
+  }
+  record(path, legacy, history && !legacy);
+  const wasInMac = inMac;
+  inMac = path !== 'home';
+  if (!inMac || !wasInMac) {
+    document.body.dataset.view = inMac ? 'intro' : 'home';
+    document.body.classList.toggle('night', inMac);
+    $('header').hidden = $('#home').hidden = inMac;
+    desktop.activate(inMac);
+    screen.inert = true;
+    caption.hidden = true;
+    if (!initial) $('main').focus({ preventScroll: true });
+  }
+  if (!inMac) {
+    voice.pause();
+    voice.sound(false);
+    screen.classList.remove('mc-live');
+    return;
+  }
+  if (!wasInMac) {
+    if (sound !== undefined) voice.sound(sound);
+    if (!initial && !history && !search && key === 'intro') voice.start();
+    arrival = performance.now();
+    settled = initial || history || reduced.matches || !world.enabled;
+    if (settled && !initial) world.render(approach, arrival, 1.85, 0);
+    screen.classList.toggle('mc-live', settled);
+    screen.inert = !settled;
+  }
+  destination = path;
+  if (settled) {
+    desktop.show(destination);
+    if (searchPending) desktop.search();
+  }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) return;
+  if (exhibit.active) {
+    exhibit.draw(now);
+    return;
+  }
+  if (!inMac) {
+    world.render(desk, now, 0, 0);
+    return;
+  }
+  const { story, line, energy } = voice.tick(now);
+  const hideCaption = !voice.playing || !line;
+  if (caption.hidden !== hideCaption) {
+    caption.hidden = hideCaption;
+    caption.setAttribute('aria-live', caption.hidden ? 'off' : 'polite');
+  }
+  if (line && caption.textContent !== line) caption.textContent = line;
+  if (story >= 0.999 && voice.playing) voice.pause();
+  if (!settled) {
+    const t = Math.max(0, now - arrival) / 1000;
+    if (t < 1.85 && !reduced.matches && world.enabled) {
+      world.render(approach, now, t, energy);
+      return;
+    }
+    world.render(approach, now, 1.85, 0);
+    settled = true;
+    screen.classList.add('mc-live');
+    screen.inert = false;
+    if (destination !== 'intro') desktop.show(destination);
+    if (searchPending) desktop.search();
+  }
+  desktop.draw(now, energy, story);
+}
+const tools = document.createElement('div');
+tools.className = 'desk-tools';
+tools.innerHTML = `<button id="light" aria-label="Evening light" title="Evening light" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg></button>
+<button id="inspect" title="Developer Mode (D)" aria-label="Developer Mode">${$('[data-action=developer] svg').outerHTML}</button>`;
+$('header').insertBefore(tools, $('#menu-button'));
+$('#light').hidden = !world.enabled;
+$('#light').onclick = () => {
+  const dusk = document.body.classList.toggle('dusk');
+  $('#light').setAttribute('aria-pressed', dusk);
+  $('#light').title = dusk ? 'Daylight' : 'Evening light';
+  $('#light').innerHTML = dusk
+    ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg>';
+  window.dispatchEvent(new CustomEvent('studio-light', { detail: dusk }));
+};
+$('#inspect').onclick = () => route('developer');
+window.addEventListener('desk-cue', (e) => {
+  if (voice.enabled) voice.cue(e.detail === 'coffee' ? 'open' : 'next');
+});
+const browse = $('#menu-button');
+browse.removeAttribute('aria-expanded');
+browse.removeAttribute('aria-controls');
+browse.setAttribute('aria-label', 'Search my Mac');
+browse.onclick = () => route('intro', { search: true, sound: false });
+$('#screen-start').setAttribute('aria-label', 'Explore my Mac with sound');
+$('#shortcut')?.remove();
+$('#exit')?.remove();
+$('#rooms')?.remove();
+$('#menu a[href="#rooms"]')?.remove();
+$('#listen').onclick = $('#screen-start').onclick = () => route('intro', { sound: true });
+$('#silent').onclick = () => route('intro', { sound: false });
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  if (!link || e.defaultPrevented || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
+  e.preventDefault();
+  route(link.hash, { sound: link.hash === '#intro' });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || document.body.classList.contains('booting')) return;
+  if (exhibit.active) {
+    exhibit.keydown(e);
+    return;
+  }
+  if (
+    !(inMac && !settled) &&
+    !e.repeat &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.target.closest('input,textarea,[contenteditable]') &&
+    e.key.toLowerCase() === 'd'
+  ) {
+    e.preventDefault();
+    route('developer');
+    return;
+  }
+  if (inMac) {
+    if (settled) desktop.keydown(e);
+    return;
+  }
+  if (!e.target.closest('button,a') && !e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    route('intro', { sound: true });
+  }
+});
+window.addEventListener('popstate', () => route(location.hash, { history: true }));
+export function prepare() {
+  const now = performance.now();
+  if (!location.hash || location.hash === '#home') world.render(desk, now, 0, 0);
+}
+export function start() {
+  route(location.hash, { initial: true, history: true });
+  requestAnimationFrame(frame);
+}

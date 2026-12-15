@@ -1,0 +1,146 @@
+.studio body[data-view='home'] {
+  color: #211e1a;
+}
+.studio body[data-view='home'] #brand img {
+  filter: url(#ink) invert(1);
+}
+.studio #home h1 em {
+  color: inherit;
+}
+.studio #home .pill {
+  background: #211f1b;
+  color: #fffaf3;
+}
+.studio #screen-start {
+  left: 43%;
+  top: 12%;
+  width: 46%;
+  height: 55%;
+  border-radius: 3%;
+}
+.studio #shortcut {
+  color: #fffaf4;
+  text-shadow:
+    0 1px 8px #150b05,
+    0 0 4px #150b05;
+}
+.studio body[data-view='intro'] footer {
+  filter: drop-shadow(0 1px 4px #231407);
+}
+@media (aspect-ratio > 95/100) {
+  .studio #home .name {
+    left: 6.8%;
+    top: 43%;
+  }
+  .studio #home h1 {
+    font-size: min(9.5vw, 15.8dvh);
+  }
+  .studio #home .entry {
+    margin-top: 4.3dvh;
+  }
+  .studio body[data-view='home'] #menu-button {
+    color: #fffbee;
+    filter: drop-shadow(0 1px 3px #180e08);
+  }
+}
+@media (max-aspect-ratio: 95/100) {
+  .studio body[data-view='home'] #stage:after {
+    position: absolute;
+    content: '';
+    inset: 0;
+    background: linear-gradient(transparent 42%, #150b059c 65%, #180d09 108%);
+  }
+  .studio #screen-start {
+    left: 8%;
+    width: 84%;
+    height: 35%;
+    top: 12%;
+  }
+  .studio #home .name {
+    color: #fff6e8;
+    top: 72%;
+  }
+  .studio #home .pill {
+    background: #fff9f1;
+    color: #211f1b;
+  }
+}
+
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 95/100) {
+  .studio #home .name {
+    top: 73.5%;
+  }
+}
+
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 95/100) and (max-height: 790px) {
+  .finder.studio #home .name {
+    top: 75%;
+  }
+}
+
+/* Stills of the same WebGL set for browsers without a 3D context. */
+body:not(.webgl)[data-view='intro'] #stage:before {
+  content: none;
+}
+.studio {
+  --desk-still: url('/rooms/studio/workstation.jpg');
+}
+@media (max-aspect-ratio: 7/5) {
+  .studio {
+    --desk-still: url('/rooms/studio/workstation-compact.jpg');
+  }
+}
+@media (max-aspect-ratio: 95/100) {
+  .studio {
+    --desk-still: url('/rooms/studio/workstation-tablet.jpg');
+  }
+}
+@media (max-aspect-ratio: 57/100) {
+  .studio {
+    --desk-still: url('/rooms/studio/workstation-phone.jpg');
+  }
+}
+.studio body:not(.webgl, .booting)[data-view='home'] #stage,
+.studio body:not(.webgl)[data-view='intro'] #stage[data-frame='lamp'] {
+  background: #ded6cb var(--desk-still) 62% center / cover no-repeat;
+}
+@media (max-aspect-ratio: 95/100) {
+  .studio body:not(.webgl, .booting)[data-view='home'] #stage,
+  .studio body:not(.webgl)[data-view='intro'] #stage[data-frame='lamp'] {
+    background-position: center top;
+  }
+}
+.studio body:not(.webgl)[data-view='intro'] #stage[data-frame='model'] {
+  background: #142731 url('/rooms/studio/paper-model.jpg') center / contain no-repeat;
+}
+.studio body[data-view='intro'].night #caption {
+  background: #14191bdb;
+  padding: 0.24em 0.65em 0.29em;
+  border-radius: 0.24em;
+  text-shadow: none;
+}
+#loader.unavailable {
+  gap: 18px;
+  z-index: 50;
+  pointer-events: auto;
+}
+#loader.unavailable :is(a, button) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.studio #menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio #menu-button svg {
+    transition: transform 0.2s ease;
+  }
+  .studio #menu-button:hover svg {
+    transform: scale(1.13);
+  }
+  .studio #loader .line:after {
+    transition: transform 0.18s ease-out;
+  }
+}

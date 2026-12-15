@@ -1,0 +1,23 @@
+# [Mohamed Charfi](https://mohamedcharfi.com/)
+
+Mohamed Charfi is a forward deployed engineer based in Lausanne, Switzerland. His [résumé](https://mohamedcharfi.com/resume.pdf) lists his education, roles, selected projects and technical skills.
+
+## [Education](https://mohamedcharfi.com/#education)
+
+Mohamed earned a master’s in Data Science and a bachelor’s in Communication Systems at EPFL. He spent an exchange year at the Technical University of Denmark.
+
+## [Experience](https://mohamedcharfi.com/#experience)
+
+Mohamed joined MAYA Private Capital Investments in Geneva in September 2025. He previously worked at Philip Morris International, DNEXT Intelligence, EPFL and ST2i.
+
+## [Projects](https://mohamedcharfi.com/#projects)
+
+At EPFL, Mohamed estimated the reliability of [Swiss train connections](https://mohamedcharfi.com/#projects/journey-planner) and compared methods for [mapping roads from satellite images](https://mohamedcharfi.com/#projects/road-mapping).
+
+At MAYA, Mohamed built the investor platform, the investment data room and the public website. He also developed CRM features and tools for generating reports and documents with an AI assistant.
+
+## [Contact](https://mohamedcharfi.com/#contact)
+
+- [Email](mailto:mohamedcharfi@icloud.com)
+- [LinkedIn](https://www.linkedin.com/in/mohamedcharfi/)
+- [GitHub](https://github.com/charfimohamed)
