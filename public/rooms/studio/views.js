@@ -20,9 +20,6 @@ export function hitObject(state, ray) {
   } else if (state.view === 'experience') {
     center.set(0.66, 2.8, -7.3 - state.index * stationSpacing);
     size.set(2.65, 0.8, 0.17);
-  } else if (state.index === 0) {
-    center.set(3.23, 0.79, -4.57);
-    size.set(0.52, 0.57, 0.52);
   } else if (state.index >= 5) {
     center.set(-3.565, 1.08, -7.41);
     size.set(0.741, 0.48, 0.22);

@@ -87,9 +87,11 @@ function record(path, replace = false, fromHistory = false) {
 
 function route(request, { history = false, sound, initial = false, search = false } = {}) {
   searchPending = search;
-  // Bookmarks from the former gallery open the corresponding app.
+  // Older gallery and embedded demo bookmarks open the project details.
   const original = request.replace(/^#\/?/, '');
-  const normalized = original === 'rooms/lamp' ? 'projects/aura/lamp' : original.replace(/^rooms\//, '');
+  const normalized = original === 'rooms/lamp'
+    ? 'projects/aura'
+    : original.replace(/^rooms\//, '').replace(/^(projects\/[^/]+)\/(?:demo|lamp)\/?$/, '$1');
   const [name, ...parts] = normalized.split('/');
   const key = Object.hasOwn(aliases, name) ? aliases[name] : name;
   const path = !Object.hasOwn(titles, key)

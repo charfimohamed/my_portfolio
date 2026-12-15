@@ -84,7 +84,7 @@ export function projectLibrary({ host, icon, look, navigate, refresh, state }) {
   function sync() {
     panel.hidden = !state.browse;
     host.parentElement.classList.toggle('sc-browsing', state.browse);
-    button.hidden = state.aura || state.wide;
+    button.hidden = state.wide;
     button.title = state.browse ? 'Back to project' : 'Browse all projects';
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', String(state.browse));

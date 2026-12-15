@@ -2,7 +2,6 @@
 // rendered frame behind new windows when ownership changes.
 export function sceneWindows({ windows, world, catalog }) {
   const apps = catalog.apps;
-  const lamp = apps.projects.lamp;
   let mounted,
     active = false;
   function refresh() {
@@ -26,7 +25,6 @@ export function sceneWindows({ windows, world, catalog }) {
     const key = windows.topScene();
     const next = apps[key];
     if (
-      next?.state.demo ||
       next?.state.browse ||
       !world.enabled ||
       !next?.host.clientWidth ||
@@ -37,7 +35,7 @@ export function sceneWindows({ windows, world, catalog }) {
       if (mounted) snapshot(mounted, now, energy);
       mounted = next;
       mounted.viewport.querySelector('.sc-still')?.remove();
-      world.mount(mounted.viewport, lamp);
+      world.mount(mounted.viewport);
       active = true;
     }
     const foreground = windows.front() === key;
@@ -62,12 +60,12 @@ export function sceneWindows({ windows, world, catalog }) {
     resize.observe(surface);
     let drag;
     surface.onpointerdown = (e) => {
-      if (!e.isPrimary || app.state.demo || app.state.browse || e.target.closest('button,a,.sc-copy,.sc-index'))
+      if (!e.isPrimary || app.state.browse || e.target.closest('button,a,.sc-copy,.sc-index'))
         return;
       if (e.pointerType !== 'mouse' || app.state.wide) drag = { x: e.clientX, y: e.clientY };
     };
     surface.onpointermove = (e) => {
-      if (app.state.demo || app.state.browse || (mounted !== app && world.enabled) || e.target === lamp) return;
+      if (app.state.browse || (mounted !== app && world.enabled)) return;
       const box = surface.getBoundingClientRect();
       if (drag) {
         const dx = (drag.x - e.clientX) / box.width;
@@ -89,7 +87,6 @@ export function sceneWindows({ windows, world, catalog }) {
         y = e.clientY - drag.y;
       drag = null;
       if (
-        !app.state.aura &&
         !app.state.wide &&
         e.pointerType !== 'mouse' &&
         Math.abs(x) > Math.max(44, surface.clientWidth * 0.12) &&

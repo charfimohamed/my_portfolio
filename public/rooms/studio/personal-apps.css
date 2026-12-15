@@ -137,24 +137,8 @@
   width: 12em;
   height: auto;
 }
-.mc-note-lamp {
-  display: block;
-  margin-top: 1em;
-}
-.mc-note-lamp .mc-note-sketch {
-  margin: 0;
-}
-.mc-note-lamp[aria-pressed='true'] .mc-note-shade {
+.mc-note-shade {
   filter: drop-shadow(0 4px 6px #ffcc24b8);
-}
-.mc-note-lamp[aria-pressed='false'] .mc-note-shade {
-  fill: #eeece7;
-}
-.mc-note-lamp[aria-pressed='false'] .mc-note-rays {
-  opacity: 0;
-}
-.mc-note-lamp:hover .mc-note-shade {
-  stroke-width: 2.7;
 }
 .mc-note-links {
   display: flex;

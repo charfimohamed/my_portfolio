@@ -24,16 +24,13 @@ export function createWorld(stage, context, reduced) {
   const target = new T.Vector2(),
     look = new T.Vector2(),
     ray = new T.Raycaster();
-  const lampTarget = new T.Vector3();
   let studio,
     wood,
     viewport = stage,
-    lamp,
     lost = false,
     last = 0,
     width,
     height,
-    inspect = 0,
     wide = 0;
   const reducedFrames = new Map();
 
@@ -46,14 +43,13 @@ export function createWorld(stage, context, reduced) {
         asset.create = () => {
           const inside = create(),
             scene = new T.Scene();
-          const light = addLamp?.(inside.object);
+          addLamp?.(inside.object);
           scene.add(inside.object);
           const update = install(key, scene);
           return {
             camera: new T.PerspectiveCamera(48, 1, 0.024, 250),
             draw(state, time) {
               update(state);
-              light?.(state.lit);
               inside.update(time);
               renderer.render(scene, this.camera);
             },
@@ -140,7 +136,7 @@ export function createWorld(stage, context, reduced) {
       // Keep the canvas static when reduced motion is requested. Resizing,
       // changing the selection, or toggling a control invalidates it.
       if (!motion) {
-        const input = [state.index, state.wide, state.aura, state.lit, state.posterRevision].join(':');
+        const input = [state.index, state.wide, state.posterRevision].join(':');
         if (!force && reducedFrames.get(key) === input) return;
         reducedFrames.set(key, input);
       }
@@ -159,20 +155,10 @@ export function createWorld(stage, context, reduced) {
       camera = view.camera;
     camera.aspect = width / height;
     wide = motion ? damp(wide, +state.wide, 5, dt) : +state.wide;
-    inspect = motion ? damp(inspect, +state.aura, 6.5, dt) : +state.aura;
-    // appCamera blends from the close-up to the active project's normal view.
-    camera.position.set(2.69 + look.x * 0.055, 1.037 + look.y * 0.033, -3.36);
-    camera.rotation.set(-0.196 + look.y * 0.075, -0.421 - look.x * 0.06, 0, 'YXZ');
-    camera.fov = (Math.atan(0.5 * Math.max(0.745, 0.915 / camera.aspect)) * 360) / Math.PI;
-    appCamera(state, camera, 0, 1, look, wide, inspect);
+    camera.rotation.order = 'YXZ';
+    appCamera(state, camera, 0, 1, look, wide, 0);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
-    if (key === 'projects' && state.aura) {
-      lampTarget.set(3.23, 0.82, -4.57).project(camera);
-      lamp.style.width = clamp(Math.min(width * 0.52, height * 0.49), 58, 550) + 'px';
-      lamp.style.left = (lampTarget.x + 1) * 50 + '%';
-      lamp.style.top = (1 - lampTarget.y) * 50 + '%';
-    }
     view.draw(state, time);
   }
   return {
@@ -199,13 +185,12 @@ export function createWorld(stage, context, reduced) {
       ray.setFromCamera({ x, y }, camera);
       return hitObject(state, ray.ray);
     },
-    mount(host, light) {
+    mount(host) {
       viewport = host || stage;
-      lamp = light;
       if (canvas.parentElement !== viewport) viewport.prepend(canvas);
       resetLook();
       look.set(0, 0);
-      inspect = wide = 0;
+      wide = 0;
       resize();
     },
     lookAround: (x, y) => target.set(clamp(x, -1, 1), clamp(y, -1, 1)),

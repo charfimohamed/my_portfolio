@@ -533,30 +533,6 @@
   }
 }
 
-.mg-light {
-  position: absolute;
-  translate: -50% -50%;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.mg-inspect {
-  position: absolute;
-  left: 50%;
-  bottom: 5%;
-  translate: -50% 0;
-  background: #151410a8;
-  color: white;
-  backdrop-filter: blur(18px);
-  font-size: 14px;
-  white-space: nowrap;
-  font-weight: 500;
-  padding: 9px 18px;
-  border-radius: 30px;
-  border: 1px solid #fff4;
-}
-
 #mac .sc-browse:not(.sc-single) {
   right: 55px;
 }

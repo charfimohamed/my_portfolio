@@ -26,9 +26,8 @@ const notes = [
       <path d="M69 30Q88 15 104 25m-6-8 7 8-10 2"/>
       <path class="mc-note-shade" fill="#ffdf7a" d="M116 37l7-22q12-1 25 0l7 21q-17 2-39 1Z"/>
       <path d="M135 38v22m-11 4q12-8 24 0-14 2-24 0Zm23-26v8"/>
-      <path class="mc-note-rays" d="M111 45l-7 6m11-3-4 9m45-12 9 6m-13-1 4 8"/>
+      <path d="M111 45l-7 6m11-3-4 9m45-12 9 6m-13-1 4 8"/>
     </svg>`,
-    lamp: true,
     links: [['Open Aura Home', 'projects/aura']],
   },
   {
@@ -69,7 +68,6 @@ export function mountNotes(host, navigate) {
   const page = host.querySelector('.mc-note-page');
   const title = host.closest('[data-window]').querySelector('.mx-title b');
   const buttons = [...host.querySelectorAll('.mc-note-list button')];
-  let lampOn = true;
   function show(index) {
     const note = notes[index];
     title.textContent = note.name;
@@ -78,17 +76,11 @@ export function mountNotes(host, navigate) {
       <div class="mc-note-place">Lausanne, Switzerland</div>
       <h2>${note.title}</h2>
       ${note.paragraphs.map((text) => `<p>${text}</p>`).join('')}
-      ${note.lamp ? `<button type="button" class="mc-note-lamp" aria-label="Lamp" title="Toggle lamp" aria-pressed="${lampOn}">${note.illustration}</button>` : note.illustration}
+      ${note.illustration}
       <div class="mc-note-links">
         ${note.links.map(([label, id]) => `<button type="button">${icons[id.split('/')[0]]}${label}</button>`).join('')}
       </div>
     </div>`;
-    const lamp = page.querySelector('.mc-note-lamp');
-    if (lamp)
-      lamp.onclick = () => {
-        lampOn = !lampOn;
-        lamp.setAttribute('aria-pressed', String(lampOn));
-      };
     page.querySelectorAll('.mc-note-links button').forEach((button, i) => {
       button.onclick = () => navigate(note.links[i][1]);
     });

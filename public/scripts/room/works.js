@@ -63,6 +63,7 @@ export const collections = {
       company: 'EPFL · 2024',
       note: 'I used Swiss timetables and past delays to estimate the odds of catching a connection.',
       link: ['GitHub', 'https://github.com/charfimohamed/Robust_Journey_Planner'],
+      site: ['Watch demo', 'https://www.youtube.com/watch?v=Mg1aony7VM0&t=122s'],
     },
     {
       id: 'investor-platform',

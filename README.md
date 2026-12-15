@@ -12,7 +12,7 @@ Press **D** or click the cube for [Developer Mode](http://127.0.0.1:4321/#develo
 
 Double-click a desktop icon or tap it on a phone. Press Space with a file selected for Quick Look and / for Spotlight. Use Escape to leave a view. Click the wallpaper to put windows away and click again to restore them. On a wide desktop, drag a title bar to the left, right or top edge to tile or fill the screen. Double-click the title bar to restore it.
 
-The grid in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Share individual project URLs or add `/demo` for an interactive example, such as [the apartment](http://127.0.0.1:4321/#projects/aura/demo). The 25 self-contained demonstrations illustrate specific features with sample data. They never access a private account, external device or real terminal. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+The grid in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Each project has its own URL, such as [IMDb ratings](http://127.0.0.1:4321/#projects/movies). The details link to public GitHub repositories and live sites when available. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
 ## Static release
 
@@ -34,13 +34,13 @@ The release is static. It has no API keys or server-side contact form. Mail open
 | Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
 | 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
 | Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
-| Personal apps and interactive examples | [terminal.js](public/rooms/studio/terminal.js), [demos.js](public/rooms/studio/demos.js) and the corresponding `demo-*` modules |
+| Terminal commands | [terminal.js](public/rooms/studio/terminal.js) |
 | Notes and Mail | [personal-apps.js](public/rooms/studio/personal-apps.js) |
 | Voice | Replace [welcome.mp3](public/rooms/studio/welcome.mp3) and update the duration, transcript timing and envelope in [welcome.js](public/rooms/studio/welcome.js). The Developer Mode clip is `inside.mp3` in the same folder. |
 | Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
 | Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 
-The desk, catalogue and developer view share one WebGL 2 context. The apartment demo creates a separate renderer while open. Without WebGL, the same controls and content use stills rendered from the scenes. Changes to the scenes or ordering of entries should be reflected in those stills. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
+The desk, catalogue and developer view share one WebGL 2 context. Without WebGL, the same controls and content use stills rendered from the scenes. Changes to the scenes or ordering of entries should be reflected in those stills. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
 
 ## Earlier version
 

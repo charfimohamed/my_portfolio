@@ -21,38 +21,9 @@ export async function extras(page, url) {
   const projects = find('[data-window=projects]');
   await projects.locator('[data-file=films][aria-pressed=true]').waitFor();
 
-  async function demo(shelf, id, interact) {
-    await projects.locator(`[data-shelf="${shelf}"]`).click();
-    await projects.locator(`[data-file="${id}"]`).click();
-    const path = '#projects/' + id;
-    await projects.locator('.sc-demo').click();
-    await route(path + '/demo');
-    await interact();
-    await projects.locator('.dm-back').click();
-    await route(path);
-  }
-
-  await demo('Data', 'journey-planner', async () => {
-    const score = find('.rail-score b');
-    const chance = await score.textContent();
-    await find('#rail-gap').fill('24');
-    assert.notEqual(await score.textContent(), chance);
-  });
-  await demo('Data', 'road-mapping', async () => {
-    const edges = find('.mc-demo .dm-switch').getByText('Edges', { exact: true });
-    await edges.click();
-    assert.equal(await edges.getAttribute('aria-pressed'), 'true');
-  });
-  await demo('MAYA', 'investor-platform', async () => {
-    await find('.mc-demo [data-period="3"]').click();
-    await find('.mc-demo [data-period="3"][aria-pressed=true]').waitFor();
-  });
-  await demo('Personal', 'aura', async () => {
-    const light = find('.au-switches button').first();
-    const previous = await light.getAttribute('aria-pressed');
-    await light.click();
-    assert.notEqual(await light.getAttribute('aria-pressed'), previous);
-  });
+  await projects.locator('[data-file=aura]').click();
+  await route('#projects/aura');
+  assert.equal(await projects.locator('.sc-links a').count(), 0);
 
   await find('.mc-bar [data-action=developer]').click();
   await route('#developer');

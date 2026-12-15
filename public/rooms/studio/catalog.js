@@ -1,4 +1,3 @@
-import { demoLabel, projectDemos } from './demos.js';
 import { projectLibrary } from './project-library.js';
 import { shelves } from '/four/content.js';
 import { cover } from '../covers.js';
@@ -9,7 +8,7 @@ const degrees = ['Master’s', 'Bachelor’s', 'Exchange'];
 const stops = ['MAYA', 'AMLD', 'PMI', 'DNEXT', 'EPFL', 'ST2i'];
 const wrap = (n, length) => (n + length) % length;
 
-export function createCatalog({ windows, collections, navigate, icon, reduced, world, voice }) {
+export function createCatalog({ windows, collections, navigate, icon, reduced, world }) {
   const apps = {};
   for (const key of roomNames) {
     const host = windows.content(key);
@@ -30,27 +29,20 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
           ${projects ? '<div class="sc-collections" role="group" aria-label="Project category">' + groups.map((g) => '<button data-shelf="' + g + '">' + g + '</button>').join('') + '</div>' : ''}
           <div class="sc-choices" role="group" aria-label="${projects ? 'Projects' : education ? 'Studies' : 'Employers'}"></div>
         </div>
-      </div>
-      ${projects ? '<button class="mg-light" hidden></button><button class="mg-inspect" hidden>Back to projects</button>' : ''}`;
+      </div>`;
     const $ = (s) => host.querySelector(s);
     const viewport = $('.sc-world'),
       layer = $('.sc-layer'),
       choices = $('.sc-choices'),
-      copy = $('.sc-copy'),
-      lamp = $('.mg-light'),
-      back = $('.mg-inspect');
+      copy = $('.sc-copy');
     const state = {
       view: key,
       tour: true,
       browse: false,
-      demo: false,
       count: items.length,
       index: 0,
       shift: roomNames.indexOf(key) - 1,
-      lit: true,
       wide: false,
-      expanded: false,
-      aura: false,
       travel: 0,
       flight: null,
     };
@@ -96,11 +88,9 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       const links = $('.sc-links');
       links.replaceChildren();
       for (const [text, href] of [item.link, item.site].filter(Boolean)) {
-        const demo = href === '#lab';
-        if (demo && !world.enabled) continue;
         const link = document.createElement('a');
-        link.textContent = demo ? 'Try the lamp' : text;
-        link.href = demo ? '#projects/aura/lamp' : href;
+        link.textContent = text;
+        link.href = href;
         if (href.startsWith('#')) {
           link.onclick = (e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -118,18 +108,6 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
         }
         links.append(link);
       }
-      if (projects && demoLabel(item.id)) {
-        const trial = document.createElement('a');
-        trial.href = '#projects/' + item.id + '/demo';
-        trial.className = 'sc-demo';
-        trial.innerHTML = demoLabel(item.id) + icon('arrow');
-        trial.onclick = (e) => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-          e.preventDefault();
-          navigate(trial.hash.slice(1));
-        };
-        links.prepend(trial);
-      }
       $('.sc-body').scrollTop = 0;
       if (!reduced.matches) {
         copy.getAnimations().forEach((a) => a.cancel());
@@ -144,46 +122,29 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
     }
 
     const library = projects && projectLibrary({ host, icon, look, navigate, refresh, state });
-    const demos = projects && projectDemos({ host, title, navigate, voice, state, reduced });
     function refresh() {
       if (!world.enabled) {
         // A static scene must still show the selected school or employer.
         const frame = projects || !state.index ? '' : '-' + (state.index + 1);
         viewport.style.backgroundImage = 'url(/rooms/studio/' + key + frame + '.jpg)';
-        if (state.aura) state.wide = state.expanded = state.aura = false;
         free = false;
         state.flight = null;
       }
       if (world.enabled) viewport.style.removeProperty('background-image');
       state.wide = free;
-      look.hidden = !world.enabled || state.aura || state.browse || state.demo;
+      look.hidden = !world.enabled || state.browse;
       look.title = free ? 'Show details' : 'Look around';
       look.setAttribute('aria-label', look.title);
       look.setAttribute('aria-pressed', String(free));
-      layer.inert = free || state.aura || state.browse || state.demo;
+      layer.inert = free || state.browse;
       layer.classList.toggle('sc-away', layer.inert);
-      if (projects) {
-        library.sync();
-        if (state.demo) title.querySelector('.sc-browse').hidden = true;
-        demos.show(state.demo ? viewed : null);
-        lamp.hidden = back.hidden = !state.aura;
-        lamp.setAttribute('aria-label', state.lit ? 'Turn off the table lamp' : 'Turn on the table lamp');
-        lamp.setAttribute('aria-pressed', String(state.lit));
-      }
+      if (projects) library.sync();
     }
     look.onclick = () => {
       free = !free;
       world.lookAround?.(0, 0);
       refresh();
     };
-    if (projects) {
-      lamp.onclick = () => {
-        state.lit = !state.lit;
-        voice.cue(state.lit ? 'open' : 'close');
-        refresh();
-      };
-      back.onclick = () => navigate('projects/aura');
-    }
 
     function open(path) {
       state.browse = false;
@@ -209,9 +170,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       );
       const item = list[next];
       state.index = items.indexOf(item);
-      state.expanded = state.aura = world.enabled && item.id === 'aura' && part === 'lamp';
-      state.demo = projects && part === 'demo' && id === item.id && !!demoLabel(id);
-      if (viewed !== item || state.demo || state.aura) free = false;
+      if (viewed !== item) free = false;
       state.flight = null;
       if (!viewed) state.travel = state.index;
       if (viewed !== item) {
@@ -241,8 +200,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
     layer.onclick = (e) => {
       if (!underPointer(e)) return;
       layer.classList.remove('sc-target');
-      if (viewed.id === 'aura') navigate('projects/aura/lamp');
-      else navigate(pathFor(wrap(active().indexOf(viewed) + 1, active().length)));
+      navigate(pathFor(wrap(active().indexOf(viewed) + 1, active().length)));
     };
     function update(now) {
       const dt = Math.min(90, now - (timer ?? now));
@@ -251,18 +209,15 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
         (state.index - state.travel) * (reduced.matches ? 1 : 1 - Math.exp(-dt * (projects ? 0.004 : 0.0055)));
     }
     function escape() {
-      if (state.demo) demos.back.click();
-      else if (state.browse) library.close();
-      else if (state.aura) back.click();
+      if (state.browse) library.close();
       else if (free) look.click();
       else return false;
       return true;
     }
     function keydown(e) {
       const k = e.key;
-      if (state.demo || state.browse || !k.startsWith('Arrow')) return;
+      if (state.browse || !k.startsWith('Arrow')) return;
       e.preventDefault();
-      if (state.aura) return;
       const step = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1;
       const vertical = k === 'ArrowDown' || k === 'ArrowUp';
       if (projects && (vertical || e.target.closest('[data-shelf]'))) {
@@ -277,15 +232,13 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
     }
     function reset() {
       viewed = timer = state.flight = null;
-      free = state.demo = state.browse = state.aura = state.wide = state.expanded = false;
-      state.lit = true;
+      free = state.browse = state.wide = false;
       refresh();
     }
     apps[key] = {
       host,
       viewport,
       state,
-      lamp,
       open,
       step: (dir) => navigate(pathFor(wrap(active().indexOf(viewed) + dir, active().length))),
       update,

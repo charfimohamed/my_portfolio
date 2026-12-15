@@ -166,7 +166,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     record(paths[key] || 'intro', true);
     setScene(key);
   });
-  const catalog = createCatalog({ windows, collections, navigate, icon, reduced, world, voice });
+  const catalog = createCatalog({ windows, collections, navigate, icon, reduced, world });
   const scenes = sceneWindows({ windows, world, catalog });
   const files = mountFiles($('.mc-launch'), (button) =>
     navigate(paths[button.dataset.launch], false, false, button.querySelector('.df-icon')),

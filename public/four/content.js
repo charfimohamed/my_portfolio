@@ -16,7 +16,7 @@ const old = (id) => collections.projects.find((p) => p.id === id);
 function entry(id, title, company, note, repo, url) {
   const item = { id, title, company, note };
   if (repo) item.link = ['GitHub', source + repo];
-  if (url) item.site = ['Open project', url];
+  if (url) item.site = [new URL(url).hostname === 'www.youtube.com' ? 'Watch demo' : 'Live demo', url];
   return item;
 }
 // Public projects are listed once, regardless of their presence in both the CV and GitHub.
@@ -27,8 +27,6 @@ export const shelves = {
       'Aura Home',
       'Smart home · 3D',
       'I made a miniature of my apartment. Tapping a lamp in the model lets me switch on its real counterpart.',
-      null,
-      '#lab',
     ),
     entry(
       'bot',
@@ -91,6 +89,7 @@ export const shelves = {
       'Robotics · Unity',
       'Players control physical robots to play table tennis. Our game turns rehabilitation movements into a rally.',
       'Cellulo_pong_rehabilitation_game',
+      'https://www.youtube.com/watch?v=PQ75hVtuj0o',
     ),
     entry(
       'music',
@@ -105,6 +104,7 @@ export const shelves = {
       'Java · Two players',
       'A railway board game for two players, set on a map of Switzerland.',
       'tchu_game',
+      'https://www.youtube.com/watch?v=0Nb68S0yJuk',
     ),
     entry(
       'arcade',
@@ -112,6 +112,7 @@ export const shelves = {
       'Java · Arcade',
       'An experiment in changing the rules of a familiar maze game.',
       'super_pac_man_game',
+      'https://www.youtube.com/watch?v=doSPkqdf-5w',
     ),
     entry(
       'ships',
@@ -146,6 +147,7 @@ export const shelves = {
       'Android · Java',
       'A mobile form and its companion database for biometric verification.',
       'biometric_fingerprint_verification_app',
+      'https://www.youtube.com/watch?v=fYLwLMSjSjw',
     ),
     entry(
       'cipher',
