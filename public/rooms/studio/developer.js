@@ -214,7 +214,15 @@ function model(studio) {
       const height = name === 'Echeveria' ? 0.085 : name === 'Compost' ? 0.041 : 0;
       delta.set(-0.071, height, 0.065);
     } else if (id === 'notebook') {
-      const board = { 'Linen cover': 0.052, 'Ivory paper': 0.026, Bookmark: 0.026 };
+      const board = {
+        'Linen cover': 0.052,
+        'Upper signatures': 0.026,
+        'Desk sketch': 0.026,
+        Flyleaf: 0.026,
+        'Guest code': 0.026,
+        'Ivory paper': 0.026,
+        Bookmark: 0.026,
+      };
       const offset = name === 'Elastic' ? 0.038 : name === 'Bound spine' ? -0.018 : 0;
       const height = src.parent.name === 'Graphite pencil' ? 0.089 : board[name] || 0;
       delta.set(0.047 + offset, height, 0.127);

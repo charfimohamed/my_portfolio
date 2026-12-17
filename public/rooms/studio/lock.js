@@ -104,26 +104,29 @@ export function guestLock(root, reduced, home, enter, openBook) {
     if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true });
     if (field.value.length === 4) check();
   }
-  // Match the final camera frame to the responsive layout. Measure only at
-  // handoff so the 16:9 screen can stay a single surface for the whole zoom.
-  function settle() {
-    const nodes = !unlocked && !reduced.matches ? [find('.ml-clock b'), find('.ml-account')] : [];
+  // Match the projected 16:9 screen to the responsive layout in both
+  // directions. Only measure at handoff, never during camera travel.
+  function transition(inside) {
+    const nodes = !unlocked && !reduced.matches
+      ? [find('.ml-clock b'), find('.ml-clock span'), find('.ml-account')]
+      : [];
     const before = nodes.map((node) => node.getBoundingClientRect());
-    root.classList.add('mc-live');
-    root.inert = false;
-    sync(true, true);
+    root.classList.toggle('mc-live', inside);
+    root.inert = !inside;
+    sync(true, inside);
     if (unlocked) return;
+    const scale = inside ? 1 : root.getBoundingClientRect().height / root.offsetHeight;
     nodes.forEach((node, i) => {
       const rect = node.getBoundingClientRect();
       const old = before[i];
-      if (!rect.height || !old.height) return;
-      const y = old.top - rect.top + (old.height - rect.height) / 2;
+      if (!rect.height || !old.height || !scale) return;
+      const y = (old.top - rect.top + (old.height - rect.height) / 2) / scale;
       node.animate(
         [
           { transform: 'translateY(' + y + 'px) scale(' + old.height / rect.height + ')' },
           { transform: 'none' },
         ],
-        { duration: 300, easing: 'cubic-bezier(.2,.72,.32,1)' },
+        { duration: 300, easing: inside ? 'cubic-bezier(.2,.72,.32,1)' : 'ease-in-out' },
       );
     });
   }
@@ -210,7 +213,8 @@ export function guestLock(root, reduced, home, enter, openBook) {
   return {
     sync,
     paste,
-    settle,
+    settle: () => transition(true),
+    depart: () => transition(false),
     release,
     keydown,
     get locked() {

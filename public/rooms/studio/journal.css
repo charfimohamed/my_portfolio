@@ -71,13 +71,14 @@
   --size: min(85vw, 94dvh, 860px);
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100dvh;
   margin: 0;
   max-width: none;
   max-height: none;
   padding: 0;
   background: none;
+  backdrop-filter: none;
   border: none;
   color: #1d3160;
   overflow: hidden;
@@ -321,7 +322,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   #journal[open] .jn-cover {
-    animation: jn-unfold 0.88s 0.21s cubic-bezier(0.27, 0.04, 0.16, 1) backwards;
+    animation: jn-unfold 0.88s 0.56s cubic-bezier(0.27, 0.04, 0.16, 1) backwards;
   }
   #journal[open] .jn-base::after {
     content: '';
@@ -331,10 +332,10 @@
     border-radius: inherit;
     background: linear-gradient(90deg, #482a0fa1, #2d1e1200);
     transform-origin: left;
-    animation: jn-shade 0.81s 0.26s ease-out both;
+    animation: jn-shade 0.81s 0.61s ease-out both;
   }
   #journal[open]::backdrop {
-    animation: jn-dim 0.38s ease-out;
+    animation: jn-dim 0.75s ease-out;
   }
   #journal[open] .jn-close {
     animation: jn-dim 0.28s 0.37s backwards;
@@ -387,5 +388,108 @@
       opacity: 0;
       transform: scaleX(0.05);
     }
+  }
+}
+
+/* The desk, pencil and paper stay in the WebGL scene. The transparent
+   dialog provides focus management and one projected, keyboard-safe target. */
+.studio body[data-mode='journal'] #stage {
+  overflow: clip;
+}
+body[data-mode='journal'] #mac:not(.mc-live)::before,
+body[data-mode='journal'] #mac:not(.mc-live)::after {
+  display: none;
+}
+.studio body[data-view='home'] :is(header, main),
+.studio body[data-view='home'] #stage:after {
+  transition: opacity 0.26s, color 0.7s, filter 0.65s;
+}
+.studio body[data-view='home'][data-mode='journal'] :is(header, main),
+.studio body[data-view='home'][data-mode='journal'] #stage:after {
+  opacity: 0;
+}
+#journal.jn-live,
+#journal.jn-live::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+#journal.jn-live .jn-book,
+#journal.jn-live :is(.jn-ink, .jn-label) {
+  display: none;
+}
+#journal.jn-live .jn-close {
+  background: #201b16a1;
+  transition: opacity 0.2s, background 0.2s;
+}
+#journal.jn-live .jn-close:hover {
+  background: #201b16d4;
+}
+#journal.jn-live.jn-closing .jn-close {
+  opacity: 0;
+  pointer-events: none;
+}
+.jn-label {
+  position: absolute;
+  top: 0;
+  color: #1b315d;
+  font-size: clamp(11px, 1.12em, 21px);
+  letter-spacing: 0.015em;
+  transform: rotate(-4deg);
+}
+#journal.jn-live #take-code {
+  inset: 0 auto auto 0;
+  width: calc(var(--page-width) * 0.96);
+  height: calc(var(--page-width) * 1.41);
+  transform-origin: top left;
+  transform: var(--page-position) translate(-50%, -87%);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s, visibility 0s 0.22s;
+  outline: none;
+}
+#journal.jn-live.jn-ready #take-code {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+#journal.jn-live .jn-action {
+  position: absolute;
+  top: 87%;
+  margin: 0;
+  transform: translateY(-50%);
+  font-size: clamp(11px, calc(var(--page-width) * 0.061), 17px);
+  padding: 0.64em 0.94em;
+  border-radius: 100px;
+  background: #172847;
+  color: #fffaf0;
+  box-shadow: 0 2px 5px #29180324, inset 0 1px 1px #ffffff30;
+  transition: scale 0.18s, background 0.18s;
+}
+#journal.jn-live #take-code:focus-visible .jn-action {
+  outline: 3px solid #2976d2;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  #journal.jn-live #take-code:hover .jn-action {
+    background: #233f70;
+    scale: 1.035;
+  }
+}
+#journal.jn-live.jn-done .jn-action {
+  background: #274832;
+}
+@media (max-width: 540px), (max-height: 470px) {
+  .finder.studio #home #listen.jn-seeking {
+    font-size: clamp(11px, 3.5vw, 14px);
+    padding-inline: 1em;
+    gap: 0.46em;
+  }
+  #journal.jn-live .jn-action {
+    padding: 0.58em 0.77em;
+    gap: 0.36em;
   }
 }

@@ -2,6 +2,7 @@ import * as T from '/vendor/three180/three.module.min.js';
 import { makeHandset } from './handset.js';
 import { chair } from './furniture.js';
 import { makeStillLife } from './still-life.js';
+import { bindNotebook } from './notebook.js';
 import { makeMac, makePowerLead } from './imac.js';
 import { makeStudy } from './study.js';
 import { makeInputs } from './inputs.js';
@@ -266,7 +267,7 @@ export function createStudio(renderer, arrival, wood) {
     offsetX = 0,
     offsetY = 0;
 
-  function project(width, height, span, clock) {
+  function project(width, height, span, clock, reading) {
     const { screenWidth: w, screenHeight: h } = computer;
     const aspect = width / height;
     const compact = width < 900 || height < 540 || aspect < 1.22 || aspect > 2.35;
@@ -282,6 +283,10 @@ export function createStudio(renderer, arrival, wood) {
       .multiply(computer.screen.matrixWorld)
       .multiply(local);
     const el = projection.elements;
+    // The top of the display passes behind the lens as we look down.
+    // Keep the CSS surface out of the inverted projection.
+    desktop.style.visibility = el[15] < 0.001 ? 'hidden' : '';
+    if (el[15] < 0.001) return;
     projection.multiplyScalar(1 / el[15]);
     el[2] = el[6] = el[14] = 0;
     el[10] = 1;
@@ -294,7 +299,7 @@ export function createStudio(renderer, arrival, wood) {
       }
     }
     desktop.style.transform = matrix;
-    if (clock === 0) {
+    if (clock === 0 && !reading) {
       target.style.transform = matrix;
       if (bookTarget) projectBook(width, height);
     }
@@ -351,6 +356,23 @@ export function createStudio(renderer, arrival, wood) {
   }
   const objects = [computer.object, inputs, study, stillLife, phone, makePowerLead()];
   const light = buildRoom(renderer, stage, objects, wood);
+  const poseNotebook = bindNotebook(notebook, light.uniforms);
+  const focus = new T.Vector3();
+  const page = new T.Vector3();
+  const action = document.getElementById('take-code');
+  // Place the accessible hit area on the paper, including after a resize.
+  function projectPage(width, height) {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(notebook.matrixWorld);
+    page.set(-0.0008, 0.00755, 0.052).applyMatrix4(projection);
+    const x = (1 + page.x) * 0.5 * width;
+    const y = (1 - page.y) * 0.5 * height;
+    page.set(0.0477, 0.00755, 0.052).applyMatrix4(projection);
+    const dx = (1 + page.x) * 0.5 * width - x;
+    const dy = (1 - page.y) * 0.5 * height - y;
+    action.style.setProperty('--page-width', 2 * Math.hypot(dx, dy) + 'px');
+    action.style.setProperty('--page-position', 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' +
+      Math.atan2(dy, dx) + 'rad)');
+  }
   const reflection = deskReflection(
     renderer,
     stage,
@@ -387,7 +409,7 @@ export function createStudio(renderer, arrival, wood) {
   const hoverDevice = matchMedia('(hover: hover)');
   const onScreen = () => hoverDevice.matches && target.matches(':hover, :focus-visible');
   function draw(args) {
-    const { width, height, time, clock, look, motion, level = 0 } = args;
+    const { width, height, time, clock, look, motion, level = 0, reading = 0 } = args;
     active = true;
     const freeze = !motion && !monitor;
     if (
@@ -405,12 +427,8 @@ export function createStudio(renderer, arrival, wood) {
     const seconds = motion ? clock : 0;
     const aspect = width / height,
       mobile = aspect <= 0.95;
-    const showBook = !motion || bookTarget?.dataset.lifted !== 'true';
-    if (showBook !== notebook.visible) {
-      notebook.visible = showBook;
-      light.uniforms.notebookVisible.value = showBook;
-      ready = false;
-    }
+    const bookChanged = poseNotebook(reading);
+    const zoom = T.MathUtils.smootherstep(reading, 0, 0.74);
     seat.visible = !mobile;
     seat.scale.y = 1 + 0.39 * (1 - smoothstep(aspect, 0.96, 1.27));
     const align = smoothstep(seconds, 0.04, monitor ? 3.54 : 1.05);
@@ -422,17 +440,30 @@ export function createStudio(renderer, arrival, wood) {
     // Keep the cup and keys within reach across different screen shapes.
     const narrow = 1 - smoothstep(aspect, 0.54, 0.73);
     const span = mobile ? Math.max(1.25, (0.825 + 0.056 * narrow) / aspect) : Math.max(0.779, 1.337 / aspect);
-    const projectedHeight = Math.exp(lerp(Math.log(span), Math.log(windowH), enter));
+    const deskSpan = lerp(Math.log(span), Math.log(windowH), enter);
+    // Leave headroom for the fore-edge at the apex of the page turn.
+    const arc = Math.sin(Math.PI * smoothstep(reading, 0.50, 0.87));
+    const spread = Math.max(0.191 + 0.041 * arc, 0.231 / aspect);
+    const projectedHeight = Math.exp(lerp(deskSpan, Math.log(spread), zoom));
     // Until the monitor fills the view, the film covers the whole glass.
     // Then crop the film gate to the viewer’s aspect without letterboxing.
     coverage.set(Math.min(1, (projectedHeight * aspect) / w), Math.min(1, projectedHeight / h));
     const distance = projectedHeight / halfTan;
-    const yaw =
+    let yaw =
       lerp(mobile ? lerp(-0.147, 0.154, narrow) : 0.263, 0, align) +
       drift * (0.045 * look.x + 0.011 * Math.sin(time * 0.34));
-    const pitch =
+    let pitch =
       lerp(mobile ? 0.21 : 0.164, ax, align) + drift * (0.021 * look.y + 0.004 * Math.cos(time * 0.43));
     center.set(0, lerp(mobile ? 0.192 : 0.205, computer.screen.parent.position.y, align), 0);
+    if (reading) {
+      // Lead the dolly with the pan. As the cover swings out to the left,
+      // reframe from the centre of the closed book to its binding.
+      focus.set(-0.0496 * smoothstep(reading, 0.32, 0.8), 0.007, 0);
+      focus.applyQuaternion(notebook.quaternion).add(notebook.position);
+      center.lerp(focus, 1 - (1 - zoom) ** 2);
+      yaw = lerp(yaw, notebook.rotation.y - 0.043, zoom);
+      pitch = lerp(pitch, 1.445, zoom);
+    }
     camera.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance)
@@ -445,6 +476,8 @@ export function createStudio(renderer, arrival, wood) {
       : -lerp(0.286, 0.316, smoothstep(aspect, 1.3, 2.0)) * (1 - align);
     camera.projectionMatrix.elements[9] =
       (mobile ? lerp(-0.327, -0.392, smoothstep(aspect, 0.48, 0.68)) : -0.047) * (1 - align);
+    camera.projectionMatrix.elements[8] *= 1 - zoom;
+    camera.projectionMatrix.elements[9] *= 1 - zoom;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     if (glare) glare.style.transform = 'translateX(' + (-look.x * 7.2).toFixed(2) + '%)';
     const dt = Math.max(0, Math.min(0.1, time - last));
@@ -466,16 +499,19 @@ export function createStudio(renderer, arrival, wood) {
         enabled: true,
         type: T.PCFSoftShadowMap,
         autoUpdate: false,
-        needsUpdate: !ready,
+        needsUpdate: !ready || bookChanged,
       });
       if (enter < 0.57) reflection.render(camera, time, power + dusk * 0.56, !ready || freeze, level);
       const reset = !ready || lastWood !== wood.version;
       lens.shoot(
         stage, camera, distance, smoothstep(seconds, 3.07, 5.81), level,
-        monitor || !motion ? 0 : time, reset, smoothstep(seconds, 0.03, 0.34),
+        monitor || !motion ? 0 : time, reset, bookChanged ? 1 : smoothstep(seconds, 0.03, 0.34),
       );
       lastWood = wood.version;
-      if (!monitor) project(width, height, projectedHeight, seconds);
+      if (!monitor) {
+        project(width, height, projectedHeight, seconds, reading);
+        if (reading > 0.8) projectPage(width, height);
+      }
       ready = true;
       if (freeze)
         still = {
@@ -494,6 +530,7 @@ export function createStudio(renderer, arrival, wood) {
     active = false;
     still = undefined;
     if (!monitor) {
+      desktop.style.visibility = '';
       surfaceHeight = offsetX = offsetY = 0;
       bookWidth = bookHeight = 0;
       for (const item of [bar, icons, dock, ...status]) {

@@ -66,19 +66,34 @@ const lock = guestLock(
   reduced,
   () => route('home'),
   () => {
+    voice.start(welcome.handoff);
     if (searchPending) {
       searchPending = false;
       desktop.search();
-    } else voice.start(notebook.introduced ? welcome.handoff : 0);
+    }
   },
   () => notebook.open(),
 );
 const notebook = journal({
   voice,
   reduced,
+  world,
   locked: () => lock.locked,
-  enter(sound, paste) {
-    if (!inMac) route('intro', { sound });
+  leaveMac() {
+    if (!inMac) return false;
+    // A direct #intro visit may not have created the studio yet. Prepare
+    // the projected screen behind the responsive lock before the pullback.
+    world.render(approach, performance.now(), 1.849, 0);
+    if (!world.enabled) return false;
+    lock.depart();
+    return true;
+  },
+  returnToMac() {
+    world.render(approach, performance.now(), 1.85, 0);
+    lock.settle();
+  },
+  enter(sound, paste, arrived) {
+    if (!inMac) route('intro', { sound, arrived });
     if (paste) lock.paste();
   },
 });
@@ -133,7 +148,7 @@ function record(path, replace = false, fromHistory = false) {
     history[replace ? 'replaceState' : 'pushState']({}, '', address);
 }
 
-function route(request, { history = false, sound, initial = false, search = false } = {}) {
+function route(request, { history = false, sound, initial = false, search = false, arrived = false } = {}) {
   notebook.reset();
   searchPending = search;
   // Older gallery and embedded demo bookmarks open the project details.
@@ -193,13 +208,16 @@ function route(request, { history = false, sound, initial = false, search = fals
     if (sound !== undefined) voice.sound(sound);
     if (!initial && !history && !search && key === 'intro' && !lock.locked) voice.start(welcome.handoff);
     arrival = performance.now();
-    settled = initial || history || reduced.matches || !world.enabled;
+    settled = arrived || initial || history || reduced.matches || !world.enabled;
     if (settled && !initial) world.render(approach, arrival, 1.85, 0);
-    screen.classList.toggle('mc-live', settled);
-    screen.inert = !settled;
+    if (!arrived) {
+      screen.classList.toggle('mc-live', settled);
+      screen.inert = !settled;
+    }
   }
   destination = path;
-  lock.sync(true, settled);
+  if (arrived) lock.settle();
+  else lock.sync(true, settled);
   if (settled) {
     if (!lock.locked) desktop.show(destination);
     if (searchPending && !lock.locked) desktop.search();
@@ -213,15 +231,18 @@ function frame(now) {
     exhibit.draw(now);
     return;
   }
-  if (!inMac) {
-    // Don't let intentional gaps, including the 10 Hz notebook backdrop,
-    // count as slow GPU frames in the renderer's adaptive resolution budget.
+  notebook.advance(now);
+  if (!inMac || notebook.live) {
     const idle = desktop.idle(now);
-    const interval = notebook.active ? 100 : idle > 60000 ? 80 : idle > 4000 ? 32 : 0;
+    desk.reading = notebook.progress;
+    // Keep the dolly and page turn at display speed. Only throttle after
+    // the book is completely open, or while displaying the still fallback.
+    let interval = idle > 60000 ? 80 : idle > 4000 ? 32 : 0;
+    if (notebook.active) interval = notebook.live && desk.reading < 1 ? 0 : 100;
     if (now - lastDeskFrame < interval) return;
     desk.idle = interval > 0;
     lastDeskFrame = now;
-    world.render(desk, now, 0, 0);
+    world.render(desk, now, notebook.clock, 0);
     return;
   }
   const { story, line, energy } = voice.tick(now);

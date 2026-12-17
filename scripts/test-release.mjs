@@ -110,12 +110,17 @@ async function desktop(page, url) {
   await book.focus();
   assert.equal(await page.locator('#take-code').isVisible(), false);
   await book.press('Enter');
-  await page.locator('#journal[open]').waitFor();
-  // Reading the notebook deliberately slows the background to 10 fps.
-  // Keep it open long enough to trigger the slow-frame detector if it runs.
+  await page.locator('#journal.jn-live[open]').waitFor();
+  // The book itself is drawn in the desk canvas. Wait for the projected
+  // action to settle before measuring the slower idle frame rate.
   const deskSize = () => page.locator('#stage > canvas').evaluate((c) => [c.width, c.height]);
   const beforeReading = await deskSize();
-  await page.waitForTimeout(2000);
+  await page.locator('#journal.jn-ready #take-code:enabled').waitFor();
+  assert.equal(await page.locator('.jn-book').isVisible(), false);
+  assert.equal(await page.locator('#journal').evaluate((el) => getComputedStyle(el).backdropFilter), 'none');
+  const code = await page.locator('#take-code').boundingBox();
+  assert(code.x > 600 && code.x + code.width <= 1300 && code.height > 400);
+  await page.waitForTimeout(680);
   await page.keyboard.press('Escape');
   await page.locator('#journal').waitFor({ state: 'hidden' });
   assert.deepEqual(await deskSize(), beforeReading, 'Reading the notebook reduced desk resolution');
@@ -162,6 +167,7 @@ async function desktop(page, url) {
     assert.equal(await page.locator(`[data-room="${key}"] img`).getAttribute('src'), dockIcon, key + ' Finder icon');
   }
   await page.locator('#caption').waitFor();
+  assert.match(await page.locator('#caption').innerText(), /You’re in/);
   await page.locator('#speaker').click();
   await page.locator('#caption').waitFor({ state: 'hidden' });
   await page.locator('#speaker').click();
@@ -250,6 +256,21 @@ async function desktop(page, url) {
   assert.equal(await page.locator('[data-wallpaper][aria-pressed=true]').getAttribute('data-wallpaper'), choice);
 }
 
+async function notebookPhone(page, url) {
+  await page.goto(url);
+  await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await page.locator('#silent').tap();
+  await page.locator('#listen').tap();
+  await page.locator('#listen.jn-revealed').tap();
+  await page.locator('#journal.jn-live.jn-ready').waitFor();
+  const code = await page.locator('#take-code').boundingBox();
+  assert(code.x >= 170 && code.x + code.width <= 393 && code.height > 200);
+  await page.locator('.jn-close').tap();
+  await page.locator('#journal').waitFor({ state: 'hidden' });
+  assert.equal(page.url(), url);
+  await page.locator('#mac.mc-locked').waitFor();
+}
+
 async function mobile(page, url) {
   await page.addInitScript(() => {
     // Simulate a visitor who has blocked clipboard access.
@@ -284,9 +305,10 @@ async function mobile(page, url) {
   assert.equal(await page.locator('#desk-book.jn-call').count(), 0);
   assert(await page.evaluate(() => window.speechStarts['find-code.mp3'] < 0.5));
   await page.locator('#listen').tap();
-  assert.match(await page.locator('#listen').innerText(), /Find the code/i);
+  assert.match(await page.locator('#listen').innerText(), /Find the code to unlock my Mac/i);
   assert.equal(page.url(), url);
   await page.locator('#desk-book').tap();
+  assert.equal(await page.locator('#journal .jn-label').innerText(), 'Mac unlock code');
   await page.locator('#take-code').tap();
   await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
   assert.equal(await page.evaluate(() => window.copyAttempt), '1984');
@@ -403,6 +425,12 @@ try {
   await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, macInteractions, { viewport: { width: 1360, height: 820 } });
+  await run(browser, url, notebookPhone, {
+    viewport: { width: 393, height: 852 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+  });
   await run(browser, url, landscape, {
     viewport: { width: 844, height: 390 },
     isMobile: true,

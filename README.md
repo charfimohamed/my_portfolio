@@ -8,7 +8,7 @@ Use Node.js 20 or later. Run `npm ci`, then `npm run dev` and open [the portfoli
 
 Choose **Start with sound** to hear Mohamed introduce himself and give a clue. **Skip intro** jumps to the clue. Starting muted gives an immediate visual prompt. The notebook and monitor work throughout the introduction.
 
-Open the red notebook and tap **Copy & unlock** beside the sketch. This copies the code to the clipboard and enters it on the Mac. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor and type **1984**. The **?** button points to the notebook.
+Click the red notebook to move in close. The pencil rolls aside and the cover opens to the handwritten **Mac unlock code**. Tap **Copy & unlock** below the digits to return to the Mac and enter the code. Press Escape or use the close button to go back without unlocking. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor and type **1984**. The **?** button offers a shortcut to the same notebook. Once inside, visitors hear a brief invitation to explore the apps and files. Muted visitors see captions.
 
 The puzzle runs locally. It never reads the system clipboard or sends the code to a server. The Mac stays unlocked until the page reloads. Shared links to apps, projects and the résumé remain public. The clue, welcome and Developer Mode narration use local audio files.
 
@@ -45,14 +45,14 @@ Netlify builds the main branch using the settings in [netlify.toml](netlify.toml
 
 The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The website plays prerecorded audio and needs no speech service at runtime.
 
-For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4**. Use 100% stability, 100% similarity and English as the language override. Export MP3 at 44.1 kHz and 128 kbps. The current introduction, unlock line and Developer Mode each use the second take.
+For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4**. Use 100% stability, 100% similarity and English as the language override. Export MP3 at 44.1 kHz and 128 kbps. The introduction, clue, unlock line and Developer Mode each use the second take. The two welcome recordings share the same opening. Keep the seek times in `journal.js` and `welcome.js` in the gap before the lines diverge.
 
 ## Where to make updates
 
 | Change | Source |
 | --- | --- |
 | Homepage and metadata | [index.html](public/index.html) |
-| Guest code and notebook | [lock.js](public/rooms/studio/lock.js), [journal.js](public/rooms/studio/journal.js), [journal.css](public/rooms/studio/journal.css), [journal-sketch.js](public/rooms/studio/journal-sketch.js), [note-ink.js](public/rooms/studio/note-ink.js) |
+| Guest code and notebook | [notebook.js](public/rooms/studio/notebook.js), [lock.js](public/rooms/studio/lock.js), [journal.js](public/rooms/studio/journal.js), [journal.css](public/rooms/studio/journal.css), [journal-sketch.js](public/rooms/studio/journal-sketch.js), [note-ink.js](public/rooms/studio/note-ink.js) |
 | Desktop, windows and interactions | [mac.js](public/rooms/studio/mac.js), [windows.js](public/rooms/studio/windows.js), [os.js](public/rooms/studio/os.js) |
 | Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
 | 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
@@ -67,7 +67,7 @@ The desk, catalogue and developer view share one WebGL 2 context. The desk adjus
 
 The desk uses [temporal reprojection](public/rooms/studio/temporal.js) when it can render floating-point history. Each frame samples a different point within a pixel. The renderer uses camera motion and depth to align previous samples, then limits their influence when an edge moves or lighting changes. The interactive Mac, hit targets and mirror use the original camera projection. Reduced motion uses a single multisampled frame.
 
-[Lusion’s Oryzo breakdown](https://blog.lusion.co/oryzo-bts-part-2-7-3d-design-and-motion-graphics) inspired the split between baked detail and live rendering. After changing the fixed desk props, start the development server on port 4321 and run `node scripts/bake-desk.mjs` with hardware acceleration in Chrome. This generates `desk-occlusion.webp` from the geometry. The notebook is excluded so visitors can lift it. Its shadow and all reflections remain dynamic.
+[Lusion’s Oryzo breakdown](https://blog.lusion.co/oryzo-bts-part-2-7-3d-design-and-motion-graphics) inspired the split between baked detail and live rendering. After changing the fixed desk props, start the development server on port 4321 and run `node scripts/bake-desk.mjs` with hardware acceleration in Chrome. This generates `desk-occlusion.webp` from the geometry. The bake excludes the notebook so the pencil, elastic and pages can move. Its shadow and all reflections remain dynamic.
 
 Browsers without WebGL or with a recognized software renderer use stills from the same scenes. These preserve the interactive desktop and project catalogue. Live lighting and model inspection require accelerated WebGL. Update the stills if the scenes or entry order change. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
 

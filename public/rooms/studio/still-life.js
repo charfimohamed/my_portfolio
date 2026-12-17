@@ -1,4 +1,5 @@
 import * as T from '/vendor/three180/three.module.min.js';
+import { elastic, writingPaper } from './notebook.js';
 
 const { PI, cos, sin } = Math;
 const { smoothstep } = T.MathUtils;
@@ -171,9 +172,8 @@ function rosette(parent, random) {
   part(parent, 'Echeveria', blades, { vertexColors: true, roughness: 0.52 });
 }
 
-// Coordinates on the book cover are also used by the pencil's contact shade.
-const pencilYaw = -0.39,
-  pencilX = -7;
+// The weave and debossed lines are permanent. The pencil and band cast
+// their own contact shadows as they move across the cloth.
 function linen(random) {
   const canvas = document.createElement('canvas');
   canvas.width = 300;
@@ -195,16 +195,13 @@ function linen(random) {
   ctx.strokeStyle = '#521b0d55';
   ctx.lineWidth = 0.68;
   ctx.strokeRect(-45, -76, 82, 152);
-  ctx.translate(pencilX, 0);
-  ctx.rotate(-pencilYaw);
-  const shade = ctx.createLinearGradient(-9, 0, 9, 0);
-  shade.addColorStop(0, '#43101000');
-  shade.addColorStop(0.5, '#431010b8');
-  shade.addColorStop(1, '#43101000');
+  const shade = ctx.createLinearGradient(-49, 0, -42, 0);
+  shade.addColorStop(0, '#35160400');
+  shade.addColorStop(0.54, '#54150099');
+  shade.addColorStop(0.83, '#ffcc863b');
+  shade.addColorStop(1, '#ffcc8600');
   ctx.fillStyle = shade;
-  ctx.beginPath();
-  ctx.roundRect(-9, -68, 18, 125, 8);
-  ctx.fill();
+  ctx.fillRect(-49, -75, 7, 150);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
@@ -213,9 +210,8 @@ function linen(random) {
   return map;
 }
 
-// A different cut edge for each sheet, a darker join between signatures,
-// and a soft shadow from the elastic and the two overhanging boards.
-function paperBlock(parent, pages, random) {
+// Share the same fore-edge texture between the two halves of the text block.
+function paperBlock(parent, rounded, random) {
   const canvas = document.createElement('canvas');
   canvas.width = 250;
   canvas.height = 192;
@@ -227,20 +223,18 @@ function paperBlock(parent, pages, random) {
     ctx.fillStyle = sheet % 16 === 0 ? '#56392160' : '#56392121';
     ctx.fillRect(0, sheet * 2, 250, 1);
   }
-  const shade = ctx.createLinearGradient(196, 0, 239, 0);
-  shade.addColorStop(0, '#35160400');
-  shade.addColorStop(0.5, '#351604bf');
-  shade.addColorStop(1, '#35160400');
-  ctx.fillStyle = shade;
-  ctx.fillRect(196, 0, 43, 192);
-  const { position, uv } = pages.attributes;
-  for (let i = 0; i < position.count; i++) {
-    uv.setXY(i, 0.5 + position.getX(i) / 100, (position.getY(i) - 1.8) / 10.4);
-  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  part(parent, 'Ivory paper', pages, { color: 0xfff0ce, map, roughness: 0.91 });
+  for (const [name, base] of [['Ivory paper', 1.8], ['Upper signatures', 7.16]]) {
+    const pages = rounded(97, 145.5, 5.04, 0.22).translate(-0.8, base, 0);
+    const { position, uv } = pages.attributes;
+    for (let i = 0; i < position.count; i++) {
+      uv.setXY(i, 0.5 + position.getX(i) / 100, (position.getY(i) - 1.8) / 10.4);
+    }
+    part(parent, name, pages, { color: 0xfff0ce, map, roughness: 0.91 });
+  }
+  writingPaper(parent);
 }
 
 function journal(parent, random) {
@@ -267,30 +261,15 @@ function journal(parent, random) {
   }
   const orange = { color: 0xc63611, roughness: 0.72 };
   part(parent, 'Lower board', rounded(100, 150, 1.8, 0.6), orange);
-  paperBlock(parent, rounded(97, 145.5, 10.4, 0.32).translate(-0.8, 1.8, 0), random);
+  paperBlock(parent, rounded, random);
   part(parent, 'Linen cover', rounded(100, 150, 1.8, 0.6).translate(0, 12.2, 0), {
     roughness: 0.74,
     map: linen(random),
   });
   const spine = new T.CylinderGeometry(1.8, 1.8, 149.2, 24);
-  spine
-    .scale(1, 1, 3.86)
-    .rotateX(-PI / 2)
-    .translate(-49.6, 7, 0);
-  part(parent, 'Bound spine', spine, orange);
-  // One continuous elastic strap folded over the ends of the cover.
-  const strap = new T.CylinderGeometry(1, 1, 5.3, 40, 1, true, PI / 40);
-  const { position } = strap.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i),
-      z = position.getZ(i);
-    position.setXYZ(i, 1.43 * x + Math.sign(x) * 73.99, position.getY(i), 1.43 * z + Math.sign(z) * 5.95);
-  }
-  strap
-    .rotateZ(PI / 2)
-    .rotateX(-PI / 2)
-    .translate(37, 7.39, 0);
-  part(parent, 'Elastic', strap, { color: 0x922a16, roughness: 0.89 });
+  spine.scale(1, 1, 3.86).rotateX(-PI / 2);
+  part(parent, 'Bound spine', spine, orange).position.set(-0.0496, 0.007, 0);
+  elastic(parent);
   // The bookmark kinks slightly where it meets the bottom board.
   const ribbon = new T.PlaneGeometry(1, 1, 1, 4);
   const folds = [
@@ -312,8 +291,8 @@ function journal(parent, random) {
 function pencil(parent) {
   const point = new T.Group();
   point.name = 'Graphite pencil';
-  point.position.set(pencilX * 0.001, 0.01751, 0);
-  point.rotation.set(-PI / 2, pencilYaw, 0, 'YXZ');
+  point.position.set(-0.007, 0.01751, 0);
+  point.rotation.set(-PI / 2, -0.39, 0, 'YXZ');
   parent.add(point);
   const black = { color: 0x262627, roughness: 0.42 };
   const hex = lathe(

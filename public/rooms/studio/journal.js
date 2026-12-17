@@ -3,14 +3,14 @@ import { journalSketch } from './journal-sketch.js';
 import { guestCode } from './lock.js';
 
 // The opening and clue share one recording so the pause between them is
-// independent of network speed. Seek into the silence before “The code’s…”.
+// independent of network speed. Seek into the pause before “One thing, though”.
 const clueAt = 12.785;
 const copyLabel =
   '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg> Copy &amp; unlock';
 const hintIcon =
   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.8a2.76 2.76 0 1 1 4.55 2C12.6 12.7 12 13 12 14.3M12 17v.1"/></svg>';
 
-export function journal({ voice, reduced, enter, locked }) {
+export function journal({ voice, reduced, enter, locked, world, leaveMac, returnToMac }) {
   const book = document.getElementById('desk-book');
   const listen = document.getElementById('listen');
   const silent = document.getElementById('silent');
@@ -18,7 +18,7 @@ export function journal({ voice, reduced, enter, locked }) {
   const initial = listen.innerHTML;
   const dialog = document.createElement('dialog');
   dialog.id = 'journal';
-  dialog.setAttribute('aria-label', 'Red notebook');
+  dialog.setAttribute('aria-label', 'Red notebook — Mac unlock code');
   dialog.innerHTML = `<button autofocus class="jn-close" aria-label="Close notebook"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <div class="jn-stage">
       <div class="jn-book">
@@ -26,6 +26,7 @@ export function journal({ voice, reduced, enter, locked }) {
           <div class="jn-ribbon"></div>
           <div class="jn-page jn-right">
             <button id="take-code" aria-label="Copy guest code ${guestCode} and unlock the Mac">
+              <span class="jn-label">Mac unlock code</span>
               <span class="jn-ink">${noteInk}</span>
               <span class="jn-action" role="status">${copyLabel}</span>
             </button>
@@ -46,13 +47,20 @@ export function journal({ voice, reduced, enter, locked }) {
   const take = dialog.querySelector('#take-code');
   const status = dialog.querySelector('.jn-action');
   const spread = dialog.querySelector('.jn-book');
+  const right = take.parentElement;
+  const surface = dialog.querySelector('.jn-stage');
   let stage = '',
     guide,
-    introduced = false,
     transferring = false,
     pulse,
     transfer,
     revision = 0;
+  let live = false,
+    fromMac = false,
+    stillZoom,
+    progress = 0,
+    previous = 0,
+    closing = false;
 
   function stopGuide() {
     guide?.pause();
@@ -65,7 +73,7 @@ export function journal({ voice, reduced, enter, locked }) {
   }
   function showClue() {
     stage = 'clue';
-    listen.innerHTML = 'Find the code on my desk ' + hintIcon;
+    listen.innerHTML = 'Find the code to unlock my Mac ' + hintIcon;
     listen.title = 'Show a hint';
   }
   function silentClue() {
@@ -103,9 +111,6 @@ export function journal({ voice, reduced, enter, locked }) {
       const clip = new Audio('/rooms/studio/find-code.mp3');
       guide = clip;
       clip.onerror = () => guideFailed(clip);
-      clip.onplaying = () => {
-        if (guide === clip) introduced = true;
-      };
       clip.ontimeupdate = () => {
         if (guide === clip && stage === 'intro' && clip.currentTime >= clueAt) showClue();
       };
@@ -133,7 +138,7 @@ export function journal({ voice, reduced, enter, locked }) {
   }
   function reset() {
     stopGuide();
-    if (dialog.open) close();
+    if (dialog.open) finish();
     if (!stage) return;
     stage = '';
     listen.innerHTML = initial;
@@ -147,47 +152,108 @@ export function journal({ voice, reduced, enter, locked }) {
     const rect = book.getBoundingClientRect();
     stopGuide();
     if (stage === 'intro') showClue();
-    voice.cue('paper');
-    dialog.showModal();
+    live = world.enabled && !reduced.matches;
+    fromMac = live && leaveMac();
+    previous = performance.now();
+    dialog.classList.toggle('jn-live', live);
+    if (live) surface.append(take);
+    else voice.cue('paper');
     document.body.dataset.mode = 'journal';
     status.innerHTML = copyLabel;
-    take.disabled = false;
-    dialog.classList.remove('jn-done');
-    book.dataset.lifted = 'true';
-    // Lift the closed cover from its projected place on the desk. The left
-    // page is its reverse face and pivots around the cloth spine.
+    take.disabled = live;
+    dialog.showModal();
+    if (live) return;
+    // On the still-image desk, pan toward the cover while matching its
+    // position and size to the first frame of the CSS opening.
     if (!reduced.matches) {
       const size = spread.offsetWidth;
       const x = rect.width ? rect.left + rect.width / 2 - innerWidth / 2 : 0;
       const y = rect.height ? rect.top + rect.height / 2 - innerHeight / 2 : innerHeight * 0.15;
       const scale = rect.width ? Math.min(1, rect.width / (size * 0.51)) : 0.55;
-      const transform =
-        'translate3d(' +
-        x +
-        'px,' +
-        y +
-        'px,0) scale(' +
-        scale +
-        ') rotateX(' +
-        (rect.width ? 72 : 12) +
-        'deg) rotateZ(7deg) translateX(-25%)';
+      if (rect.width) {
+        const dx = Math.max(-innerWidth / 2, Math.min(innerWidth / 2, -1.7 * x));
+        const dy = Math.max(-innerHeight / 2, Math.min(innerHeight / 2, -1.7 * y));
+        stillZoom = document.querySelector('#stage').animate(
+          [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(2.1)` }],
+          { duration: 930, easing: 'cubic-bezier(.35,0,.2,1)', fill: 'forwards' },
+        );
+      }
       spread.animate(
-        [{ transform }, { transform: 'translate3d(0,0,0) scale(1) rotateX(0) rotateZ(-2deg) translateX(0)' }],
-        { duration: 710, easing: 'cubic-bezier(.19,.78,.26,1)' },
+        [
+          { transform: `translate3d(${x}px,${y}px,0) scale(${scale}) rotateX(${rect.width ? 72 : 12}deg) rotateZ(7deg) translateX(-25%)` },
+          { transform: 'translate3d(0,0,0) scale(1) rotateX(0) rotateZ(-2deg) translateX(0)' },
+        ],
+        { duration: 960, easing: 'cubic-bezier(.35,0,.18,1)' },
       );
     }
   }
-  function close() {
-    if (!dialog.open) return;
+  function finish() {
+    const restore = fromMac;
     revision++;
-    transferring = false;
     clearTimeout(transfer);
-    delete book.dataset.lifted;
+    stillZoom?.cancel();
+    stillZoom = undefined;
+    transferring = closing = live = fromMac = false;
+    progress = 0;
     if (document.body.dataset.mode === 'journal') delete document.body.dataset.mode;
     dialog.close();
+    dialog.className = '';
+    if (take.parentElement !== right) right.append(take);
+    if (restore) returnToMac();
+  }
+  function close() {
+    if (!dialog.open || closing || transferring) return;
+    if (!live) return finish();
+    fold();
+  }
+  function fold() {
+    closing = true;
+    previous = performance.now();
+    take.disabled = true;
+    dialog.classList.remove('jn-ready');
+    dialog.classList.add('jn-closing');
+    if (progress > 0.8) voice.cue('paper');
+  }
+  // A single reversible timeline drives the camera, the book and its
+  // sound. The dialog keeps focus until the camera has reached its target.
+  function advance(now) {
+    if (!live) return;
+    if (!world.enabled || reduced.matches) {
+      live = false;
+      progress = 0;
+      if (closing || transferring) {
+        const paste = transferring;
+        finish();
+        if (paste) enter(voice.enabled, true);
+        return;
+      }
+      right.append(take);
+      dialog.className = '';
+      take.disabled = false;
+      return;
+    }
+    const dt = Math.max(0, Math.min(now - previous, 75));
+    previous = now;
+    if (!closing) {
+      if (progress === 1) return;
+      const before = progress;
+      progress = Math.min(1, progress + dt / 2050);
+      if (before < 0.53 && progress >= 0.53) voice.cue('paper');
+      if (progress === 1) {
+        take.disabled = false;
+        dialog.classList.add('jn-ready');
+      }
+      return;
+    }
+    progress = Math.max(0, progress - dt / (transferring || fromMac ? 1810 : 1340));
+    if (progress === 0) {
+      const paste = transferring;
+      finish();
+      if (paste) enter(voice.enabled, true, true);
+    }
   }
   function useCode() {
-    if (transferring) return;
+    if (transferring || closing || take.disabled) return;
     const active = ++revision;
     transferring = true;
     dialog.classList.add('jn-done');
@@ -203,13 +269,11 @@ export function journal({ voice, reduced, enter, locked }) {
         })
         .catch(() => {});
     } catch {}
-    transfer = setTimeout(
-      () => {
-        close();
-        enter(voice.enabled, true);
-      },
-      reduced.matches ? 290 : 930,
-    );
+    transfer = setTimeout(() => {
+      if (live) return fold();
+      finish();
+      enter(voice.enabled, true);
+    }, live ? 380 : reduced.matches ? 290 : 930);
   }
   listen.onclick = () => {
     if (!stage) return begin(true);
@@ -238,6 +302,8 @@ export function journal({ voice, reduced, enter, locked }) {
   book.onclick = open;
   dialog.querySelector('.jn-close').onclick = close;
   dialog.addEventListener('click', (e) => {
+    // A second tap on the moving book shouldn't dismiss it mid-turn.
+    if (live && progress < 1) return;
     if (e.target === dialog || e.target.classList.contains('jn-stage')) close();
   });
   dialog.addEventListener('cancel', (e) => {
@@ -252,8 +318,17 @@ export function journal({ voice, reduced, enter, locked }) {
   return {
     open,
     reset,
-    get introduced() {
-      return introduced;
+    advance,
+    get progress() {
+      return progress;
+    },
+    get clock() {
+      // Join the existing monitor approach partway through pulling back
+      // from the paper so the camera never stops at the home composition.
+      return live && (fromMac || (closing && transferring)) ? 1.849 * Math.max(0, 1 - progress / 0.59) : 0;
+    },
+    get live() {
+      return live;
     },
     get active() {
       return dialog.open;

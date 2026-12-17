@@ -175,6 +175,21 @@ const penumbra = `
     }
     return mix(1.,occ/float(shadowTaps),shadowIntensity);
 `;
+// Transform the receiver into the moving notebook's frame. The band and
+// pencil can touch either the cover or the desk during the handoff.
+const bookLight = `
+  uniform vec2 notebookCenter;
+  uniform vec4 graphite;
+  uniform float bandX, coverGap;
+  vec2 bookSpace(vec2 p){
+    return mat2(.98046,.19671,-.19671,.98046)*(p-notebookCenter);
+  }
+  float pencilShade(vec2 p){
+    vec2 v=mat2(graphite.w,graphite.z,-graphite.z,graphite.w)*(p-graphite.xy);
+    float d=length(vec2(v.x,max(0.,abs(v.y+.004)-.060)));
+    return 1.-.67*exp(-d*d*36000.);
+  }
+`;
 function daylight(material, uniforms, kind = 'prop') {
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
@@ -214,14 +229,21 @@ function daylight(material, uniforms, kind = 'prop') {
     );
     const desk = `
     vec2 q=studioP.xz;
-    // The orthographic visibility bake includes all fixed props. The
-    // notebook lifts, so its contact and bounce stay entirely dynamic.
+    // The orthographic visibility bake excludes the moving notebook.
     vec2 uvDesk = vec2((q.x+.7225)/1.235,(.348-q.y)/.655);
     float skyVisibility = baked ? texture2D(occlusionMap,uvDesk).r : 1.;
     float ambient=.075+.925*pow(skyVisibility,1.68);
-    vec2 book=mat2(.98,.197,-.197,.98)*(q-vec2(-.336,.158));
-    float bookDistance=notebookVisible?rounded(book,vec2(.05,.075),.004):10.;
+    vec2 book=bookSpace(q);
+    vec2 board=vec2(.05,.075);
+    float lower=rounded(book,board,.004);
+    float upper=rounded(book+vec2(.0992,0.),board,.004);
+    float bookDistance=min(lower,max(upper,0.)+coverGap);
     ambient*=ao(bookDistance,301.,34.);
+    if(book.x>.046 && book.x<.11 && abs(book.y)<.098){
+      ambient*=mix(1.,pencilShade(book),smoothstep(.054,.069,graphite.x));
+      float strap=rounded(book-vec2(bandX,0.),vec2(.0025,.072),.001);
+      ambient*=1.-.53*exp(-max(0.,strap)*920.)*smoothstep(.05,.054,bandX);
+    }
     // Broad bounced light under the display and a grazing sheen across the grain.
     vec3 view=normalize(cameraPosition-studioP);
     float sheen=pow(1.-max(.0,view.y),3.);
@@ -311,6 +333,18 @@ function daylight(material, uniforms, kind = 'prop') {
    outgoingLight*=1.-pedestal*inShade;
    outgoingLight+=pedestal*vec3(.021,.012,.01)*smoothstep(-.028,.059,studioP.z);
  `;
+    const cloth = `
+      vec2 p=bookSpace(studioP.xz);
+      outgoingLight*=mix(pencilShade(p),1.,smoothstep(.044,.06,graphite.x));
+      outgoingLight*=1.-.34*exp(-abs(p.x-bandX)*308.);
+    `;
+    // Indirect light scattered through the ivory sheets keeps the ink
+    // legible under the window slats and in the evening light.
+    const page = `
+      vec3 paper=diffuseColor.rgb*mix(vec3(.96,.94,.9),vec3(.74,.64,.51),dusk);
+      outgoingLight=mix(outgoingLight,paper,.59);
+    `;
+    if (kind === 'desk' || kind === 'cloth') s.fragmentShader = bookLight + s.fragmentShader;
     if (kind === 'slats') s.fragmentShader = 'uniform sampler2D finishMap;\n' + s.fragmentShader;
     if (kind === 'desk') {
       s.fragmentShader = s.fragmentShader
@@ -332,11 +366,11 @@ function daylight(material, uniforms, kind = 'prop') {
    `,
         );
       s.fragmentShader =
-        'uniform sampler2D finishMap, mirrorMap, occlusionMap; uniform mat4 mirrorView; uniform bool notebookVisible, baked; uniform float shadowPhase;\n' + s.fragmentShader;
+        'uniform sampler2D finishMap, mirrorMap, occlusionMap; uniform mat4 mirrorView; uniform bool baked; uniform float shadowPhase;\n' + s.fragmentShader;
     }
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
-      ({ desk, wall, prop, slats, cabinet, floor, enamel }[kind] || '') + '\n#include <opaque_fragment>',
+      ({ desk, wall, prop, cloth, page, slats, cabinet, floor, enamel }[kind] || '') + '\n#include <opaque_fragment>',
     );
   };
   material.customProgramCacheKey = () => kind + '-daylight';
@@ -365,7 +399,10 @@ export function buildRoom(renderer, scene, items, wood) {
     shadowPhase: { value: 0 },
     seconds: { value: 0 },
     shadowTaps: { value: 24 },
-    notebookVisible: { value: true },
+    notebookCenter: { value: new T.Vector2(-0.336, 0.158) },
+    graphite: { value: new T.Vector4(-0.007, 0, Math.sin(-0.39), Math.cos(-0.39)) },
+    bandX: { value: 0.037 },
+    coverGap: { value: 0.13 },
     illumination: { value: 0 },
     dusk: { value: 0 },
     screenTint: { value: new T.Vector3() },
@@ -378,6 +415,7 @@ export function buildRoom(renderer, scene, items, wood) {
     scene.environment = environment(renderer);
   });
   scene.environmentIntensity = 0.21;
+  const finishes = { 'Linen cover': 'cloth', 'Desk sketch': 'page', 'Guest code': 'page', Flyleaf: 'page' };
   for (const obj of items) {
     scene.add(obj);
     obj.traverse((m) => {
@@ -387,7 +425,7 @@ export function buildRoom(renderer, scene, items, wood) {
         m.castShadow = m.receiveShadow = true;
       for (const material of group) {
         if (material.isMeshStandardMaterial && !Object.hasOwn(material, 'onBeforeCompile'))
-          daylight(material, uniforms);
+          daylight(material, uniforms, finishes[m.name]);
       }
     });
   }

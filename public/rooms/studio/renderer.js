@@ -134,7 +134,7 @@ export function createWorld(stage, context, reduced) {
     if (home) {
       // Keep progress toward higher detail across short interactions. The
       // idle loop and notebook deliberately omit frames.
-      if (!motion || key !== 'home' || state.idle) budget.pause(state.idle);
+      if (!motion || key !== 'home' || state.idle || state.reading) budget.pause(state.idle || !!state.reading);
       else if (budget.sample(now)) sizeBuffer();
       wood ||= oakFinish(renderer);
       if (!motion) {
@@ -169,7 +169,7 @@ export function createWorld(stage, context, reduced) {
     renderer.state.buffers.color.setMask(true);
     if (home) {
       studio ||= createStudio(renderer, null, wood);
-      studio.draw({ width, height, time, clock, energy, look, motion, level: budget.level });
+      studio.draw({ width, height, time, clock, energy, look, motion, level: budget.level, reading: state.reading });
       return;
     }
     renderer.setClearColor(0xf4eee1, 1);
