@@ -201,7 +201,7 @@ export function createStudio(renderer, arrival, wood) {
     computer.screen.material.colorWrite = false;
   }
   const desktop = document.getElementById('mac');
-  const note = document.getElementById('note-plane');
+  const bookTarget = document.getElementById('desk-book');
   const projection = new T.Matrix4();
   const local = new T.Matrix4();
 
@@ -238,15 +238,16 @@ export function createStudio(renderer, arrival, wood) {
     const matrix = 'matrix3d(' + el.join(',') + ')';
     if (surfaceHeight !== sh) {
       surfaceHeight = sh;
-      for (const layer of [desktop, target, note]) {
-        if (!layer) continue;
+      for (const layer of [desktop, target]) {
         layer.style.width = sw + 'px';
         layer.style.height = sh + 'px';
       }
     }
     desktop.style.transform = matrix;
-    if (note && !note.hidden) note.style.transform = matrix;
-    if (clock === 0) target.style.transform = matrix;
+    if (clock === 0) {
+      target.style.transform = matrix;
+      if (bookTarget) projectBook(width, height);
+    }
     // As the physical edges leave the frame, keep the Dock and icons
     // pinned to the visible edges without a layout or a texture resize.
     const x = compact ? 0 : Math.max(0, ((w - span * aspect) * sw) / (2 * w));
@@ -277,6 +278,27 @@ export function createStudio(renderer, arrival, wood) {
   const phone = makeHandset();
   phone.position.set(0.349, 0, 0.048);
   const stillLife = makeStillLife();
+  const notebook = stillLife.getObjectByName('Notebook');
+  // Cover and page block in metres. Project the actual closed book so the
+  // hit area follows the camera, including on a tilted phone composition.
+  const cover = new T.Box3(new T.Vector3(-0.052, 0, -0.075), new T.Vector3(0.05, 0.014, 0.075));
+  const bounds = new T.Box3();
+  let bookWidth, bookHeight;
+  function projectBook(width, height) {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(notebook.matrixWorld);
+    bounds.copy(cover).applyMatrix4(projection);
+    const { min, max } = bounds;
+    // Only resize on viewport changes. Drift is a compositor translation.
+    if (width !== bookWidth || height !== bookHeight) {
+      bookWidth = width;
+      bookHeight = height;
+      bookTarget.style.width = Math.max(44, (max.x - min.x) * width * 0.51) + 'px';
+      bookTarget.style.height = Math.max(44, (max.y - min.y) * height * 0.51) + 'px';
+    }
+    const x = (2 + min.x + max.x) * 0.25 * width;
+    const y = (2 - min.y - max.y) * 0.25 * height;
+    bookTarget.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
+  }
   const objects = [computer.object, inputs, study, stillLife, phone, makePowerLead()];
   const light = buildRoom(renderer, stage, objects, wood);
   const reflection = deskReflection(
@@ -332,6 +354,12 @@ export function createStudio(renderer, arrival, wood) {
     const seconds = motion ? clock : 0;
     const aspect = width / height,
       mobile = aspect <= 0.95;
+    const showBook = !motion || bookTarget?.dataset.lifted !== 'true';
+    if (showBook !== notebook.visible) {
+      notebook.visible = showBook;
+      light.uniforms.notebookVisible.value = showBook;
+      ready = false;
+    }
     seat.visible = !mobile;
     seat.scale.y = 1 + 0.39 * (1 - smoothstep(aspect, 0.96, 1.27));
     const align = smoothstep(seconds, 0.04, monitor ? 3.54 : 1.05);
@@ -411,6 +439,7 @@ export function createStudio(renderer, arrival, wood) {
     still = undefined;
     if (!monitor) {
       surfaceHeight = offsetX = offsetY = 0;
+      bookWidth = bookHeight = 0;
       for (const item of [bar, icons, dock, ...status]) {
         item.style.removeProperty('transform');
         item.style.removeProperty('opacity');

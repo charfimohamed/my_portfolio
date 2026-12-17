@@ -4,6 +4,7 @@ import { soundtrack } from '/four/audio.js';
 import { createDesktop } from './mac.js';
 import { welcome } from './welcome.js';
 import { guestLock } from './lock.js';
+import { journal } from './journal.js';
 import { mountStillScreen } from './still-screen.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -68,7 +69,17 @@ const lock = guestLock(
       desktop.search();
     } else voice.start();
   },
+  () => notebook.open(),
 );
+const notebook = journal({
+  voice,
+  reduced,
+  locked: () => lock.locked,
+  enter(sound, paste) {
+    if (!inMac) route('intro', { sound });
+    if (paste) lock.paste();
+  },
+});
 mountStillScreen();
 let current = 'home';
 const aliases = {
@@ -121,6 +132,7 @@ function record(path, replace = false, fromHistory = false) {
 }
 
 function route(request, { history = false, sound, initial = false, search = false } = {}) {
+  notebook.reset();
   searchPending = search;
   // Older gallery and embedded demo bookmarks open the project details.
   const original = request.replace(/^#\/?/, '');
@@ -203,6 +215,7 @@ function frame(now) {
     // While the desk is idle only the camera drift, light and steam move.
     // An interaction wakes the full frame rate before the very next draw.
     const idle = desktop.idle(now);
+    if (notebook.active && now - lastDeskFrame < 100) return;
     if (idle > 4000 && now - lastDeskFrame < (idle > 60000 ? 80 : 32)) return;
     desk.idle = idle > 4000;
     lastDeskFrame = now;
@@ -254,14 +267,12 @@ const browse = $('#menu-button');
 browse.removeAttribute('aria-expanded');
 browse.removeAttribute('aria-controls');
 browse.setAttribute('aria-label', 'Search my Mac');
-browse.onclick = () => route('intro', { search: true, sound: false });
+browse.onclick = () => route('intro', { search: true, sound: voice.enabled });
 $('#screen-start').setAttribute('aria-label', 'Explore my Mac with sound');
 $('#shortcut')?.remove();
 $('#exit')?.remove();
 $('#rooms')?.remove();
 $('#menu a[href="#rooms"]')?.remove();
-$('#listen').onclick = $('#screen-start').onclick = () => route('intro', { sound: true });
-$('#silent').onclick = () => route('intro', { sound: false });
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href^="#"]');
   if (!link || e.defaultPrevented || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
@@ -272,6 +283,12 @@ document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || document.body.classList.contains('booting')) return;
   if (exhibit.active) {
     exhibit.keydown(e);
+    return;
+  }
+  if (notebook.active) return;
+  if (!inMac && notebook.seeking && e.key === 'Escape') {
+    voice.sound(false);
+    notebook.reset();
     return;
   }
   if (lock.keydown(e)) return;
@@ -294,7 +311,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (!e.target.closest('button,a') && !e.repeat && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    route('intro', { sound: true });
+    $('#screen-start').click();
   }
 });
 window.addEventListener('popstate', () => route(location.hash, { history: true }));

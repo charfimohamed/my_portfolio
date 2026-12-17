@@ -1,7 +1,5 @@
-import { noteInk } from './note-ink.js';
-
 // A public puzzle. No credentials, accounts, form submission or storage.
-const guestCode = '1984';
+export const guestCode = '1984';
 
 const avatar = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <defs>
@@ -23,9 +21,8 @@ const avatar = `<svg viewBox="0 0 100 100" aria-hidden="true">
   </g>
 </svg>`;
 
-export function guestLock(root, reduced, home, enter) {
-  const plane = document.getElementById('note-plane');
-  const note = document.getElementById('desk-note');
+export function guestLock(root, reduced, home, enter, openBook) {
+  const book = document.getElementById('desk-book');
   const speaker = document.getElementById('speaker');
   const panel = document.createElement('div');
   panel.className = 'ml-lock';
@@ -45,15 +42,14 @@ export function guestLock(root, reduced, home, enter) {
           autocorrect="off" spellcheck="false" maxlength="4" aria-label="Four-digit guest code" placeholder="4-digit guest code">
         <button type="button" class="ml-help" title="Show password hint" aria-label="Show password hint" aria-expanded="false" aria-controls="guest-hint"><span>?</span></button>
       </div>
+      <button type="button" id="guest-hint" hidden>Look in the red notebook <span aria-hidden="true">↗</span></button>
       <p role="status"></p>
     </div>
-    <button type="button" id="guest-hint" class="ml-note" aria-label="Use the code 1984 from the yellow note" title="Use this code" hidden>${noteInk}</button>
+
     <button type="button" class="ml-back" aria-label="Back to the desk" title="Back to the desk">
       <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
     </button>`;
   root.append(panel);
-  note.classList.add('ml-note');
-  note.innerHTML = noteInk;
   const find = (selector) => panel.querySelector(selector);
   const hint = find('#guest-hint');
   const help = find('.ml-help');
@@ -66,7 +62,8 @@ export function guestLock(root, reduced, home, enter) {
     live = false,
     approaching = false;
   root.classList.add('mc-locked');
-  plane.hidden = false;
+  book.hidden = false;
+  let pasteTimer;
 
   function clock() {
     const now = new Date();
@@ -75,29 +72,13 @@ export function guestLock(root, reduced, home, enter) {
   }
   clock();
   const timer = setInterval(clock, 5000);
-  function inspect(show) {
-    note.setAttribute('aria-expanded', show);
-    note.setAttribute(
-      'aria-label',
-      show ? 'Mac sketch, 1984. Put the note back' : 'Inspect the yellow note on the monitor',
-    );
-  }
   function reveal(show) {
     hint.hidden = !show;
     help.setAttribute('aria-expanded', show);
     help.ariaLabel = help.title = show ? 'Hide password hint' : 'Show password hint';
-    message.textContent = show ? 'The yellow note reads 1984.' : '';
+    message.textContent = show ? 'Look in the red notebook on my desk.' : '';
   }
-  note.onclick = () => inspect(note.ariaExpanded !== 'true');
-  function putBack(e) {
-    if (
-      !live &&
-      note.ariaExpanded === 'true' &&
-      !e.target.closest('#desk-note,#screen-start,#listen,#silent,#menu-button')
-    )
-      inspect(false);
-  }
-  document.addEventListener('pointerdown', putBack);
+  hint.onclick = openBook;
   // On phones the browser can keep its layout viewport at full height when
   // the number pad appears. Fit the controls above the visible bottom edge.
   function fit() {
@@ -109,17 +90,16 @@ export function guestLock(root, reduced, home, enter) {
     if (unlocked) return;
     live = inside && ready;
     approaching = inside && !ready;
-    plane.hidden = live || (inside && !document.body.classList.contains('webgl'));
-    plane.inert = inside;
+    book.hidden = inside;
     if (!live) {
       field.value = '';
       reveal(false);
       panel.style.height = '';
-      if (!inside) inspect(false);
+      clearTimeout(pasteTimer);
       return;
     }
     find('.ml-status').append(speaker);
-    reveal(note.ariaExpanded === 'true');
+    reveal(false);
     fit();
     if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true });
     if (field.value.length === 4) check();
@@ -153,9 +133,9 @@ export function guestLock(root, reduced, home, enter) {
     unlocked = true;
     live = false;
     clearInterval(timer);
-    document.removeEventListener('pointerdown', putBack);
+    clearTimeout(pasteTimer);
     window.visualViewport?.removeEventListener('resize', fit);
-    plane.hidden = true;
+    book.hidden = true;
     field.value = '';
     field.blur();
     panel.inert = true;
@@ -185,7 +165,7 @@ export function guestLock(root, reduced, home, enter) {
     } else if (field.value.length === 4) {
       field.value = '';
       reveal(true);
-      message.textContent = 'Try again. The guest code on the note is 1984.';
+      message.textContent = 'Try again. Look in the red notebook on my desk.';
       if (!reduced.matches)
         entry.animate(
           [0, -9, 8, -6, 4, 0].map((x) => ({ transform: 'translateX(' + x + 'px)' })),
@@ -198,10 +178,12 @@ export function guestLock(root, reduced, home, enter) {
     reveal(hint.hidden);
     if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true });
   };
-  hint.onclick = () => {
+  function paste() {
+    if (unlocked) return;
+    reveal(false);
     field.value = guestCode;
-    check();
-  };
+    if (live) pasteTimer = setTimeout(check, reduced.matches ? 0 : 430);
+  }
   find('.ml-back').onclick = home;
   function keydown(e) {
     if (unlocked || e.altKey || e.ctrlKey || e.metaKey) return false;
@@ -211,10 +193,8 @@ export function guestLock(root, reduced, home, enter) {
       else if (e.key === 'Backspace') field.value = field.value.slice(0, -1);
       else if (e.key === 'Escape') home();
       else return true;
-    } else if (!live) {
-      if (e.key !== 'Escape' || note.ariaExpanded !== 'true') return false;
-      inspect(false);
-    } else if (e.key === 'Escape') {
+    } else if (!live) return false;
+    else if (e.key === 'Escape') {
       if (!hint.hidden) reveal(false);
       else home();
     } else if (e.key === '?' || (e.key === 'Enter' && e.target === field)) {
@@ -229,6 +209,7 @@ export function guestLock(root, reduced, home, enter) {
   }
   return {
     sync,
+    paste,
     settle,
     release,
     keydown,

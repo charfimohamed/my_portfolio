@@ -95,12 +95,13 @@ async function desktop(page, url) {
   await page.locator('#mac.mc-locked[data-wallpaper=ember] .ml-clock').waitFor();
   assert.equal(await page.locator('.mc-launch [data-launch]:visible').count(), 0);
   assert.equal(await page.locator('#mac-dock').isVisible(), false);
-  const note = page.locator('#desk-note');
-  await note.focus();
-  await note.press('Enter');
-  assert.equal(await note.getAttribute('aria-expanded'), 'true');
+  const book = page.locator('#desk-book');
+  await book.focus();
+  assert.equal(await page.locator('#take-code').isVisible(), false);
+  await book.press('Enter');
+  await page.locator('#journal[open]').waitFor();
   await page.keyboard.press('Escape');
-  assert.equal(await note.getAttribute('aria-expanded'), 'false');
+  await page.locator('#journal').waitFor({state:'hidden'});
   await page.locator('#light').click();
   await page.locator('body.dusk #light[aria-pressed=true]').waitFor();
   await page.locator('#light').click();
@@ -117,6 +118,11 @@ async function desktop(page, url) {
     };
   });
   await page.locator('#silent').click();
+  await page.locator('#listen.jn-seeking').waitFor();
+  assert.equal(page.url(), url);
+  await page.locator('#listen').click();
+  await page.locator('#desk-book.jn-call').waitFor();
+  await page.locator('#screen-start').press('Enter');
   await page.locator('#mac.mc-live').waitFor();
   const changes = await sizes.evaluate((stop) => stop());
   await sizes.dispose();
@@ -229,17 +235,35 @@ async function desktop(page, url) {
 
 async function mobile(page, url) {
   await page.addInitScript(() => {
+    // Simulate a visitor who has blocked clipboard access.
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async (text)=>{
+      window.copyAttempt=text;
+      throw new Error('Clipboard unavailable');
+    }}});
+    window.played = [];
+    window.Audio = new Proxy(window.Audio, {
+      construct(target, args) {
+        const clip = new target(...args);
+        clip.addEventListener('playing', () => window.played.push(clip.src.split('/').pop()));
+        return clip;
+      },
+    });
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type.includes('webgl') ? null : get.call(this, type, ...args);
     };
   });
   await page.goto(url);
-  await page.locator('#desk-note').tap();
-  await page.locator('#desk-note[aria-expanded=true]').waitFor();
   await page.locator('#listen').tap();
-  await page.locator('#mac.mc-live').waitFor();
-  await page.locator('#guest-hint').tap();
+  await page.locator('#listen.jn-seeking').waitFor();
+  await page.waitForFunction(() => window.played.includes('find-code.mp3'));
+  assert.equal(await page.evaluate(() => window.played.includes('welcome.mp3')), false);
+  assert.equal(page.url(), url);
+  await page.locator('#desk-book').tap();
+  await page.locator('#take-code').tap();
+  await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
+  assert.equal(await page.evaluate(() => window.copyAttempt), '1984');
+  await page.waitForFunction(() => window.played.includes('welcome.mp3'));
   await page.locator('#speaker[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('body.webgl').count(), 0);
   await page.locator('[data-launch=experience]').tap();

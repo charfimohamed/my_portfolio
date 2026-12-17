@@ -1,7 +1,7 @@
 // Shape white noise into short strokes with two low-pass filters and a high-pass.
 function render(context, name) {
   const rate = 24000;
-  const length = name === 'enter' ? 1.65 : .42;
+  const length = name === 'enter' ? 1.65 : name === 'paper' ? .91 : .42;
   const buffer = context.createBuffer(2, length * rate, rate);
   const left = buffer.getChannelData(0);
   const right = buffer.getChannelData(1);
@@ -24,7 +24,17 @@ function render(context, name) {
     }
   }
 
-  if (name === 'enter') {
+  if (name === 'paper') {
+    // Lift the cover, fan the sheets from right to left, then land on the spine.
+    brush(.018, .114, .09, 720, 175, .16, .23);
+    brush(.12, .45, .56, 1200, 3300, .053, .26);
+    brush(.29, .4, .32, 2800, 780, .073, -.23);
+    for (let i = 0; i < 8; i++) {
+      brush(.29 + i * .036, .044 + .005 * i, .13, 4650 - i * 165, 1050, .043, .46 - i * .12);
+    }
+    brush(.62, .24, .12, 600, 130, .18, -.34);
+    brush(.666, .12, .07, 2450, 240, .055, -.29);
+  } else if (name === 'enter') {
     // A low central swell, with two wider breaths slightly out of step.
     brush(0, 1.65, .4, 125, 310, .19);
     brush(.08, 1.14, .47, 380, 1950, .042, -.52);
@@ -98,7 +108,7 @@ export function createSound(glass = false) {
         data.reverse();
       }
     } else {
-      buffer = glass ? glassCue(context, name) : render(context, name);
+      buffer = glass && name !== 'paper' ? glassCue(context, name) : render(context, name);
     }
     samples.set(name, buffer);
     return buffer;
@@ -145,7 +155,7 @@ export function createSound(glass = false) {
   }
 
   function cue(name) {
-    if (!enabled || document.hidden || !['enter', 'exit', 'open', 'close', 'next'].includes(name)) return;
+    if (!enabled || document.hidden || !['enter', 'exit', 'open', 'close', 'next', 'paper'].includes(name)) return;
     stop();
     try {
       if (context.state === 'suspended') context.resume().catch(() => enable(false));

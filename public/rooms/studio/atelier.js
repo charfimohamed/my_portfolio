@@ -218,7 +218,8 @@ function daylight(material, uniforms, kind = 'prop') {
     ambient*=.99-.51*exp(-length((q-vec2(0.,-.04))*vec2(3.,9.)));
     ambient*=ao(length(q-vec2(-.377,-.03))-.034,289.,25.);
     vec2 book=mat2(.98,.197,-.197,.98)*(q-vec2(-.336,.158));
-    ambient*=ao(rounded(book,vec2(.05,.075),.004),301.,34.);
+    float bookDistance=notebookVisible?rounded(book,vec2(.05,.075),.004):10.;
+    ambient*=ao(bookDistance,301.,34.);
     // Broad bounced light under the display and a grazing sheen across the grain.
     vec3 view=normalize(cameraPosition-studioP);
     float sheen=pow(1.-max(.0,view.y),3.);
@@ -240,7 +241,7 @@ function daylight(material, uniforms, kind = 'prop') {
     float fresnel=(.084+.38*sheen)*(.91+2.0*detail);
     outgoingLight+=fresnel*(reflected.rgb-outgoingLight*reflected.a);
     // A little warmth from the notebook and a shadow at the pot's rim.
-    outgoingLight+=vec3(.19,.021,.004)*exp(-max(0.,rounded(book,vec2(.05,.075),.004))*53.)*(1.-.93*dusk);
+    outgoingLight+=vec3(.19,.021,.004)*exp(-max(0.,bookDistance)*53.)*(1.-.93*dusk);
     ambient*=1.-.46*exp(-max(0.,length(q-vec2(-.377,-.03))-.038)*31.);
     // A low amber bounce follows the edge of the timber panelling.
     float warmth=exp(-length((q-vec2(.364,-.226))*vec2(5.9,3.54)));
@@ -333,7 +334,7 @@ function daylight(material, uniforms, kind = 'prop') {
    `,
         );
       s.fragmentShader =
-        'uniform sampler2D finishMap, mirrorMap; uniform mat4 mirrorView;\n' + s.fragmentShader;
+        'uniform sampler2D finishMap, mirrorMap; uniform mat4 mirrorView; uniform bool notebookVisible;\n' + s.fragmentShader;
     }
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -354,6 +355,7 @@ export function buildRoom(renderer, scene, items, wood) {
     finishMap: { value: wood },
     seconds: { value: 0 },
     shadowTaps: { value: 24 },
+    notebookVisible: { value: true },
     illumination: { value: 0 },
     dusk: { value: 0 },
     screenTint: { value: new T.Vector3() },

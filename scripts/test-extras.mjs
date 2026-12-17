@@ -47,8 +47,19 @@ export async function macInteractions(page, url) {
   const route = (hash) => page.waitForURL((target) => target.hash === hash);
   await page.goto(url + '#intro');
   await at('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.copied = text;
+        },
+      },
+    });
+  });
   await click('.ml-help');
   await click('#guest-hint');
+  await click('#take-code');
+  assert.equal(await page.evaluate(() => window.copied), '1984');
   await at('#mac:not(.mc-locked) #mac-dock').waitFor();
   const icon = at('[data-launch=projects]');
   const box = await icon.boundingBox();

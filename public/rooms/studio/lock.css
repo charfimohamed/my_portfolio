@@ -1,87 +1,3 @@
-/* The note shares the panel's perspective but hangs outside its clipping edge. */
-#note-plane {
-  position: absolute;
-  inset: 0 auto auto 0;
-  transform-origin: 0 0;
-  pointer-events: none;
-  container-type: size;
-  z-index: 1;
-}
-.ml-note {
-  display: block;
-  aspect-ratio: 1;
-  position: absolute;
-  background:
-    linear-gradient(103deg, #ffdb7620, transparent 50%, #fff1a111),
-    linear-gradient(177deg, #ffe478 0%, #ffed86 22%, #fff49b 32%, #fff7aa 76%, #ffeda0 99%);
-  box-shadow:
-    inset 0 1px #fffbc1,
-    inset 0 -1px #e4bf5799,
-    0.01em 0.04em 0.05em #22100b23,
-    0.04em 0.16em 0.16em -0.05em #17080845;
-  transform-origin: 50% 14%;
-  cursor: zoom-in;
-}
-.ml-note:before {
-  position: absolute;
-  content: '';
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.18;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.7'/%3E%3C/svg%3E");
-}
-.ml-note svg,
-#mac .ml-note svg {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  stroke: none;
-  pointer-events: none;
-}
-#desk-note {
-  pointer-events: auto;
-  top: 87.2%;
-  right: 6%;
-  font-size: 21cqh;
-  width: 1em;
-  transform: perspective(4em) rotate(6deg) rotateX(-9deg) skewX(-1deg);
-}
-body.dusk #desk-note {
-  background: linear-gradient(178deg, #ecb454, #f9d978 25%, #ffe18e 36%, #e8b762);
-}
-#desk-note[aria-expanded='true'] {
-  transform: translate(-43%, -120%) scale(2.72) rotate(-4deg);
-  cursor: zoom-out;
-  z-index: 5;
-}
-@media (hover: hover) {
-  #desk-note[aria-expanded='false']:hover {
-    transform: perspective(4em) rotate(4deg) rotateX(-18deg) scale(1.09);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #desk-note {
-    transition: transform 0.42s cubic-bezier(0.22, 0.83, 0.22, 1);
-  }
-  body[data-view='intro'] #note-plane {
-    opacity: 0;
-    transition: opacity 0.32s 1.12s;
-  }
-  body[data-view='intro'] #desk-note[aria-expanded='true'] {
-    transform: rotate(6deg);
-  }
-}
-@media (max-aspect-ratio: 95/100) {
-  #desk-note {
-    font-size: 25cqh;
-    right: 5%;
-  }
-  #desk-note[aria-expanded='true'] {
-    transform: translate(-53%, -116%) scale(2.48) rotate(-4deg);
-  }
-}
-
 /* Keep the surface and wallpaper mounted while the guest code is shown. */
 #mac.mc-locked > :not(.mc-paper, .mc-glare, .ml-lock) {
   visibility: hidden !important;
@@ -269,33 +185,25 @@ body.dusk #desk-note {
   clip-path: inset(50%);
 }
 #guest-hint {
-  width: 1em;
-  font-size: min(22cqh, 21cqw, 190px);
-  left: calc(50% + max(14cqw, 144px));
-  bottom: 11%;
-  transform: rotate(6deg);
-  cursor: pointer;
+  position: absolute;
+  top: 100%;
+  height: max(32px, 5cqh);
+  font-weight: 500;
+  font-size: 14px;
+  color: white;
+  text-shadow: 0 1px 5px #35060d66;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #guest-hint:not([hidden]) {
-    animation: pin-note 0.35s cubic-bezier(0.22, 0.82, 0.38, 1.18);
-  }
-  @keyframes pin-note {
-    from {
-      opacity: 0;
-      transform: translate(25%, -16%) rotate(18deg) scale(0.78);
-    }
+#guest-hint:hover {
+  text-decoration: underline;
+}
+@container (height < 590px) {
+  #mac .ml-account:has(#guest-hint:not([hidden])) {
+    bottom: 39px;
   }
 }
 @container (aspect-ratio < 1.2) {
   .ml-account {
     bottom: max(10%, env(safe-area-inset-bottom));
-  }
-  #guest-hint {
-    font-size: min(19cqh, 38cqw);
-    bottom: auto;
-    top: 39%;
-    left: calc(50% - 0.46em);
   }
   .ml-clock {
     top: 14%;
@@ -319,10 +227,6 @@ body.dusk #desk-note {
 @container (height < 590px) and (aspect-ratio < 1.2) {
   .ml-avatar {
     display: none;
-  }
-  #guest-hint {
-    top: 35%;
-    font-size: min(27cqh, 34cqw);
   }
   .ml-clock {
     top: 6%;

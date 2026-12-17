@@ -33,6 +33,7 @@ include('rooms/studio', [
   'credits.txt',
   'wood-table.jpg',
   'welcome.mp3',
+  'find-code.mp3',
   'inside.mp3',
   'resume-1.svg',
   'resume-2.svg',

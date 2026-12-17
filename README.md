@@ -1,14 +1,14 @@
 # [Mohamed Charfi](https://mohamedcharfi.com/) — Portfolio
 
-The homepage brings visitors to a studio desk with a locked Mac. Click the yellow note on the monitor to read the guest code. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
+The homepage brings visitors to a studio desk with a locked Mac. The red notebook on the desk hides the four-digit guest code. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
 
 ## Local development
 
 Use Node.js 20 or later. Run `npm ci`, then `npm run dev` and open [the portfolio](http://127.0.0.1:4321/) in Google Chrome. Useful shortcuts include [the desktop](http://127.0.0.1:4321/#intro), [Projects](http://127.0.0.1:4321/#projects) and [the résumé](http://127.0.0.1:4321/#resume).
 
-Click the moon for dusk. Try the espresso or the physical keyboard. Click the display, press its space bar or double-click the mouse to approach the Mac with sound. Enter **1984** to start the welcome. The **?** button reveals a copy of the note that visitors can tap to unlock. The muted option uses timed captions. The synthetic welcome and the Developer Mode voice clip are local recordings.
+Choose **Start with sound** to hear the clue, or select the muted option for a visual prompt. Open the red notebook and tap **Copy & unlock** beside the sketch. This copies the code to the clipboard and enters it on the Mac. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor after the clue starts and type **1984**. The **?** button points to the notebook.
 
-The lock is a puzzle for the homepage. It runs locally, never sends or stores the digits and stays unlocked until the page reloads. Shared links to apps, projects and the résumé remain public.
+The puzzle runs locally. It never reads the system clipboard or sends the code to a server. The Mac stays unlocked until the page reloads. Shared links to apps, projects and the résumé remain public. The clue, welcome and Developer Mode narration use local audio files.
 
 Press **D** or click the cube for [Developer Mode](http://127.0.0.1:4321/#developer). Drag to orbit. Pick a model or use the part buttons. The slider separates the layers. In Lights, click a source to switch it on or off. Press R to reset and Escape to return. Developer Mode uses the original desk geometry and separate inspection materials. Without WebGL, visitors can open [Terminal](http://127.0.0.1:4321/#terminal) from this view.
 
@@ -48,14 +48,14 @@ The release is static. It has no API keys or server-side contact form. Mail open
 | Change | Source |
 | --- | --- |
 | Homepage and metadata | [index.html](public/index.html) |
-| Guest code and yellow note | [lock.js](public/rooms/studio/lock.js), [lock.css](public/rooms/studio/lock.css), [note-ink.js](public/rooms/studio/note-ink.js) |
+| Guest code and notebook | [lock.js](public/rooms/studio/lock.js), [journal.js](public/rooms/studio/journal.js), [journal.css](public/rooms/studio/journal.css), [journal-sketch.js](public/rooms/studio/journal-sketch.js), [note-ink.js](public/rooms/studio/note-ink.js) |
 | Desktop, windows and interactions | [mac.js](public/rooms/studio/mac.js), [windows.js](public/rooms/studio/windows.js), [os.js](public/rooms/studio/os.js) |
 | Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
 | 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
 | Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
 | Terminal commands | [terminal.js](public/rooms/studio/terminal.js) |
 | Notes and Mail | [personal-apps.js](public/rooms/studio/personal-apps.js) |
-| Voice | Replace [welcome.mp3](public/rooms/studio/welcome.mp3) and update the duration, transcript timing and envelope in [welcome.js](public/rooms/studio/welcome.js). The Developer Mode clip is `inside.mp3` in the same folder. |
+| Voice | Replace [welcome.mp3](public/rooms/studio/welcome.mp3) and update the duration, transcript timing and envelope in [welcome.js](public/rooms/studio/welcome.js). The spoken clue is `find-code.mp3` and the Developer Mode clip is `inside.mp3` in the same folder. |
 | Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
 | Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 
