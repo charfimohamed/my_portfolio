@@ -1,6 +1,7 @@
 // Run against the finished static build, with an isolated Chrome profile.
 import { extras, macInteractions } from './test-extras.mjs';
 import { deskBudget } from '../public/rooms/studio/desk-budget.js';
+import { welcome } from '../public/rooms/studio/welcome.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -290,7 +291,8 @@ async function mobile(page, url) {
   await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
   assert.equal(await page.evaluate(() => window.copyAttempt), '1984');
   await page.waitForFunction(() => window.played.includes('welcome.mp3'));
-  assert(await page.evaluate(() => window.speechStarts['welcome.mp3'] > 10.9), 'Replayed the introduction after unlock');
+  const greetingStart = await page.evaluate(() => window.speechStarts['welcome.mp3']);
+  assert(Math.abs(greetingStart - welcome.handoff) < 0.15, 'Expected only the closing line after unlock');
   await page.locator('#speaker[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('body.webgl').count(), 0);
   await page.locator('[data-launch=experience]').tap();
