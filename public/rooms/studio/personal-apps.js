@@ -233,7 +233,7 @@ const icons = {
   resume:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM13 2v6h6m-11 4h8m-8 4h5"/></svg>',
   projects:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Zm0 4h20"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/></svg>',
 };
 const copyIcon =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="14" rx="2.5"/><path d="M5 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v.5"/></svg>';

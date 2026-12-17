@@ -53,18 +53,24 @@ export const journalSketch = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
     </g>
     <g transform="translate(80 406) rotate(-4)">
       <path d="M-15-29q-15 1-15 17l1 26q1 16 16 16l28-1q14-1 14-17v-26q-1-15-15-15l-33 1m-7 46q0 9 14 9m38-32 1 23" stroke-width="1.8"/>
-      <path d="M-21-5 0-15 21-5 0 4-21-5m8 5v10q12 9 25 0V0M0-6l17 5 1 14m-2-1 1 4 3-2" stroke-width="2"/>
-      <path d="M-13 2 0 8l10-6M-10 6 0 10 9 5m-18 4 7 3M-19-4l18-8m8 1 11 6" stroke-width="1.2"/>
+      <path d="M0-10q-8-7-18-5l-1 25q12-1 19 5 7-6 18-5l1-25Q9-17 0-10l.3 25" stroke-width="2"/>
+      <path d="M-18-12l-4 1-1 25q11-2 23 3 9-5 21-3l1-25-3-1M-1-8q2 13 0 21" stroke-width="1.38"/>
+      <path d="M-14-9q5 0 10 3m-10 2q4-1 9 2m-10 3 7 1M4-6q4-3 10-3M4-1q6-3 10-3M5 4l6-2m-31 10 11-1M2 14q5-4 15-4" stroke-width="1.13"/>
     </g>
     <g transform="translate(173 402) rotate(3)">
       <path d="M-29-11q-2-18 15-18h31q13 2 13 17v25q0 16-15 17l-26-1q-20 2-19-14l1-33M-25-24q6-7 24-6m12 58 11-1" stroke-width="1.78"/>
-      <path d="M-20-8q0-3 4-3h31q5 0 5 5v18q0 4-4 4h-33q-4-1-3-6zM-8-11q0-8 5-8h6q4 0 4 7M-19-4q20 11 38 0M-4-1l8 1v6h-8z" stroke-width="2"/>
-      <path d="M-16-9h23m-23 9v10m3-8v9m3-6v7m-7 1 27 1" stroke-width="1.18"/>
+      <path d="M-4-12l-12 1q-5 0-5 4l1 18q0 5 5 5l31-1q5 0 5-5L20-8q0-5-5-4H4m-8 4v-11h8v11l-8 1" stroke-width="1.9"/>
+      <path d="M-13 0c-1-6 8-7 8-1 0 6-8 6-8 1M-16 10q2-10 14-4l1 4q-9-1-15 0" fill="#1c315c" fill-opacity=".3"/>
+      <path d="M3-2q6-1 13-1M3 4l9-1" stroke-width="2.3"/>
+      <path d="M-2-17 2-18-2-13 3-15-2-9M-13 9l5-4-3 5 6-4-1 3m-13 5 22 .2m16-21 1 13" stroke-width="1.14"/>
     </g>
     <g transform="translate(268 403) rotate(-4)">
       <path d="M-29-14q1-14 15-15l29 1q16-1 15 15l-1 27q0 16-15 16l-28-1q-15 1-15-14l-1-33m5 37q0 10 26 9M20-27q7 0 8 12" stroke-width="1.82"/>
-      <path d="M-10-10-22 0l12 10M5-16l-9 33M11-10 22 0l-12 11" stroke-width="3.4"/>
-      <path d="m-9-9-10 9m22-11-7 25m24-13-9 8" stroke-width="1.25"/>
+      <path d="M-19 6C-26-19 8-31 18-10 30 17-9 34-19 6M-17-12Q-8-23 5-20" stroke-width="1.93"/>
+      <path d="M-19 0l4 .2M0-20v5m20 15h-5M0 20l-.2-5m-14-29 2 2m25 25 2 2M-17-8l2 1m7-11 1 3M8-18 7-16m11 8-2 1M18 8l-2-1m-8 11-1-3m-15 3 1-2m-10-8 2-1" stroke-width="1.35"/>
+      <path d="M-12 12-4-4 13-12 4 4-12 12M-4-4 4 4" stroke-width="1.91"/>
+      <path d="M-3-3 13-12 4 4Z" fill="#1c315c" fill-opacity=".64"/>
+      <path d="M-1-2 8-9 1 0l8-8-6 10M-11 12l7-14m19 14q-5 6-12 7" stroke-width="1.17"/>
       <path d="M24-33C-3-52-55-28-43 12c12 41 94 34 87-13-3-22-30-38-61-30M-19 34c30 14 67-5 66-33m-76-25q12-13 39-12" stroke-width="1.23"/>
     </g>
     <path d="M120 405q8-3 14-2m-5-4 5 4-5 5m78-8 11 1m-3-5 5 5-6 4M270 353q4-10 22-16m-12 18 24-7" stroke-width="1.32"/>

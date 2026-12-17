@@ -17,6 +17,7 @@ export function spotlight(root, collections, label, navigate, openKeys) {
   const index = [];
   const aliases = {
     finder: 'Finder Applications',
+    projects: 'Safari videos live demos',
     resume: 'CV Preview curriculum vitae',
     settings: 'System Settings wallpaper',
     developer: '3D model inspect wireframe',

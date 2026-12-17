@@ -1,4 +1,4 @@
-// All three apps share the iMac's WebGL context. Preserve the last
+// Education and Experience share the desk's WebGL context. Preserve the last
 // rendered frame behind new windows when ownership changes.
 export function sceneWindows({ windows, world, catalog }) {
   const apps = catalog.apps;
@@ -24,13 +24,7 @@ export function sceneWindows({ windows, world, catalog }) {
   function draw(now, energy) {
     const key = windows.topScene();
     const next = apps[key];
-    if (
-      next?.state.browse ||
-      !world.enabled ||
-      !next?.host.clientWidth ||
-      !next.host.clientHeight
-    )
-      return;
+    if (!world.enabled || !next?.host.clientWidth || !next.host.clientHeight) return;
     if (mounted !== next) {
       if (mounted) snapshot(mounted, now, energy);
       mounted = next;
@@ -60,12 +54,11 @@ export function sceneWindows({ windows, world, catalog }) {
     resize.observe(surface);
     let drag;
     surface.onpointerdown = (e) => {
-      if (!e.isPrimary || app.state.browse || e.target.closest('button,a,.sc-copy,.sc-index'))
-        return;
+      if (!e.isPrimary || e.target.closest('button,a,.sc-copy,.sc-index')) return;
       if (e.pointerType !== 'mouse' || app.state.wide) drag = { x: e.clientX, y: e.clientY };
     };
     surface.onpointermove = (e) => {
-      if (app.state.browse || (mounted !== app && world.enabled)) return;
+      if (mounted !== app && world.enabled) return;
       const box = surface.getBoundingClientRect();
       if (drag) {
         const dx = (drag.x - e.clientX) / box.width;

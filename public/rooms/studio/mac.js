@@ -5,6 +5,7 @@ import { finderLayout, mountFinder } from './finder.js';
 import { mountTerminal } from './terminal.js';
 import { appIcons } from './app-icons.js';
 import { windowManager } from './windows.js';
+import { projectBrowser } from './safari.js';
 import { createCatalog } from './catalog.js';
 import { mountNotes, mountMail } from './personal-apps.js';
 import { mountPreview } from './preview.js';
@@ -33,10 +34,10 @@ const symbols = {
   person: '<circle cx="12" cy="8" r="5"/><path d="M3 21c0-10 18-10 18 0Z"/>',
   mail: '<rect x="1" y="5" width="22" height="15" rx="3"/><path d="m2 6 9 7q1 1 2 0l9-7"/>',
   file: '<path d="M6 2h8l5 5v15H5V2Zm8 0v6h5M8 12h8M8 16h6"/>',
-  education: '<path d="M1 9 12 4l11 5-11 5ZM5 11v6q7 5 14 0v-6M22 10v7"/>',
+  education: '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
   experience:
-    '<rect x="2" y="7" width="20" height="14" rx="2.5"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/>',
-  projects: '<path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/>',
+    '<rect x="2" y="5" width="20" height="16" rx="3"/><circle cx="8" cy="12" r="2.2"/><path d="M5 18q3-5 6 0m3-6h5m-5 4h4M12 2v5"/>',
+  projects: '<circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
@@ -141,6 +142,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     setScene(key);
   });
   const catalog = createCatalog({ windows, collections, navigate, icon, reduced, world });
+  const safari = projectBrowser({ frame: windows.apps.projects, navigate, reduced, world });
   const scenes = sceneWindows({ windows, world, catalog });
   const files = mountFiles($('.mc-launch'), (button) =>
     navigate(paths[button.dataset.launch], false, false, button.querySelector('.df-icon')),
@@ -334,7 +336,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     }
     const app = path.split('/')[0];
     if (!Object.hasOwn(windows.apps, app)) return;
-    if (features.includes(app) && path === app && !fromHistory) path = paths[app];
+    if (features.includes(app) && app !== 'projects' && path === app && !fromHistory) path = paths[app];
     const opening = windows.front() !== app;
     if (voice.playing) voice.pause();
     if (paths[app] !== path || opening) voice.cue(opening ? 'open' : 'next');
@@ -342,7 +344,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     mount(app);
     windows.show(app, !fromHistory, source);
     finder.record(path);
-    if (features.includes(app)) catalog.open(app, path);
+    if (app === 'projects') safari.open(path, fromHistory);
+    else if (features.includes(app)) catalog.open(app, path);
     // After launching an app, arrow keys belong to its content. Tab back
     // to the Dock to navigate between icons again.
     if (app === 'terminal') windows.apps[app].querySelector('input,textarea')?.focus({ preventScroll: true });
@@ -364,6 +367,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     dismiss();
     const [command, target] = key.split('-');
     if (target) {
+      if (command === 'sf') return safari.command(target);
       if (command === 'switch') return navigate(paths[target]);
       if (command === 'quit' || command === 'min') return windows.closeKey(target, command === 'min');
       if (command === 'location') {
@@ -423,9 +427,6 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       case 'left':
       case 'right':
         windows.tile(key);
-        break;
-      case 'browse':
-        $('.sc-browse').click();
         break;
       case 'zoom':
         windows.zoom();
@@ -494,6 +495,13 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     if (touch.matches || e.pointerType === 'touch' || !e.detail || again) action('open');
   });
   root.addEventListener('contextmenu', (e) => {
+    const project = e.target.closest('[data-window=projects] [data-project]');
+    if (project) {
+      e.preventDefault();
+      dismiss();
+      displayMenu(safari.context(project.dataset.project), e.clientX, e.clientY);
+      return;
+    }
     if (e.target.closest('.mc-launch')) {
       e.preventDefault();
       dismiss();
@@ -562,7 +570,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         document.activeElement.blur();
       } else if (windows.front() === 'finder') {
         if (!finder.escape()) windows.close();
-      } else if (catalog.back(windows.front())) return;
+      } else if (windows.front() === 'projects' && safari.back()) return;
+      else if (catalog.back(windows.front())) return;
       else if (windows.front()) windows.close();
       else action('home');
       return;
@@ -630,7 +639,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       if (preview.hidden) return;
     }
     if (preview.hidden && windows.front() !== 'finder') {
-      catalog.keydown(e, windows.front());
+      if (windows.front() === 'projects') safari.keydown(e);
+      else catalog.keydown(e, windows.front());
       return;
     }
     if (
@@ -667,6 +677,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       scenes.release();
       windows.reset();
       Object.assign(paths, defaults);
+      safari.reset();
       catalog.reset();
       finder.reset();
     }
@@ -683,7 +694,10 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   return {
     activate,
     idle: (now) => now - lastActivity,
-    suspend: scenes.release,
+    suspend: () => {
+      safari.stop();
+      scenes.release();
+    },
     keydown,
     draw,
     show: (path) => navigate(path, false, true),

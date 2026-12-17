@@ -1,6 +1,6 @@
 # [Mohamed Charfi](https://mohamedcharfi.com/) — Portfolio
 
-The homepage brings visitors to a studio desk with a locked Mac. The red notebook on the desk hides the four-digit guest code. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
+The homepage brings visitors to a studio desk with a locked Mac. The red notebook on the desk hides the four-digit guest code. Education and Experience share a Three.js stage. Projects opens a Safari-style browser. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
 
 ## Local development
 
@@ -20,7 +20,9 @@ In [Education](http://127.0.0.1:4321/#education), select **Exchange** to fly fro
 
 In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or drag its illustrated badge to turn it over. The eye button brings the badge closer. The illustrations were created for the portfolio.
 
-**All projects** in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Each project has its own URL, such as [IMDb ratings](http://127.0.0.1:4321/#projects/movies). The details link to public GitHub repositories and live sites when available. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+[Projects](http://127.0.0.1:4321/#projects) has a searchable start page. Press Enter to open the first match, or filter the collection by video, live demo or GitHub. On the desktop, right-click a card for **Open in New Tab**. Each tab remembers its history and scroll position. Use the two overlapping squares to switch tabs on a phone.
+
+**Watch demo** plays a video inside the window. **Open live demo** loads the original site for [IMDb ratings](http://127.0.0.1:4321/#projects/movies) or [Football in numbers](http://127.0.0.1:4321/#projects/football). Use the magnifier to alternate between fitting the site and reading at full size. The player only connects to YouTube or GitHub Pages on request. **Done** closes it. Each project retains its own URL and any public links. Drag the objects on the five personal projects to rotate them. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
 ## Using the desktop
 
@@ -32,7 +34,7 @@ In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or dra
 
 ## Desktop design references
 
-The portfolio implements these interaction patterns in its own JavaScript and CSS, sharing the same Three.js renderer across apps.
+The portfolio implements these interaction patterns in its own JavaScript and CSS, with Three.js for the interactive scenes.
 
 - [ThanasOS](https://github.com/Thanas-R/thanas-os/tree/5a430db1abf4c4545c88c717b9eaebb1d789a0ae) informed the app menus, Control Center and window resizing.
 - [macOS Portfolio](https://github.com/aakashsharma003/macOS-Portfolio/tree/0375728f04cc14fd94ae0526d4f35b975984319e) informed Finder navigation, Spotlight previews, window tiling and the spring motion in the Dock.
@@ -59,6 +61,7 @@ For matching narration in ElevenLabs, select the **Mohamed** voice clone and **E
 | Guest code and notebook | [notebook.js](public/rooms/studio/notebook.js), [lock.js](public/rooms/studio/lock.js), [journal.js](public/rooms/studio/journal.js), [journal.css](public/rooms/studio/journal.css), [journal-sketch.js](public/rooms/studio/journal-sketch.js), [note-ink.js](public/rooms/studio/note-ink.js) |
 | Desktop, windows and interactions | [mac.js](public/rooms/studio/mac.js), [windows.js](public/rooms/studio/windows.js), [os.js](public/rooms/studio/os.js) |
 | Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
+| Project browser and app icons | [safari.js](public/rooms/studio/safari.js), [safari.css](public/rooms/studio/safari.css), [objects.js](public/rooms/studio/objects.js), [app-icons.js](public/rooms/studio/app-icons.js) |
 | 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
 | Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
 | Terminal commands | [terminal.js](public/rooms/studio/terminal.js) |
@@ -67,7 +70,7 @@ For matching narration in ElevenLabs, select the **Mohamed** voice clone and **E
 | Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
 | Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 
-The desk, catalogue and developer view share one WebGL 2 context. The desk adjusts resolution, shadow samples and reflections after sustained slow frames. The Mac stays at full resolution and only changes layout once the camera reaches the screen.
+The desk, Education, Experience and Developer Mode share one WebGL 2 context. The personal projects share a second, on-demand renderer for their draggable models. The desk adjusts resolution, shadow samples and reflections after sustained slow frames. The Mac stays at full resolution and only changes layout once the camera reaches the screen.
 
 The desk uses [temporal reprojection](public/rooms/studio/temporal.js) when it can render floating-point history. Each frame samples a different point within a pixel. The renderer uses camera motion and depth to align previous samples, then limits their influence when an edge moves or lighting changes. The interactive Mac, hit targets and mirror use the original camera projection. Reduced motion uses a single multisampled frame.
 

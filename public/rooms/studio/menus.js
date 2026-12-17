@@ -21,6 +21,7 @@ export function menuBar(options) {
     const front = windows.front(),
       title = names[front] || 'Finder';
     const active = windows.apps[front];
+    const browser = front === 'projects';
     const file = files.current() || (front === 'finder' && finder.selected());
     const close = ['Close Window', 'close', 'Esc', !front];
     const min = ['Minimize', 'min', shortcut + 'M', !front];
@@ -62,6 +63,7 @@ export function menuBar(options) {
         ];
       case 'File':
         return [
+          ...(browser ? [['New Tab', 'sf-new'], ['Copy Link', 'sf-share'], []] : []),
           ...(file ? [['Open', 'open', '↩'], ['Quick Look', 'preview', 'Space'], []] : []),
           ...(front === 'resume' ? [['Download PDF', 'download']] : [['Open Résumé', 'resume']]),
           ['New Message', 'contact'],
@@ -71,6 +73,7 @@ export function menuBar(options) {
         ];
       case 'Edit':
         return [
+          ...(browser ? [['Find Projects…', 'sf-find'], []] : []),
           ...(front ? [] : [['Select All', 'all', shortcut + 'A'], []]),
           ...(front === 'contact'
             ? [
@@ -100,17 +103,23 @@ export function menuBar(options) {
             [],
             zoom,
           ];
-        const look = active.querySelector('.sc-look'),
-          browse = active.querySelector('.sc-browse');
-        return [
-          ...(browse && !browse.hidden ? [[browse.title, 'browse']] : []),
-          ...(look && !look.hidden ? [[look.title, 'look']] : []),
-          zoom,
-          home,
-        ];
+        if (browser) {
+          const overview = active.querySelector('[data-sf=tabs]').getAttribute('aria-pressed') === 'true';
+          return [[overview ? 'Hide Tab Overview' : 'Show All Tabs', 'sf-tabs'], zoom, home];
+        }
+        const look = active.querySelector('.sc-look');
+        return [...(look && !look.hidden ? [[look.title, 'look']] : []), zoom, home];
       }
       case 'Go':
         return [
+          ...(browser
+            ? [
+                ['Back', 'sf-back', '', active.querySelector('[data-sf=back]').disabled],
+                ['Forward', 'sf-forward', '', active.querySelector('[data-sf=forward]').disabled],
+                ['All Projects', 'sf-home'],
+                [],
+              ]
+            : []),
           ['Recents', 'location-recents'],
           ['Desktop', 'location-desktop'],
           ['Documents', 'location-documents'],

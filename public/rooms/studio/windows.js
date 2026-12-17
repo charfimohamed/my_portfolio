@@ -1,6 +1,7 @@
-const sceneApps = { education: 'Education', experience: 'Experience', projects: 'Projects' };
+const sceneApps = { education: 'Education', experience: 'Experience' };
 const names = {
   ...sceneApps,
+  projects: 'Projects',
   finder: 'Finder',
   about: 'Notes',
   contact: 'Mail',
@@ -10,6 +11,7 @@ const names = {
 };
 const titles = {
   ...sceneApps,
+  projects: 'Projects',
   about: 'About me',
   contact: 'New Message',
   resume: 'Résumé.pdf',

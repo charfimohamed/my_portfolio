@@ -17,7 +17,7 @@ function checkDeskBudget() {
   const budget = deskBudget();
   let time = 0;
   const frames = (count, delta) => {
-    for (let i = 0; i < count; i++) budget.sample(time += delta);
+    for (let i = 0; i < count; i++) budget.sample((time += delta));
   };
   frames(10, 16);
   frames(1, 80);
@@ -50,51 +50,173 @@ function checkDeskBudget() {
 
 async function checkProjects(page) {
   const projects = app(page, 'projects');
-  const ids = new Set();
+  const detail = projects.locator('.sf-detail');
+  const home = projects.locator('[data-sf=home]');
+  const cards = projects.locator('.sf-library button[data-project]:visible');
+  await home.click();
+  await route(page, '#projects');
+  await cards.first().waitFor();
+  // Take a snapshot of the IDs. Each navigation replaces the library.
+  const ids = await cards.evaluateAll((items) => items.map((card) => card.dataset.project));
+  assert.equal(ids.length, 25, 'Expected the complete project collection');
+  assert.equal(new Set(ids).size, ids.length, 'Duplicate project cards');
   const destinations = new Set();
-  let repos = 0, videos = 0, websites = 0;
-  for (const shelf of await projects.locator('[data-shelf]').all()) {
-    await shelf.click();
-    const files = await projects.locator('[data-file]').all();
-    assert(files.length, `Empty category: ${await shelf.getAttribute('data-shelf')}`);
-    for (const file of files) {
-      const id = await file.getAttribute('data-file');
-      assert(id && !ids.has(id), `Invalid or duplicate project: ${id}`);
-      ids.add(id);
-      await file.click();
-      await route(page, '#projects/' + id);
-      assert.equal(await projects.locator('h2').textContent(), await file.getAttribute('aria-label'), id);
-      assert((await projects.locator('p').textContent()).trim(), `Missing description for ${id}`);
-      await file.locator('img').evaluate((image) => image.decode());
-      assert.equal(await projects.locator('.mc-demo, .sc-demo, .mg-light').count(), 0);
-      const links = await projects.locator('.sc-links a').all();
-      assert(links.length <= 2, id);
-      for (const link of links) {
-        const target = new URL(await link.getAttribute('href'));
-        assert.equal(target.protocol, 'https:', id);
-        assert.equal(await link.getAttribute('target'), '_blank');
-        assert((await link.getAttribute('rel')).includes('noopener'));
-        assert(!destinations.has(target.href), id + ' duplicate destination');
-        destinations.add(target.href);
-        const label = (await link.textContent()).trim();
-        if (target.hostname === 'github.com') {
-          assert.equal(label, 'GitHub');
-          repos++;
-        } else if (target.hostname === 'www.youtube.com') {
-          assert.equal(label, 'Watch demo');
-          assert(target.searchParams.has('v'), id);
-          videos++;
-        } else {
-          assert(['charfimohamed.github.io', 'maya-pci.com'].includes(target.hostname), id);
-          assert(['Live demo', 'Visit site'].includes(label));
-          websites++;
-        }
+  let repos = 0,
+    videos = 0,
+    websites = 0;
+  for (const id of ids) {
+    const card = projects.locator(`.sf-library button[data-project="${id}"]`);
+    const title = await card.getAttribute('aria-label');
+    assert(title?.trim(), `Missing project title for ${id}`);
+    await card.scrollIntoViewIfNeeded();
+    await card.locator('img').evaluate((image) => image.decode());
+    await card.click();
+    await route(page, '#projects/' + id);
+    assert.equal(await detail.locator('h2').textContent(), title, id);
+    assert((await detail.locator('p').first().textContent()).trim(), `Missing description for ${id}`);
+    assert.equal(await projects.locator('iframe').count(), 0, `Demo loaded without a click for ${id}`);
+    const links = await detail.locator('.sf-links a').all();
+    assert(links.length <= 2, id);
+    let playable = false;
+    for (const link of links) {
+      const target = new URL(await link.getAttribute('href'));
+      assert.equal(target.protocol, 'https:', id);
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert((await link.getAttribute('rel')).includes('noopener'));
+      assert(!destinations.has(target.href), id + ' duplicate destination');
+      destinations.add(target.href);
+      const label = (await link.textContent()).trim();
+      if (target.hostname === 'github.com') {
+        assert.equal(label, 'GitHub');
+        repos++;
+      } else if (target.hostname === 'www.youtube.com') {
+        assert.equal(label, 'YouTube');
+        assert(target.searchParams.has('v'), id);
+        playable = true;
+        videos++;
+      } else {
+        assert(['charfimohamed.github.io', 'maya-pci.com'].includes(target.hostname), id);
+        playable = target.hostname === 'charfimohamed.github.io';
+        assert.equal(label, playable ? 'Live demo' : 'Visit site');
+        websites++;
       }
     }
+    assert.equal(await detail.locator('.sf-play:visible').count(), playable ? 1 : 0, id);
+    await home.click();
+    await route(page, '#projects');
   }
   assert.deepEqual({ repos, videos, websites }, { repos: 13, videos: 5, websites: 3 });
-  assert.equal(ids.size, 25, 'Expected the complete project collection');
-  console.log(`Checked ${ids.size} project routes, descriptions, covers and ${destinations.size} external links`);
+  console.log(
+    `Checked ${ids.length} project routes, descriptions, covers and ${destinations.size} external links`,
+  );
+}
+
+async function projectBrowser(page, url) {
+  // Exercise the cross-origin frame lifecycle without relying on third-party servers.
+  const requests = [];
+  await page.route(/^https:\/\/(?:www\.youtube-nocookie\.com|charfimohamed\.github\.io)\//, (intercept) => {
+    requests.push(new URL(intercept.request().url()));
+    return intercept.fulfill({ contentType: 'text/html', body: '<main>Demo loaded</main>' });
+  });
+  const projects = app(page, 'projects');
+  const tool = (action) => projects.locator(`[data-sf="${action}"]`);
+  const frame = projects.locator('iframe');
+  const stopped = () => frame.waitFor({ state: 'detached' });
+  async function play() {
+    const before = requests.length;
+    await projects.locator('.sf-detail .sf-play').click();
+    await frame.waitFor();
+    await frame.contentFrame().getByText('Demo loaded').waitFor();
+    assert.equal(requests.length, before + 1);
+    return requests.at(-1);
+  }
+
+  await page.goto(url + '#projects/journey-planner');
+  await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await projects.locator('.sf-detail h2').waitFor();
+  assert.deepEqual(requests, [], 'Opening a project should not contact the player');
+  // Keep the original timestamp on the outbound link only. Seeking to it
+  // during startup stalls this video in the embedded player.
+  const link = projects.locator('.sf-links a[href^="https://www.youtube.com/"]');
+  assert.equal(new URL(await link.getAttribute('href')).searchParams.get('t'), '122s');
+  const video = await play();
+  assert.equal(video.origin, 'https://www.youtube-nocookie.com');
+  assert.equal(video.pathname, '/embed/Mg1aony7VM0');
+  assert.equal(video.searchParams.has('start'), false);
+  await tool('done').click();
+  await stopped();
+  await route(page, '#projects/journey-planner');
+
+  await play();
+  await tool('new').click();
+  await route(page, '#projects');
+  await stopped();
+  const tabs = projects.locator('.sf-tab');
+  assert.equal(await tabs.count(), 2);
+  await projects.locator('[data-project=movies]').click();
+  await route(page, '#projects/movies');
+  const site = await play();
+  assert.equal(site.href, 'https://charfimohamed.github.io/IMDb_ratings_analysis/');
+  await tabs.first().click();
+  await route(page, '#projects/journey-planner');
+  await stopped();
+  await tabs.last().click();
+  await route(page, '#projects/movies');
+  await stopped();
+  await tool('back').click();
+  await route(page, '#projects');
+  await tool('forward').click();
+  await route(page, '#projects/movies');
+  await stopped();
+
+  await play();
+  await projects.locator('[data-action=min]').click();
+  await stopped();
+  await projects.waitFor({ state: 'hidden' });
+  await page.locator('[data-app=projects]').click();
+  await route(page, '#projects/movies');
+  await projects.locator('.sf-detail h2').waitFor();
+  await stopped();
+  await play();
+  await projects.locator('[data-action=close]').click();
+  await stopped();
+  assert.equal(requests.length, 5, 'Restoring a tab or window must not restart playback');
+
+  await page.locator('[data-app=projects]').click();
+  await tool('home').click();
+  const cards = projects.locator('.sf-library [data-project]');
+  for (const [name, count] of [
+    ['Videos', 5],
+    ['GitHub', 13],
+    ['Live demos', 2],
+    ['All', 25],
+  ]) {
+    await projects.locator(`[data-filter="${name}"]`).click();
+    assert.equal(await cards.count(), count, name);
+  }
+  await projects.locator('[data-project=robot]').click({ button: 'right' });
+  await page.locator('.mc-menu [data-action=sf-separate]').click();
+  await route(page, '#projects/robot');
+  await tool('tabs').click();
+  const overview = projects.locator('.sf-overview');
+  await overview.waitFor();
+  const before = await overview.locator('.sf-tab').count();
+  assert(before >= 2);
+  await overview.locator('[data-close]').last().click();
+  assert.equal(await overview.locator('.sf-tab').count(), before - 1);
+  await overview.locator('.sf-tab').last().click();
+  await route(page, '#projects');
+  assert(
+    await projects.locator('.sf-content').evaluate((el) => el.scrollTop > 0),
+    'Preserve scroll across tabs',
+  );
+  await tool('home').click();
+  await projects.locator('.sf-banner .sf-play').click();
+  await frame.contentFrame().getByText('Demo loaded').waitFor();
+  assert.equal(requests.at(-1).pathname, '/embed/Mg1aony7VM0');
+  await tool('back').click();
+  await stopped();
+  await route(page, '#projects/journey-planner');
 }
 
 async function desktop(page, url) {
@@ -164,7 +286,11 @@ async function desktop(page, url) {
     const launcher = page.locator(`[data-launch="${key}"] img`);
     await launcher.evaluate((image) => image.decode());
     assert.equal(await launcher.getAttribute('src'), dockIcon, key + ' desktop icon');
-    assert.equal(await page.locator(`[data-room="${key}"] img`).getAttribute('src'), dockIcon, key + ' Finder icon');
+    assert.equal(
+      await page.locator(`[data-room="${key}"] img`).getAttribute('src'),
+      dockIcon,
+      key + ' Finder icon',
+    );
   }
   await page.locator('#caption').waitFor();
   assert.match(await page.locator('#caption').innerText(), /You’re in/);
@@ -177,7 +303,11 @@ async function desktop(page, url) {
   await page.keyboard.press('ArrowRight');
   await route(page, '#education/2');
   const school = app(page, 'education');
-  assert.deepEqual(await school.locator('.sc-choices span').allTextContents(), ['Master’s', 'Exchange', 'Bachelor’s']);
+  assert.deepEqual(await school.locator('.sc-choices span').allTextContents(), [
+    'Master’s',
+    'Exchange',
+    'Bachelor’s',
+  ]);
   await school.locator('.sc-flying').waitFor();
   await school.locator('.sc-flying').waitFor({ state: 'hidden', timeout: 14000 });
   assert.equal(await school.locator('h2').innerText(), 'Exchange in Denmark');
@@ -207,32 +337,36 @@ async function desktop(page, url) {
   await work.locator('.sc-flip').click();
   await work.locator('.sc-flip[aria-pressed=false]').waitFor();
   await work.locator('a[href^="#projects/"]').first().click();
-  await scene('projects');
+  const active = app(page, 'projects');
+  const heading = active.locator('.sf-detail h2');
+  await heading.waitFor();
   const project = page.url();
-  await app(page, 'projects').locator('[data-action=min]').click();
+  await active.locator('[data-action=min]').click();
   await scene('experience');
   await dock('projects');
-  await scene('projects');
+  await heading.waitFor();
   assert.equal(page.url(), project, 'Restoring the window must preserve the selected project');
   await page.keyboard.press('ArrowRight');
   assert.notEqual(page.url(), project, 'After a Dock launch the arrow keys should navigate the app');
   await checkProjects(page);
-  const active = app(page, 'projects');
-  await active.locator('.sc-browse').click();
-  assert.equal(await active.locator('[data-project]:visible').count(), 25);
-  await active.locator('.sc-filter input').fill('Mistral');
-  assert.equal(await active.locator('[data-project]:visible').count(), 1);
-  await page.keyboard.press('Enter');
+  const search = active.locator('.mx-title input[type=search]');
+  await search.fill('Mistral');
+  const match = active.locator('.sf-library [data-project]:visible');
+  await match.nth(1).waitFor({ state: 'hidden' });
+  assert.equal(await match.getAttribute('data-project'), 'course');
+  await search.press('Enter');
   await route(page, '#projects/course');
-  await active.locator('.sc-library').waitFor({ state: 'hidden' });
+  await active.locator('.sf-library').waitFor({ state: 'hidden' });
+  assert.equal(await heading.innerText(), 'Mistral Mind');
   await page.locator('[data-menu=Window]').click();
   await page.locator('.mc-menu [data-action=left]').click();
   await page.locator('[data-window=projects][data-tile=left]').waitFor();
-  await active.locator('.mx-title').dblclick();
+  const title = active.locator('.mx-title');
+  await title.dblclick({ position: { x: (await title.boundingBox()).width / 2, y: 3 } });
   await page.locator('[data-window=projects]:not([data-tile])').waitFor();
 
-  await page.locator('[data-shelf=Personal]').click();
-  await app(page, 'projects').locator('[data-file=aura]').click();
+  await active.locator('[data-sf=home]').click();
+  await active.locator('[data-project=aura]').click();
   await route(page, '#projects/aura');
 
   // Only inspect the composed URL. Never open the external mail client.
@@ -254,23 +388,30 @@ async function desktop(page, url) {
   const preview = app(page, 'resume');
   await preview.locator('.pv-next').click();
   await preview.locator('.pv-count b').filter({ hasText: /^2$/ }).waitFor();
-  const [download] = await Promise.all([page.waitForEvent('download'), preview.locator('[download]').click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    preview.locator('[download]').click(),
+  ]);
   assert.deepEqual(await readFile(await download.path()), await readFile(new URL('dist/resume.pdf', root)));
   await page.locator('.mc-bar [data-action=search]').click();
-  await page.getByRole('searchbox').fill('Mistral');
+  await page.locator('.mc-search input').fill('Mistral');
   await page.keyboard.press('Enter');
   await route(page, '#projects/course');
   await page.goBack();
   await route(page, '#resume');
   await page.goForward();
-  await scene('projects');
+  await route(page, '#projects/course');
+  await heading.waitFor();
   await dock('settings');
   const wallpaper = app(page, 'settings').locator('[data-wallpaper][aria-pressed=false]').first();
   const choice = await wallpaper.getAttribute('data-wallpaper');
   await wallpaper.click();
   await page.reload();
   await page.locator('#loader').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('[data-wallpaper][aria-pressed=true]').getAttribute('data-wallpaper'), choice);
+  assert.equal(
+    await page.locator('[data-wallpaper][aria-pressed=true]').getAttribute('data-wallpaper'),
+    choice,
+  );
 }
 
 async function notebookPhone(page, url) {
@@ -291,10 +432,14 @@ async function notebookPhone(page, url) {
 async function mobile(page, url) {
   await page.addInitScript(() => {
     // Simulate a visitor who has blocked clipboard access.
-    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async (text)=>{
-      window.copyAttempt=text;
-      throw new Error('Clipboard unavailable');
-    }}});
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.copyAttempt = text;
+          throw new Error('Clipboard unavailable');
+        },
+      },
+    });
     window.played = [];
     window.speechStarts = {};
     window.Audio = new Proxy(window.Audio, {
@@ -343,17 +488,26 @@ async function mobile(page, url) {
   await route(page, '#terminal');
   await app(page, 'terminal').locator('.term-prompt input').waitFor();
   await app(page, 'terminal').locator('[data-action=close]').tap();
-  await page.locator('[data-launch=projects]').tap();
-  await page.locator('[data-shelf=MAYA]').tap();
+  await page.locator('[data-app=projects]').tap();
+  await route(page, '#projects');
   const projects = app(page, 'projects');
-  await projects.locator('[data-file]').first().tap();
-  await projects.locator('.sc-browse').tap();
-  const first = projects.locator('[data-project=aura]');
-  const next = projects.locator('[data-project=investor-platform]');
-  assert((await next.boundingBox()).y > (await first.boundingBox()).y, 'Project categories must not overlap');
-  await first.tap();
+  const cards = projects.locator('.sf-library button[data-project]:visible');
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 25);
+  const fits = await cards.evaluateAll((items) =>
+    items.every((item) => {
+      const rect = item.getBoundingClientRect();
+      return rect.left >= -1 && rect.right <= innerWidth + 1;
+    }),
+  );
+  assert(fits, 'Project cards must fit within the phone screen');
+  await projects.locator('[data-project=investor-platform]').tap();
+  await route(page, '#projects/investor-platform');
+  await projects.locator('[data-sf=home]').tap();
+  await route(page, '#projects');
+  await projects.locator('[data-project=aura]').tap();
   await route(page, '#projects/aura');
-  await projects.locator('h2').waitFor();
+  assert.equal(await projects.locator('.sf-detail h2').innerText(), 'Aura Home');
   await projects.locator('[data-action=close]').tap();
   await page.locator('[data-launch=education]').tap();
   await app(page, 'education').locator('h2').waitFor();
@@ -367,7 +521,7 @@ async function mobile(page, url) {
   assert.match(await experience.locator('.sc-copy p').innerText(), /SQL/);
   await page.goto(url + '#rooms/projects');
   await route(page, '#projects');
-  await projects.waitFor();
+  await projects.locator('.sf-library').waitFor();
 }
 
 async function landscape(page, url) {
@@ -375,20 +529,27 @@ async function landscape(page, url) {
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
   await route(page, '#projects/movies');
   const projects = app(page, 'projects');
-  await projects.locator('.sc-links a').last().waitFor();
-  for (const [width, height] of [[844, 390], [568, 320]]) {
+  const detail = projects.locator('.sf-detail');
+  await detail.locator('.sf-links a').last().waitFor();
+  for (const [width, height] of [
+    [844, 390],
+    [568, 320],
+  ]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction((w) => innerWidth === w, width);
-    assert.equal(await projects.locator('.sc-links a:visible').count(), 2);
-    await projects.locator('[data-file=football]').tap();
+    assert.equal(await detail.locator('.sf-links a:visible').count(), 2);
+    assert.equal(await detail.locator('.sf-play').isVisible(), true);
+    await projects.locator('[data-sf=home]').tap();
+    await projects.locator('[data-project=football]').tap();
     await route(page, '#projects/football');
-    await projects.locator('[data-file=movies]').tap();
+    await projects.locator('[data-sf=home]').tap();
+    await projects.locator('[data-project=movies]').tap();
     await route(page, '#projects/movies');
   }
   await page.goto(url + '#projects/aura/lamp');
   await route(page, '#projects/aura');
-  await projects.locator('[data-file=aura][aria-pressed=true]').waitFor();
-  assert.equal(await projects.locator('.sc-links a').count(), 0);
+  assert.equal(await detail.locator('h2').innerText(), 'Aura Home');
+  assert.equal(await detail.locator('.sf-links a, .sf-play').count(), 0);
 }
 
 async function run(browser, url, test, options) {
@@ -444,6 +605,7 @@ try {
     args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [],
   });
   await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
+  await run(browser, url, projectBrowser, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, macInteractions, { viewport: { width: 1360, height: 820 } });
   await run(browser, url, notebookPhone, {

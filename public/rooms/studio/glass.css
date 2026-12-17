@@ -111,54 +111,6 @@
   background: #ffffffde;
   color: #132039;
 }
-#mac .sc-collections {
-  gap: 0;
-  border-radius: 99px;
-  width: max-content;
-  max-width: 100%;
-  padding: 4px;
-  margin-inline: auto;
-  background: #1b1b2191;
-  box-shadow:
-    var(--edge-light),
-    0 3px 13px #04163422;
-  backdrop-filter: var(--frost);
-}
-#mac .sc-collections button {
-  border-radius: 30px;
-  padding: 0 1.45cqw;
-  height: 100%;
-  border: 0;
-  text-shadow: none;
-  color: white;
-  font-size: clamp(13px, 1.34cqw, 17px);
-}
-#mac .sc-collections button:hover {
-  background: #fff2;
-}
-#mac .sc-collections button[aria-pressed='true'] {
-  background: #fdfdffed;
-  color: #16161c;
-  box-shadow: 0 2px 6px #0002;
-}
-@container (width<640px) {
-  #mac .sc-collections {
-    width: 100%;
-  }
-  #mac .sc-collections button {
-    flex: auto;
-    font-size: clamp(11px, 3.25cqw, 14px);
-    padding: 0 0.5cqw;
-  }
-}
-@container (height<430px) {
-  #mac .sc-collections {
-    padding: 2px;
-  }
-  #mac .sc-collections button {
-    font-size: 12px;
-  }
-}
 @container (height<500px) and (aspect-ratio >= 1.08) {
   #mac .mx-immersive .mx-title {
     height: 41px;

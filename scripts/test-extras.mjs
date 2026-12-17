@@ -19,11 +19,14 @@ export async function extras(page, url) {
   await prompt.press('Enter');
   await route('#projects/films');
   const projects = find('[data-window=projects]');
-  await projects.locator('[data-file=films][aria-pressed=true]').waitFor();
+  const title = projects.locator('.sf-detail h2');
+  assert.equal(await title.innerText(), 'Frame by frame');
 
-  await projects.locator('[data-file=aura]').click();
+  await projects.locator('[data-sf=home]').click();
+  await projects.locator('[data-project=aura]').click();
   await route('#projects/aura');
-  assert.equal(await projects.locator('.sc-links a').count(), 0);
+  assert.equal(await title.innerText(), 'Aura Home');
+  assert.equal(await projects.locator('.sf-detail .sf-links a, .sf-detail .sf-play').count(), 0);
 
   await find('.mc-bar [data-action=developer]').click();
   await route('#developer');

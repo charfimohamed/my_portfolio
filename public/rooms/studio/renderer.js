@@ -1,4 +1,4 @@
-// One context for the desk and all the apps. The live canvas follows the
+// One context for the desk and the 3D apps. The live canvas follows the
 // foreground window. Each other window retains a single still frame.
 import * as T from '/vendor/three180/three.module.min.js';
 import { oakFinish } from './atelier.js';
@@ -8,14 +8,8 @@ import { hitObject, appCamera } from './views.js';
 
 const { clamp, damp } = T.MathUtils;
 const load = {
-  education: () => import('./campuses.js').then((m) => [m.createSchools]),
-  experience: () => import('./badges.js').then((m) => [m.createBadges]),
-  projects: () =>
-    Promise.all([
-      import('/scripts/room/lakeside.js'),
-      import('../reading.js'),
-      import('./workbench.js'),
-    ]).then(([a, b, c]) => [a.createLakeside, b.addReadingLamp, c.workbench]),
+  education: () => import('./campuses.js').then((m) => m.createSchools),
+  experience: () => import('./badges.js').then((m) => m.createBadges),
 };
 
 export function createWorld(stage, context, reduced) {
@@ -40,21 +34,18 @@ export function createWorld(stage, context, reduced) {
   const reducedFrames = new Map();
 
   function preload(key) {
-    if (lost || assets.has(key)) return;
+    if (lost || assets.has(key) || !Object.hasOwn(load, key)) return;
     const asset = {};
     assets.set(key, asset);
     load[key]()
-      .then(([create, addLamp, workbench]) => {
+      .then((create) => {
         asset.create = () => {
           const inside = create(),
             scene = new T.Scene();
-          if (addLamp) inside.object.userData.setLamp = addLamp(inside.object);
           scene.add(inside.object);
-          const update = workbench?.(scene);
           return {
             camera: new T.PerspectiveCamera(48, 1, 0.024, 250),
             draw(state, time) {
-              update?.(state, time);
               inside.update(time, state, this.camera, look);
               renderer.render(scene, this.camera);
             },
@@ -153,7 +144,7 @@ export function createWorld(stage, context, reduced) {
     if (!home) {
       preload(key);
       asset = assets.get(key);
-      if (!asset.create) {
+      if (!asset?.create) {
         canvas.style.visibility = 'hidden';
         return;
       }
@@ -164,7 +155,6 @@ export function createWorld(stage, context, reduced) {
         const input = [
           state.index,
           state.wide,
-          state.posterRevision,
           state.reverse,
           document.body.classList.contains('dusk'),
         ].join(':');

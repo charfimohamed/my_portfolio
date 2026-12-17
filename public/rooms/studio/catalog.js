@@ -1,20 +1,14 @@
 import { printBadge } from './badge-print.js';
 import { roles } from './career.js';
-import { projectLibrary } from './project-library.js';
-import { shelves } from '/four/content.js';
-import { cover } from '../covers.js';
-import { roomNames } from '/scripts/room/works.js';
 
-const groups = Object.keys(shelves);
 const degrees = ['Master’s', 'Exchange', 'Bachelor’s'];
 const stops = ['MAYA', 'AMLD', 'PMI', 'DNEXT', 'EPFL', 'ST2i'];
 const wrap = (n, length) => (n + length) % length;
 
 export function createCatalog({ windows, collections, navigate, icon, reduced, world }) {
   const apps = {};
-  for (const key of roomNames) {
+  for (const key of ['education', 'experience']) {
     const host = windows.content(key);
-    const projects = key === 'projects';
     const education = key === 'education';
     const job = key === 'experience';
     const title = host.previousElementSibling;
@@ -31,8 +25,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
           <div class="sc-links">${job ? '<button class="sc-flip" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4C5 2-1 10 4 17m5 3c10 2 16-6 11-13M4 11v6h6m4-10h6v6"/></svg><span>Flip badge</span></button>' : ''}</div>
         </div></div>
         <div class="sc-index">
-          ${projects ? '<div class="sc-collections" role="group" aria-label="Project category">' + groups.map((g) => '<button data-shelf="' + g + '">' + g + '</button>').join('') + '</div>' : ''}
-          <div class="sc-choices" role="group" aria-label="${projects ? 'Projects' : education ? 'Studies' : 'Employers'}"></div>
+          <div class="sc-choices" role="group" aria-label="${education ? 'Studies' : 'Employers'}"></div>
         </div>
       </div>`;
     const $ = (s) => host.querySelector(s);
@@ -42,56 +35,33 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       copy = $('.sc-copy');
     const state = {
       view: key,
-      tour: true,
-      browse: false,
       reverse: false,
       drag: 0,
       dragging: false,
-      count: items.length,
       index: 0,
-      shift: roomNames.indexOf(key) - 1,
       wide: false,
       travel: 0,
       flight: null,
     };
-    let group = -1,
-      viewed,
+    let viewed,
       timer,
       free = false;
-    const active = () => (projects ? shelves[groups[group]] : items);
-    const pathFor = (i) => key + '/' + (projects ? active()[i].id : i + 1);
-    const chooseGroup = (g) => navigate('projects/category/' + groups[g].toLowerCase());
-    const categories = [...host.querySelectorAll('[data-shelf]')];
-    categories.forEach((b, i) => (b.onclick = () => chooseGroup(i)));
-
-    function renderChoices() {
-      categories.forEach((b, i) => b.setAttribute('aria-pressed', String(group === i)));
-      choices.replaceChildren(
-        ...active().map((item, i) => {
-          const btn = document.createElement('button');
-          btn.dataset.file = item.id || i + 1;
-          if (projects) {
-            btn.title = item.title;
-            btn.setAttribute('aria-label', item.title);
-            btn.innerHTML =
-              '<img draggable="false" alt="" src="' + cover(item) + '"><span>' + item.title + '</span>';
-          } else {
-            btn.innerHTML =
-              '<span>' + (education ? degrees[i] : stops[i]) + '</span><small>' + item.when + '</small>';
-            btn.title = item.title;
-            btn.setAttribute(
-              'aria-label',
-              (education ? degrees[i] + ' · ' : '') + item.title + ', ' + item.when,
-            );
-          }
-          btn.onclick = () => {
-            if (state.flight && item === viewed) endFlight();
-            else navigate(pathFor(i));
-          };
-          return btn;
-        }),
-      );
-    }
+    const pathFor = (i) => key + '/' + (i + 1);
+    choices.replaceChildren(
+      ...items.map((item, i) => {
+        const btn = document.createElement('button');
+        btn.dataset.file = i + 1;
+        btn.innerHTML =
+          '<span>' + (education ? degrees[i] : stops[i]) + '</span><small>' + item.when + '</small>';
+        btn.title = item.title;
+        btn.setAttribute('aria-label', (education ? degrees[i] + ' · ' : '') + item.title + ', ' + item.when);
+        btn.onclick = () => {
+          if (state.flight && item === viewed) endFlight();
+          else navigate(pathFor(i));
+        };
+        return btn;
+      }),
+    );
 
     function describe(item) {
       const [role, city] = item.company.split(' · ');
@@ -141,7 +111,6 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       }
     }
 
-    const library = projects && projectLibrary({ host, icon, look, navigate, refresh, state });
     function drawPrint() {
       const card = viewport.querySelector('.sc-print');
       if (!card) return;
@@ -160,29 +129,23 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
             viewport.append(card);
           }
           drawPrint();
-        } else if (education) {
+        } else {
           const frame = state.index ? '-' + (state.index + 1) : '';
           viewport.style.setProperty('--campus', 'url(/rooms/studio/education' + frame + '.jpg)');
           viewport.style.setProperty('--portrait', 'url(/rooms/studio/education' + frame + '-phone.jpg)');
-        } else if (viewed) {
-          viewport.style.backgroundImage = 'url("' + cover(viewed) + '")';
         }
         free = false;
         endFlight();
       }
-      if (world.enabled) {
-        viewport.style.removeProperty('background-image');
-        viewport.querySelector('.sc-print')?.remove();
-      }
+      if (world.enabled) viewport.querySelector('.sc-print')?.remove();
       state.wide = free;
-      look.hidden = !world.enabled || state.browse;
+      look.hidden = !world.enabled;
       look.title = free ? 'Show details' : job ? 'Inspect badge' : 'Look around';
       look.setAttribute('aria-label', look.title);
       look.setAttribute('aria-pressed', String(free));
       if (job) layer.classList.toggle('sc-inspecting', free);
-      layer.inert = (free && !job) || state.browse;
+      layer.inert = free && !job;
       layer.classList.toggle('sc-away', layer.inert);
-      if (projects) library.sync();
     }
     look.onclick = () => {
       if (state.flight) endFlight();
@@ -192,30 +155,13 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
     };
 
     function open(path) {
-      state.browse = false;
       world.preload?.(key);
-      const [, id, part] = path.split('/');
+      const [, id] = path.split('/');
       layer.classList.remove('sc-target');
-      const nextGroup = projects
-        ? Math.max(
-            0,
-            groups.findIndex((g) =>
-              id === 'category' ? g.toLowerCase() === part : shelves[g].some((p) => p.id === id),
-            ),
-          )
-        : 0;
-      if (nextGroup !== group) {
-        group = nextGroup;
-        renderChoices();
-      }
-      const list = active();
-      const next = Math.max(
-        0,
-        list.findIndex((p, i) => (projects ? p.id === id : String(i + 1) === id)),
-      );
-      const item = list[next];
+      const next = Math.max(0, items.findIndex((_, i) => String(i + 1) === id));
+      const item = items[next];
       const previous = state.index;
-      state.index = items.indexOf(item);
+      state.index = next;
       if (viewed !== item) free = false;
       if (!viewed) state.travel = state.index;
       if (education && viewed && viewed !== item) {
@@ -312,7 +258,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       if (!underPointer(e)) return;
       if (job) return $('.sc-flip').click();
       layer.classList.remove('sc-target');
-      navigate(pathFor(wrap(active().indexOf(viewed) + 1, active().length)));
+      navigate(pathFor(wrap(state.index + 1, items.length)));
     };
     function update(now) {
       const dt = Math.min(90, now - (timer ?? now));
@@ -339,9 +285,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
         layer.classList.toggle('sc-flying', edge > 90);
         return;
       }
-      state.travel +=
-        (state.index - state.travel) *
-        (reduced.matches ? 1 : 1 - Math.exp(-dt * (projects ? 0.004 : 0.0055)));
+      state.travel += (state.index - state.travel) * (reduced.matches ? 1 : 1 - Math.exp(-dt * 0.0055));
     }
     function endFlight() {
       state.flight = null;
@@ -359,9 +303,8 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
         endFlight();
         return true;
       }
-      if (state.browse) library.close();
-      else if (free) look.click();
-      else return false;
+      if (!free) return false;
+      look.click();
       return true;
     }
     function keydown(e) {
@@ -371,24 +314,17 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
         $('.sc-flip').click();
         return;
       }
-      if (state.browse || !k.startsWith('Arrow')) return;
+      if (!k.startsWith('Arrow')) return;
       e.preventDefault();
       const step = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1;
-      const vertical = k === 'ArrowDown' || k === 'ArrowUp';
-      if (projects && (vertical || e.target.closest('[data-shelf]'))) {
-        const g = wrap(group + step, groups.length);
-        chooseGroup(g);
-        if (e.target.closest('[data-shelf]')) categories[g].focus({ preventScroll: true });
-      } else {
-        const i = wrap(active().indexOf(viewed) + step, active().length);
-        navigate(pathFor(i));
-        if (e.target.closest('[data-file]')) choices.children[i].focus({ preventScroll: true });
-      }
+      const i = wrap(state.index + step, items.length);
+      navigate(pathFor(i));
+      if (e.target.closest('[data-file]')) choices.children[i].focus({ preventScroll: true });
     }
     function reset() {
       viewed = timer = null;
       endFlight();
-      free = state.browse = state.wide = false;
+      free = state.wide = false;
       refresh();
     }
     apps[key] = {
@@ -396,7 +332,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
       viewport,
       state,
       open,
-      step: (dir) => navigate(pathFor(wrap(active().indexOf(viewed) + dir, active().length))),
+      step: (dir) => navigate(pathFor(wrap(state.index + dir, items.length))),
       update,
       escape,
       keydown,
@@ -410,7 +346,7 @@ export function createCatalog({ windows, collections, navigate, icon, reduced, w
   }
   return {
     apps,
-    open: (key, path) => apps[key].open(path),
+    open: (key, path) => apps[key]?.open(path),
     keydown: (e, key) => apps[key]?.keydown(e),
     back: (key) => apps[key]?.escape(),
     reset: () => Object.values(apps).forEach((app) => app.reset()),

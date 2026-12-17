@@ -1,7 +1,6 @@
 import * as T from '/vendor/three180/three.module.min.js';
 
-// Object dimensions are in centimetres. Each model sits on the same
-// tabletop as the original reading lamp and is built only on first use.
+// Local dimensions are in centimetres. Build only the model on the open page.
 const front = Math.PI / 2;
 function place(parent, object, x, y, z) {
   object.position.set(x, y, z);
@@ -137,9 +136,10 @@ function computer(group, { cream, brass, navy, silver, glass, screen }) {
   disc(group, brass, 13.4, 7.1, 12.55, 0.91, 0.46);
 }
 
-export function tableObjects(interior, screen) {
-  const lamp = interior.getObjectByName('Reading lamp');
-  const finishes = {
+export const objectModels = { bot: robot, editor: drawingPad, films: filmCamera, portfolio: computer };
+
+export function objectFinishes(screen) {
+  return {
     cream: finish(0xfff1dd),
     silver: finish(0xadb7bc, 0.44),
     brass: finish(0xdda25b, 0.48),
@@ -147,34 +147,5 @@ export function tableObjects(interior, screen) {
     glass: finish(0x101b30, 0.23, 0.19),
     amber: new T.MeshStandardMaterial({ color: 0xff701c, emissive: 0xff8e22, emissiveIntensity: 1.6 }),
     screen,
-  };
-  const key = new T.DirectionalLight(0xffe4c8, 2.1);
-  const rim = new T.DirectionalLight(0xffb96b, 3.6);
-  key.position.set(-4, 4, 2);
-  rim.position.set(2, 2, -4);
-  interior.add(key, rim, new T.HemisphereLight(0xe6efff, 0xad816e, 1.68));
-  const builds = [null, robot, drawingPad, filmCamera, computer];
-  const models = new Map();
-  let active, start;
-  return (state, time) => {
-    const id = state && builds[state.index] ? state.index : 0;
-    if (active?.id !== id) {
-      if (active) active.group.visible = false;
-      lamp.visible = !id;
-      interior.userData.setLamp(!id);
-      if (id && !models.has(id)) {
-        const group = new T.Group();
-        group.position.copy(lamp.position);
-        group.rotation.y = -0.41;
-        interior.add(group);
-        models.set(id, { id, group, animate: builds[id](group, finishes) });
-      }
-      start = active ? time : time - 1;
-      active = models.get(id) || { id, group: lamp };
-      active.group.visible = true;
-    }
-    const t = time ? T.MathUtils.smoothstep(time - start, 0, 0.4) : 1;
-    active.group.scale.setScalar((id ? 0.01 : 0.6) * (0.86 + t * 0.14));
-    active.animate?.(time);
   };
 }
