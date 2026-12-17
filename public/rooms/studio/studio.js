@@ -1,9 +1,13 @@
 import * as T from '/vendor/three180/three.module.min.js';
-import { makeMac } from './imac.js';
+import { makeHandset } from './handset.js';
+import { chair } from './furniture.js';
+import { makeStillLife } from './still-life.js';
+import { makeMac, makePowerLead } from './imac.js';
 import { makeStudy } from './study.js';
 import { makeInputs } from './inputs.js';
 import { deskInteractions } from './desk-interactions.js';
 import { buildRoom } from './atelier.js';
+import { deskReflection } from './reflection.js';
 import { display } from './display.js';
 
 const { lerp, smoothstep, degToRad } = T.MathUtils;
@@ -19,12 +23,23 @@ function optics(renderer) {
     minFilter: T.LinearFilter,
     magFilter: T.LinearFilter,
   });
+  // Scatter only high energy light, before exposure and gamma. The
+  // quarter-size pyramid keeps a broad penumbra cheap even on Retina.
+  const highlights = new T.WebGLRenderTarget(1, 1, {
+    type: frame.texture.type,
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
   const scene = new T.Scene(),
     eye = new T.Camera();
   const size = new T.Vector2();
   const u = {
     image: { value: frame.texture },
     zMap: { value: frame.depthTexture },
+    glare: { value: highlights.texture },
+    shift: { value: new T.Vector2() },
+    spread: { value: 1 },
     resolution: { value: size },
     fade: { value: 1 },
     focus: { value: 1 },
@@ -37,9 +52,9 @@ function optics(renderer) {
       depthWrite: false,
       vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
-   uniform sampler2D image,zMap;
-   uniform vec2 resolution;
-   uniform float focus,fade;
+   uniform sampler2D image,zMap,glare;
+   uniform vec2 resolution,shift;
+   uniform float focus,fade,spread;
    varying vec2 st;
    float eyeDepth(vec2 uv){
      return .06*6./(6.-texture2D(zMap,uv).r*5.94);
@@ -47,18 +62,43 @@ function optics(renderer) {
    float grain(vec2 uv) {
      return fract(52.982*fract(dot(uv,vec2(.06711056,.00583715))));
    }
+   // Reconstruct eye-space positions from the same off-axis projection
+   // used for the display. Short pairs of rays sample the local horizon
+   // where objects meet, without shading flat, sloping surfaces.
+   vec3 positionAt(vec2 uv,float z) {
+     vec2 xy=(uv-.5+shift)*vec2(resolution.x/resolution.y,1.)*spread;
+     return vec3(xy,-1.)*z;
+   }
+   float ambient(vec3 point,float seed){
+     vec3 n=normalize(cross(dFdx(point),dFdy(point)));
+     float sum=0.;
+     float r=seed*6.283185;
+     vec2 dir=vec2(cos(r),sin(r));
+     for(int i=0;i<12;i++){
+       float size=(float(i)+.93)/12.;
+       vec2 uv=st+dir*(.019*size*size+.001)/vec2(resolution.x/resolution.y,1.);
+       vec3 sampleP=positionAt(uv,eyeDepth(uv));
+       vec3 delta=sampleP-point;
+       float d2=dot(delta,delta);
+       float occ=max(0.,dot(delta,n)*inversesqrt(d2+.0000008)-.14);
+       sum+=occ/(1.+d2*1297.);
+       dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+     }
+     return 1.-min(.46,sum*.102);
+   }
    void main(){
      float z=eyeDepth(st);
      float d=abs(focus/z-1.);
-     float radius=clamp((d-.106)*.014,0.,.006)*resolution.y*fade;
+     float radius=clamp((d-.092)*.019,0.,.009)*resolution.y*fade;
      float seed=grain(gl_FragCoord.xy);
      vec3 col=texture2D(image,st).rgb;
+     float contact=ambient(positionAt(st,z),seed);
      if(radius>.44){
        vec3 sharp=col;
        vec2 ray=vec2(cos(seed*6.28),sin(seed*6.28))*radius;
        float weight=1.;
-       for(int i=0;i<12;i++){
-         vec2 tap=st+ray*sqrt((float(i)+.5)/12.)/resolution;
+       for(int i=0;i<18;i++){
+         vec2 tap=st+ray*sqrt((float(i)+.5)/18.)/resolution;
          float a=smoothstep(-.16,-.02,eyeDepth(tap)-z);
          col+=texture2D(image,tap).rgb*a;
          weight+=a;
@@ -66,12 +106,15 @@ function optics(renderer) {
        }
        col=mix(sharp,col/weight,smoothstep(.44,1.23,radius));
      }
+     col*=mix(1.,contact,fade);
+     vec3 scatter=textureLod(glare,st,1.7).rgb*.059+textureLod(glare,st,3.6).rgb*.085;
+     col+=scatter*vec3(1.,.91,.82)*fade;
      col=pow(max(col,vec3(.0)),vec3(1./2.2));
      vec2 dist=st-.5;
-     vec3 grade=max(vec3(.0),col*1.084-.027);
-     vec3 excess=max(grade-.822,vec3(.0));
-     grade=grade-excess+excess/(1.+4.9*excess);
-     grade*=1.03-.59*dot(dist,dist);
+     vec3 grade=max(vec3(.0),col*1.129-.051);
+     vec3 excess=max(grade-.838,vec3(.0));
+     grade=grade-excess+excess/(1.+4.63*excess);
+     grade*=1.045-.573*dot(dist,dist);
      grade+=.017*(seed-.5);
      gl_FragColor=vec4(mix(col,grade,fade),1.);
    }`,
@@ -79,10 +122,34 @@ function optics(renderer) {
   );
   scene.add(quad);
   quad.frustumCulled = false;
-  const paint = () => renderer.render(scene, eye);
+  const finish = quad.material;
+  const bloom = new T.ShaderMaterial({
+    uniforms: { image: u.image, resolution: u.resolution },
+    depthWrite: false,
+    depthTest: false,
+    vertexShader: finish.vertexShader,
+    fragmentShader: `
+      uniform sampler2D image;
+      uniform vec2 resolution;
+      varying vec2 st;
+      void main(){
+        vec2 d=1./resolution;
+        vec3 c=.25*(texture2D(image,st+d).rgb+texture2D(image,st-d).rgb+
+                     texture2D(image,st+vec2(d.x,-d.y)).rgb+texture2D(image,st+vec2(-d.x,d.y)).rgb);
+        float power=dot(c,vec3(.28,.56,.16));
+        gl_FragColor=vec4(min(c,vec3(4.))*smoothstep(.51,1.6,power),1.);
+      }`,
+  });
+  function paint() {
+    quad.material = finish;
+    renderer.render(scene, eye);
+  }
   function shoot(world, cam, distance, pass) {
     renderer.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
+    highlights.setSize(Math.ceil(size.x / 4), Math.ceil(size.y / 4));
+    u.shift.value.set(cam.projectionMatrix.elements[8] * 0.5, cam.projectionMatrix.elements[9] * 0.5);
+    u.spread.value = 2 / cam.projectionMatrix.elements[5];
     u.fade.value = 1 - pass;
     u.focus.value = distance;
     const buffers = renderer.state.buffers;
@@ -91,6 +158,9 @@ function optics(renderer) {
     renderer.setRenderTarget(frame);
     renderer.clear();
     renderer.render(world, cam);
+    renderer.setRenderTarget(highlights);
+    quad.material = bloom;
+    renderer.render(scene, eye);
     renderer.setRenderTarget(null);
     paint();
   }
@@ -99,13 +169,14 @@ function optics(renderer) {
     paint,
     release() {
       frame.dispose();
+      highlights.dispose();
     },
   };
 }
 
 export function createStudio(renderer, arrival, wood) {
   const stage = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.06, 6);
+    camera = new T.PerspectiveCamera(31, 1, 0.06, 6);
   const computer = makeMac();
   const monitor = arrival ? display(computer) : null;
   const desktop = document.getElementById('mac');
@@ -135,14 +206,38 @@ export function createStudio(renderer, arrival, wood) {
     if (desktop.style.width !== sw + 'px') desktop.style.width = sw + 'px';
     if (desktop.style.height !== sh + 'px') desktop.style.height = sh + 'px';
     desktop.style.transform = 'matrix3d(' + el.join(',') + ')';
+    // Make the whole glass respond to a click, including the near corners
+    // of the tilted screen. The fallback keeps its own unprojected layout.
+    if (clock === 0 && target) {
+      target.style.setProperty('--screen-plane', desktop.style.transform);
+      target.style.setProperty('--screen-width', sw + 'px');
+      target.style.setProperty('--screen-height', sh + 'px');
+    }
     desktop.style.setProperty('--glass', (1 - smoothstep(clock, 0.42, 1.84)) * (1 - hover * 0.45));
   }
   const secondsUniform = { value: 0 };
   const inputs = makeInputs(),
     study = makeStudy(secondsUniform);
+  const books = study.getObjectByName('Books');
+  books.scale.setScalar(0.84);
+  books.position.set(-0.886, 0, 0.113);
   inputs.position.z = -0.041;
   study.position.set(-0.039, 0, -0.015);
-  const light = buildRoom(renderer, stage, [computer.object, inputs, study], wood);
+  const seat = chair();
+  stage.add(seat);
+  const phone = makeHandset();
+  phone.position.set(0.349, 0, 0.048);
+  const stillLife = makeStillLife();
+  const objects = [computer.object, inputs, study, stillLife, phone, makePowerLead()];
+  const light = buildRoom(renderer, stage, objects, wood);
+  const reflection = deskReflection(
+    renderer,
+    stage,
+    objects,
+    computer.screen,
+    desktop?.querySelector('.mc-paper'),
+  );
+  Object.assign(light.uniforms, reflection.uniforms);
   const controls = !monitor ? deskInteractions(camera, inputs, study) : null;
   const lens = optics(renderer);
   const lastShadow = new T.Vector2();
@@ -190,27 +285,28 @@ export function createStudio(renderer, arrival, wood) {
     const seconds = motion ? clock : 0;
     const aspect = width / height,
       mobile = aspect <= 0.95;
+    seat.visible = !mobile;
+    seat.scale.y = 1 + 0.39 * (1 - smoothstep(aspect, 0.96, 1.27));
     const align = smoothstep(seconds, 0.04, monitor ? 3.54 : 1.05);
     const enter = smoothstep(seconds, 0.04, monitor ? 5.63 : 1.85);
     const drift = motion ? 1 - align : 0;
     const { screenWidth: w, screenHeight: h } = computer;
     const windowH = 0.957 * Math.min(h, w / aspect);
 
-    // A slight three-quarter view from the other side of the desk on
-    // phones keeps the cup and keys within reach of a finger.
+    // Keep the cup and keys within reach across different screen shapes.
     const narrow = 1 - smoothstep(aspect, 0.54, 0.73);
-    const span = mobile ? Math.max(1.25, (0.694 + 0.025 * narrow) / aspect) : Math.max(0.781, 1.22 / aspect);
+    const span = mobile ? Math.max(1.25, (0.825 + 0.056 * narrow) / aspect) : Math.max(0.779, 1.337 / aspect);
     const projectedHeight = Math.exp(lerp(Math.log(span), Math.log(windowH), enter));
     // Until the monitor fills the view, the film covers the whole glass.
     // Then crop the film gate to the viewer’s aspect without letterboxing.
     coverage.set(Math.min(1, (projectedHeight * aspect) / w), Math.min(1, projectedHeight / h));
     const distance = projectedHeight / halfTan;
     const yaw =
-      lerp(mobile ? lerp(-0.147, 0.154, narrow) : -0.285, 0, align) +
+      lerp(mobile ? lerp(-0.147, 0.154, narrow) : 0.263, 0, align) +
       drift * (0.045 * look.x + 0.011 * Math.sin(time * 0.34));
     const pitch =
-      lerp(mobile ? 0.226 : 0.238, ax, align) + drift * (0.021 * look.y + 0.004 * Math.cos(time * 0.43));
-    center.set(0, lerp(0.224, computer.screen.parent.position.y, align), 0);
+      lerp(mobile ? 0.21 : 0.164, ax, align) + drift * (0.021 * look.y + 0.004 * Math.cos(time * 0.43));
+    center.set(0, lerp(mobile ? 0.192 : 0.205, computer.screen.parent.position.y, align), 0);
     camera.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance)
@@ -219,11 +315,12 @@ export function createStudio(renderer, arrival, wood) {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = mobile
-      ? 0.034 * narrow * (1 - align)
-      : -lerp(0.295, 0.34, smoothstep(aspect, 1.3, 2.0)) * (1 - align);
+      ? -0.022 * narrow * (1 - align)
+      : -lerp(0.286, 0.316, smoothstep(aspect, 1.3, 2.0)) * (1 - align);
     camera.projectionMatrix.elements[9] =
-      (mobile ? lerp(-0.327, -0.392, smoothstep(aspect, 0.48, 0.68)) : 0.027) * (1 - align);
+      (mobile ? lerp(-0.327, -0.392, smoothstep(aspect, 0.48, 0.68)) : -0.047) * (1 - align);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    desktop?.style.setProperty('--reflection-x', (50 + look.x * 36).toFixed(2) + '%');
     const dt = Math.max(0, Math.min(0.1, time - last));
     last = time;
     hover = motion ? T.MathUtils.damp(hover, clock === 0 && onScreen() ? 1 : 0, 10, Math.max(0, dt)) : 0;
@@ -232,7 +329,7 @@ export function createStudio(renderer, arrival, wood) {
     controls?.update(dt, motion);
     dusk = motion ? T.MathUtils.damp(dusk, duskTarget, 4.2, dt) : duskTarget;
     const wake = smoothstep(seconds, 0, 0.54);
-    const power = monitor ? 0.34 + 0.15 * hover : 0.13 + 0.21 * hover + 0.87 * wake;
+    const power = monitor ? 0.34 + 0.15 * hover : 0.29 + 0.16 * hover + 0.71 * wake;
     light(time, power, dusk, controls?.travel);
     // Refresh the baked shadow once for each few millimetres of travel.
     // The near-field mouse contact moves continuously even on small shifts.
@@ -245,7 +342,13 @@ export function createStudio(renderer, arrival, wood) {
     const shadows = renderer.shadowMap;
     const { enabled, type, autoUpdate, needsUpdate } = shadows;
     try {
-      Object.assign(shadows, { enabled: true, type: T.PCFSoftShadowMap, autoUpdate: false, needsUpdate: !ready });
+      Object.assign(shadows, {
+        enabled: true,
+        type: T.PCFSoftShadowMap,
+        autoUpdate: false,
+        needsUpdate: !ready,
+      });
+      if (enter < 0.57) reflection.render(camera, time, power + dusk * 0.56, !ready || freeze);
       lens.shoot(stage, camera, distance, smoothstep(seconds, 3.07, 5.81));
       if (!monitor) project(width, height, projectedHeight, seconds);
       ready = true;
@@ -268,6 +371,7 @@ export function createStudio(renderer, arrival, wood) {
     controls?.reset();
     monitor?.release();
     lens.release();
+    reflection.release();
   }
   return { draw, release, stage, camera, computer, inputs, study };
 }

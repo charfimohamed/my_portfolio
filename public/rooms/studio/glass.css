@@ -1,47 +1,67 @@
 #mac {
   --edge-light:
-    inset 0 1px 1px #ffffffa6, inset 1px 0 1px #ffffff4f, inset -1px -1px 1px #ffffff6b, inset 0 -3px 9px #e8f5ff25;
-  --pane: linear-gradient(146deg, #ffffff41, #c7def41c 39%, #c8ddff22 68%, #fff3), #c6d8ed1c;
-  --frost: blur(22px) saturate(150%);
-}
-#mac .mc-bar {
-  background: linear-gradient(#070e222e, #0b123518);
-  text-shadow: 0 1px 3px #07122954;
-  padding-inline: clamp(6px, 1cqw, 20px);
-}
-.mc-bar button[aria-expanded='true'],
-.mc-bar button:hover {
-  border-radius: 6px;
+    inset 0 1px 1px #ffffffcf, inset 1px 0 1px #ffffff5c, inset -1px -1px 1px #ffffff85, inset 0 -3px 8px #ffffff25;
+  --pane: linear-gradient(134deg, #ffffffd5, #f6f6f8ad 55%, #fff9);
+  --frost: blur(26px) saturate(138%);
 }
 .mc-menu {
   margin-top: 2px;
   backdrop-filter: var(--frost);
-  border-radius: 12px;
-  background: linear-gradient(145deg, #fffd, #f5f8ffb8);
+  border-radius: 15px;
+  background: var(--pane);
   box-shadow:
     var(--edge-light),
-    0 7px 34px #06204433,
-    0 1px 3px #07153322;
-  padding: 6px;
-  overflow: auto;
-  max-height: calc(100cqh - 48px);
-}
-.mc-menu button {
-  border-radius: 6px;
-  padding: 4px 10px;
+    0 0 0 0.5px #170e181f,
+    0 8px 27px #100d1926,
+    0 2px 6px #170e181a;
 }
 .mc-search,
 .mc-preview {
   border-radius: 24px;
-  background: linear-gradient(140deg, #ffffffdc, #ecf2ffe3);
+  backdrop-filter: blur(42px) saturate(128%);
+  background: var(--pane);
   box-shadow:
     var(--edge-light),
-    0 18px 55px #00123259;
+    0 0 0 0.5px #13071420,
+    0 12px 34px -6px #13071426,
+    0 28px 63px -12px #150d1b46;
+}
+@media (prefers-reduced-transparency: reduce) {
+  #mac {
+    --frost: none;
+    --pane: #f4f4f6;
+  }
+  #mac :is(.mc-search, .mc-preview, .mc-side) {
+    backdrop-filter: none;
+    background: var(--pane);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mc-menu,
+  .mc-search,
+  .mc-preview {
+    animation: glass-in 145ms cubic-bezier(0.18, 0.76, 0.28, 1);
+  }
+  .mc-menu {
+    transform-origin: top;
+  }
+  @keyframes glass-in {
+    from {
+      opacity: 0.4;
+      transform: scale(0.975);
+    }
+  }
 }
 /* Full-bleed scenes with controls on separate pieces of glass. */
 #mac .mx-window,
 #mac .mc-window {
-  border-radius: 19px;
+  border-radius: 22px;
+}
+@container (width < 700px) or (height < 440px) {
+  #mac .mx-window,
+  #mac .mc-window {
+    border-radius: 17px;
+  }
 }
 #mac .mx-immersive .mx-title {
   position: absolute;
@@ -90,13 +110,6 @@
 #mac .sc-look[aria-pressed='true'] {
   background: #ffffffde;
   color: #132039;
-}
-#mac .mc-toolbar button,
-#mac .mc-side button {
-  border-radius: 21px;
-}
-.mc-side button svg {
-  color: #007deb;
 }
 #mac .sc-collections {
   gap: 0;

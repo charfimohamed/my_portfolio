@@ -62,7 +62,8 @@ export function createWorld(stage, context, reduced) {
     width = Math.max(1, viewport.clientWidth);
     height = Math.max(1, viewport.clientHeight);
     const budget = matchMedia('(pointer:coarse)').matches ? 1750000 : 3100000;
-    const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(budget / (width * height)));
+    const density = viewport === stage ? Math.max(1.28, devicePixelRatio) : devicePixelRatio;
+    const ratio = Math.min(density, 1.85, Math.sqrt(budget / (width * height)));
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     reducedFrames.clear();

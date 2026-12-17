@@ -18,6 +18,16 @@
   height: 55%;
   border-radius: 3%;
 }
+.finder.studio body.webgl #screen-start {
+  inset: 0 auto auto 0;
+  width: var(--screen-width);
+  height: var(--screen-height);
+  transform-origin: 0 0;
+  transform: var(--screen-plane);
+  border-radius: 2px;
+  outline-width: 6px;
+  outline-offset: 7px;
+}
 .studio #shortcut {
   color: #fffaf4;
   text-shadow:
@@ -28,19 +38,15 @@
   filter: drop-shadow(0 1px 4px #231407);
 }
 @media (aspect-ratio > 95/100) {
-  .studio #home .name {
-    left: 6.8%;
-    top: 43%;
+  .finder.studio #home .name {
+    left: 6.35%;
+    top: 36.8%;
   }
-  .studio #home h1 {
-    font-size: min(9.5vw, 15.8dvh);
+  .finder.studio #home h1 {
+    font-size: min(9.1vw, 15.15dvh);
   }
-  .studio #home .entry {
-    margin-top: 4.3dvh;
-  }
-  .studio body[data-view='home'] #menu-button {
-    color: #fffbee;
-    filter: drop-shadow(0 1px 3px #180e08);
+  .finder.studio #home .entry {
+    margin-top: 3.7dvh;
   }
 }
 @media (max-aspect-ratio: 95/100) {
@@ -142,5 +148,32 @@ body:not(.webgl)[data-view='intro'] #stage:before {
   }
   .studio #loader .line:after {
     transition: transform 0.18s ease-out;
+  }
+}
+
+@media (95/100 < aspect-ratio <= 13/10) {
+  .finder.studio #home .name {
+    top: 35%;
+  }
+}
+@media (aspect-ratio > 95/100) and (max-height: 510px) {
+  .finder.studio #home .name {
+    top: 39%;
+  }
+  .finder.studio #home .eyebrow {
+    display: none;
+  }
+  .finder.studio #home .pill {
+    min-height: 36px;
+    height: 10dvh;
+    font-size: 12px;
+    padding: 0 11px;
+  }
+  .finder.studio #home .entry {
+    gap: 8px;
+  }
+  .finder.studio #home #silent {
+    width: 36px;
+    height: 36px;
   }
 }

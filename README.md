@@ -1,6 +1,6 @@
 # [Mohamed Charfi](https://mohamedcharfi.com/) — Portfolio
 
-The homepage brings visitors up to an iMac. Its clock wakes into a working desktop. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
+The homepage brings visitors to a studio desk. The monitor shows a live desktop and fades to a clock after a minute of inactivity. Education, Experience and Projects share a Three.js stage. The Mac also has Finder, Notes, Mail, Preview, Settings and a local Terminal.
 
 ## Local development
 

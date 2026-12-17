@@ -67,7 +67,7 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
     const label = 'Developer Mode';
     root.setAttribute('aria-label', label);
     root.innerHTML = `<div class="ex-stage"></div><div class="ex-title">${document.querySelector('[data-action=developer] svg').outerHTML}${label}</div>
-      <button class="ex-return" title="Return (Esc)" aria-label="Return to ${origin === 'home' ? 'iMac' : 'desktop'}"><svg viewBox="0 0 20 20"><path d="M8 4 2 10l6 6M2 10h16"/></svg>${origin === 'home' ? 'iMac' : 'Desktop'}</button><div class="ex-page"></div>`;
+      <button class="ex-return" title="Return (Esc)" aria-label="Return to ${origin === 'home' ? 'Studio' : 'desktop'}"><svg viewBox="0 0 20 20"><path d="M8 4 2 10l6 6M2 10h16"/></svg>${origin === 'home' ? 'Studio' : 'Desktop'}</button><div class="ex-page"></div>`;
     const surface = root.firstElementChild,
       page = root.lastElementChild;
     root.querySelector('.ex-return').onclick = () => leave();

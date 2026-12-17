@@ -1,6 +1,7 @@
 #mac-dock {
-  --pitch: 1.18;
+  --pitch: 1.17;
   --divider: 0.2;
+  --light-x: 27%;
   position: absolute;
   z-index: 16;
   bottom: max(env(safe-area-inset-bottom, 0px), clamp(7px, 1.15cqh, 12px));
@@ -9,21 +10,45 @@
   display: flex;
   align-items: end;
   width: max-content;
-  padding: 0 0.13em;
-  font-size: min(6.86cqw, clamp(40px, 7cqh, 58px));
+  padding: 0 0.15em;
+  font-size: min(8.35cqw, clamp(40px, 6.65cqh, 59px));
   user-select: none;
-  border-radius: 0.46em;
-  background: linear-gradient(165deg, #ffffff28, #ffffff06 65%, #eef9ff18), #c6d8f32e;
+  border-radius: 0.49em;
+  background:
+    linear-gradient(180deg, #ffffff18, #ffffff03 18% 77%, #ffffff13),
+    linear-gradient(115deg, #ffffff1c, transparent 60%, #ffffff0f),
+    #ebedf438;
   box-shadow:
-    inset 0 1px 0.025em #fffb,
-    inset 0 -0.6px 1px #ffffff82,
-    inset 1px 0 1px #fff6,
-    inset -1px 0 0.8px #fff4,
-    inset 0 -0.04em 0.18em #eff8ff28,
-    0 0 0 0.6px #08132648,
-    0 0.08em 0.3em #05122954;
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
+    inset 0 1px 0.015em #ffffff68,
+    inset 0 -0.02em 0.06em #ffffff4b,
+    inset 0 0 0.05em 0.03em #ffffff2b,
+    inset 0 0.035em 0.13em #200b2217,
+    0 0 0 0.6px #20102428,
+    0 0.04em 0.11em #1b0a2217,
+    0 0.11em 0.38em #1b0a2226;
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
+  backdrop-filter: blur(9px) saturate(112%) var(--lens,);
+}
+/* Keep the specular edge independent of the growing icons and the tint
+   picked up from the wallpaper (or from a window under the Dock). */
+#mac-dock::before,
+#mac-dock::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+#mac-dock::before {
+  background:
+    radial-gradient(ellipse 19% 52% at var(--light-x) 0%, #ffffff75, transparent),
+    radial-gradient(ellipse 10% 84% at 100% 93%, #ffffff38, transparent);
+}
+#mac-dock::after {
+  padding: max(1px, 0.022em);
+  background: linear-gradient(158deg, #fffe 1%, #fff4 18%, #fff9 45%, #fff2 72%, #fff9 95%);
+  mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
 }
 @container (height < 440px) {
   #mac-dock {
@@ -32,6 +57,7 @@
 }
 #mac-dock button {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: end;
   justify-content: center;
@@ -58,8 +84,8 @@
   height: 1.02em;
   left: calc(var(--divider) * -0.5em);
   top: 0.16em;
-  background: #0d1c3959;
-  box-shadow: 1px 0 #fff5;
+  background: #180b202f;
+  box-shadow: 0.75px 0 #ffffff59;
 }
 #mac-dock :is([data-running], [data-app='finder'])::after {
   content: '';
@@ -81,7 +107,7 @@
   aspect-ratio: 1;
 }
 #mac-dock .dock-tile {
-  filter: drop-shadow(0 0.04em 0.04em #05112569);
+  filter: drop-shadow(0 0.016em 0.012em #150c2830) drop-shadow(0 0.038em 0.05em #150c2840);
   pointer-events: none;
 }
 #mac-dock img {
@@ -127,16 +153,16 @@
 #mac-dock .dock-label {
   pointer-events: none;
   position: absolute;
-  bottom: calc(100% + 22px);
+  bottom: calc(100% + 21px);
   left: 50%;
   translate: -50% 0;
   opacity: 0;
   padding: 5px 12px;
-  border-radius: 10px;
-  color: #141924;
-  background: #f3f6fcf5;
-  box-shadow: inset 0 1px 1px #fffffff5;
-  filter: drop-shadow(0 1px 1px #06112440) drop-shadow(0 3px 7px #06112433);
+  border-radius: 11px;
+  color: #211f23;
+  background: #f9f9fbe8;
+  box-shadow: var(--edge-light);
+  filter: drop-shadow(0 1px 1px #17122426) drop-shadow(0 3px 7px #170a241a);
   font:
     500 13px/1.35 -apple-system,
     BlinkMacSystemFont,
@@ -152,7 +178,7 @@
   left: 50%;
   translate: -50% 0;
   border: 7px solid transparent;
-  border-top-color: #f3f6fcf5;
+  border-top-color: #f9f9fbe8;
 }
 #mac-dock button:focus-visible .dock-label {
   opacity: 1;
@@ -168,21 +194,30 @@
 }
 @container (width < 520px) {
   #mac-dock button:first-child .dock-label {
-    margin-left: 10px;
+    margin-left: 15px;
   }
   #mac-dock button:first-child .dock-label::after {
-    margin-left: -10px;
+    margin-left: -15px;
   }
   #mac-dock button:last-child .dock-label {
-    margin-left: -22px;
+    margin-left: -30px;
   }
   #mac-dock button:last-child .dock-label::after {
-    margin-left: 22px;
+    margin-left: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #mac-dock button,
   #mac-dock button:not(.dock-clicked):hover .dock-label {
     transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #mac-dock {
+    backdrop-filter: none;
+    background-color: #ededef;
+  }
+  #mac-dock :is([data-running], [data-app='finder'])::after {
+    background: #373638;
   }
 }

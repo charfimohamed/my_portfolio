@@ -7,6 +7,7 @@ import { mountPreview } from './preview.js';
 import { sceneWindows } from './scene-windows.js';
 import { desktopFiles, mountFiles } from './desk-files.js';
 import { mountSettings } from './settings.js';
+import { ember } from './ember.js';
 import { coast } from './coast.js';
 import { lakePaper } from './lake-paper.js';
 import { mountDock } from './dock.js';
@@ -172,18 +173,19 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     navigate(paths[button.dataset.launch], false, false, button.querySelector('.df-icon')),
   );
   const papers = [
+    { id: 'ember', name: 'Ember', draw: (ctx) => ember(ctx, document.body.classList.contains('dusk')) },
     { id: 'coast', name: 'Pacific', draw: coast },
     { id: 'lake', name: 'Lac Léman', draw: lakePaper },
   ];
   let wallpaper, refreshSettings;
-  function setWallpaper(id) {
+  function setWallpaper(id, force = false) {
     const paper = papers.find((p) => p.id === id) || papers[0];
-    if (wallpaper === paper.id) return;
+    if (!force && wallpaper === paper.id) return;
     const ctx = $('.mc-paper').getContext('2d');
     ctx.save();
     paper.draw(ctx);
     ctx.restore();
-    wallpaper = paper.id;
+    root.dataset.wallpaper = wallpaper = paper.id;
   }
   // Keep only visual preferences between visits. Drafts stay in memory.
   const preferenceKey = 'charfi-desktop-v1';
@@ -192,6 +194,17 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     saved = JSON.parse(localStorage.getItem(preferenceKey));
   } catch {}
   setWallpaper(saved?.wallpaper);
+  window.addEventListener('studio-light', () => {
+    if (wallpaper === 'ember') setWallpaper(wallpaper, true);
+    const thumb = root.querySelector('button[data-wallpaper=ember] img');
+    if (thumb) {
+      const preview = document.createElement('canvas');
+      preview.width = 320;
+      preview.height = 180;
+      papers[0].draw(preview.getContext('2d'));
+      thumb.src = preview.toDataURL('image/jpeg', 0.91);
+    }
+  });
   if (Number.isFinite(saved?.size)) files.setSize(saved.size);
   function remember() {
     try {
@@ -257,6 +270,24 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   }
   setTime();
   setInterval(setTime, 5000);
+  // The monitor shows the real desktop. Leave it alone for a minute
+  // and the clock takes over until the next gesture.
+  let lastActivity = performance.now();
+  function wakeScreen() {
+    lastActivity = performance.now();
+    if (root.classList.contains('mc-asleep')) root.classList.remove('mc-asleep');
+  }
+  for (const event of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'popstate', 'focus', 'resize']) {
+    window.addEventListener(event, wakeScreen, { passive: true });
+  }
+  setInterval(() => {
+    if (document.body.dataset.view !== 'home' || document.body.dataset.mode) {
+      lastActivity = performance.now();
+      return;
+    }
+    if (!document.hidden && !reduced.matches && performance.now() - lastActivity > 60000)
+      root.classList.add('mc-asleep');
+  }, 1500);
   const touch = matchMedia('(hover: none)');
   let selected = -1,
     previousFocus,
@@ -509,7 +540,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       ['Applications', 'finder'],
       [],
       ['Show desktop', 'intro'],
-      ['Back to iMac', 'home'],
+      ['Back to desk', 'home'],
     ],
     Finder: [
       ['Show Applications', 'finder'],
@@ -838,6 +869,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   }
   return {
     activate,
+    idle: (now) => now - lastActivity,
     suspend: scenes.release,
     keydown,
     draw,

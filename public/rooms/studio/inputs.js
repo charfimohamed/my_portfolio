@@ -34,9 +34,21 @@ function batch() {
     vertex(x, y, z, nx, ny, nz, light, u, v);
     for (let i = 0; i < size; i++) idx.push(c - size + i, c, c - size + ((i + 1) % size));
   }
+  // Close the bottom using a second rim to keep the milled edge sharp.
+  // A separate set of normals also avoids rounding the flat contact pads.
+  function bottom(first, size, x, y, z, light) {
+    const center = p.length / 3;
+    vertex(x, y, z, 0, -1, 0, light);
+    for (let i = 0; i < size; i++) {
+      const offset = (first + i) * 3;
+      vertex(p[offset], p[offset + 1], p[offset + 2], 0, -1, 0, light);
+      idx.push(center, center + 1 + i, center + 1 + ((i + 1) % size));
+    }
+  }
   // A perimeter follows four independent corner radii. Each row in a
   // profile gives horizontal inset, elevation, normal angle and local AO.
-  function shell(x, z, w, d, radius, profile, cap = true, segments = 6) {
+  function shell(x, z, w, d, radius, profile, cap = true, segments = 6, seal = false) {
+    const first = p.length / 3;
     const size = 4 * (segments + 1);
     const corners = Array.isArray(radius) ? radius : Array(4).fill(radius);
     for (let row = 0; row < profile.length; row++) {
@@ -68,8 +80,20 @@ function batch() {
     }
     if (cap) {
       const [, ht, , light = 1, level = false] = profile[profile.length - 1];
-      lid(size, x, ht + (level ? 0 : deck(z)), z, 0, 1, level ? 0 : slope, light, 0.5 + x / 280, 0.5 - z / 115);
+      lid(
+        size,
+        x,
+        ht + (level ? 0 : deck(z)),
+        z,
+        0,
+        1,
+        level ? 0 : slope,
+        light,
+        0.5 + x / 280,
+        0.5 - z / 115,
+      );
     }
+    if (seal) bottom(first, size, x, profile[0][1], z, profile[0][3]);
   }
   function finish(parent, name, material, computeNormals = false) {
     const g = new T.BufferGeometry();
@@ -86,7 +110,7 @@ function batch() {
     parent.add(mesh);
     return mesh;
   }
-  return { vertex, link, lid, shell, finish, count: () => p.length / 3 };
+  return { vertex, link, lid, bottom, shell, finish, count: () => p.length / 3 };
 }
 
 function artwork(w, h, scale) {
@@ -212,11 +236,26 @@ function legend(ctx, label, w) {
   } else if (['Left', 'Up', 'Right', 'Down'].includes(label)) {
     ctx.rotate(({ Left: 2, Up: 3, Right: 0, Down: 1 }[label] * PI) / 2);
     triangle(0, 0, 1.06);
-  } else if (label === 'caps lock') {
-    ctx.fillStyle = '#9ca3a5';
-    circle(left + 1, -4.9, 0.71, true);
-    ctx.fillStyle = '#33353b';
-    text(label, 2.7, left, 4.87, 'left');
+  } else if (label === 'caps lock' || label.startsWith('shift')) {
+    if (label === 'caps lock') {
+      ctx.fillStyle = '#81888b';
+      circle(left + 1, -4.9, 0.71, true);
+      line(left + 1, 6.4, left + 3.55, 6.4);
+    }
+    ctx.translate(label === 'shiftR' ? right - 2.3 : left + 2.3, label === 'caps lock' ? 3.3 : 4.1);
+    line(-2.35, 0.18, 0, -2.06, 2.35, 0.18, 1.22, 0.18, 1.22, 1.93, -1.22, 1.93, -1.22, 0.18, -2.35, 0.18);
+  } else if (label === 'tab') {
+    line(left, 4.15, left + 4.15, 4.15);
+    line(left + 2.51, 2.61, left + 4.15, 4.15, left + 2.51, 5.69);
+    line(left + 4.85, 2.28, left + 4.85, 6.02);
+  } else if (label === 'return') {
+    line(right, 2.17, right, 4.71, right - 4.68, 4.71);
+    line(right - 3.28, 3.21, right - 4.68, 4.71, right - 3.28, 6.21);
+  } else if (label === 'delete') {
+    ctx.translate(right - 2.2, 4.28);
+    line(-3.1, 0, -1.43, -1.83, 2.2, -1.83, 2.2, 1.83, -1.43, 1.83, -3.1, 0);
+    line(-0.51, -0.86, 1.23, 0.86);
+    line(-0.51, 0.86, 1.23, -0.86);
   } else if (['control', 'option', 'command', 'optionR', 'commandR'].includes(label)) {
     const rightSide = label.endsWith('R');
     const key = label.replace('R', '');
@@ -237,9 +276,8 @@ function legend(ctx, label, w) {
         ctx.rotate(PI / 2);
       }
     }
-  } else if (label.length > 2) {
-    const end = label === 'delete' || label === 'return' || label === 'shiftR';
-    text(label.replace('R', ''), 2.78, end ? right : left, 4.87, end ? 'right' : 'left');
+  } else if (label === 'esc') {
+    text(label, 2.78, left, 4.87, 'left');
   } else if (label.length === 2) {
     text(label[0], 4.31, 0, -3.1);
     text(label[1], 4.31, 0, 3.74);
@@ -299,6 +337,7 @@ function keyboard(root) {
     ],
     true,
     15,
+    true,
   );
   plastic.shell(
     0,
@@ -307,7 +346,7 @@ function keyboard(root) {
     114.32,
     11.45,
     [
-      [0.94, 0.52, -88, 0.53, true],
+      [0.94, 0.52, -88, 0.96, true],
       [0.48, 0.59, -59, 0.69, true],
       [0.13, 0.87, -28, 0.94, true],
       [0, 1.13, 0, 1, true],
@@ -315,6 +354,7 @@ function keyboard(root) {
     ],
     false,
     14,
+    true,
   );
   for (const x of [-121, 121])
     for (const z of [-42, 42]) {
@@ -330,6 +370,8 @@ function keyboard(root) {
           [0, 0.58, 0, 0.56, true],
         ],
         false,
+        8,
+        true,
       );
     }
   const pitch = 18.22;
@@ -381,8 +423,8 @@ function keyboard(root) {
       hole,
       [
         [0, 0.012, 90, 0.93],
-        [0.12, 0.023, 90, 0.6],
-        [0.31, 0.029, 90, 0.135],
+        [0.12, 0.023, 90, 0.42],
+        [0.31, 0.029, 90, 0.073],
         [0.48, 0.04, 90, 0.026],
         [0.75, 0.16, 90, 0.011],
       ],
@@ -397,9 +439,9 @@ function keyboard(root) {
       r,
       [
         [0.09, 0.07, -22, 0.15],
-        [0, 0.31, 0, 0.61],
-        [0.051, 1.27, 3, 0.91],
-        [0.108, 1.46, 28, 0.97],
+        [0, 0.31, 0, 0.37],
+        [0.051, 1.27, 3, 0.77],
+        [0.108, 1.46, 28, 0.9],
         [0.259, 1.581, 56],
         [0.475, 1.63, 85],
         [0.63, 1.635, 90],
@@ -407,6 +449,23 @@ function keyboard(root) {
       true,
       detail,
     );
+    if (label === 'touch') {
+      keys.shell(
+        x,
+        z,
+        11.5,
+        11.5,
+        5.75,
+        [
+          [0, 1.63, 5, 0.38],
+          [0.18, 1.78, 64, 0.68],
+          [0.33, 1.79, 90],
+          [0.45, 1.74, 109, 0.86],
+        ],
+        true,
+        14,
+      );
+    }
     if (label === 'F' || label === 'J') {
       keys.shell(
         x,
@@ -468,7 +527,7 @@ function keyboard(root) {
   const caps = keys.finish(
     body,
     'Keycaps',
-    new T.MeshStandardMaterial({ map, color: 0xf1f2f0, roughness: 0.38, vertexColors: true }),
+    new T.MeshStandardMaterial({ map, color: 0xe5e6e5, roughness: 0.45, vertexColors: true }),
   );
   // A press changes only one small range of the shared buffers. The
   // physical recess shadows darken the cap as it sinks into the keyboard.
@@ -488,7 +547,24 @@ function keyboard(root) {
       attr.needsUpdate = true;
     }
   };
-  // Recessed connector with a polished edge and a narrow internal tongue.
+  const port = chargingPort();
+  port.shell(-114, 0, 11, 3.7, 1.85, [
+    [0, 0, 90, 0.66, true],
+    [0.12, 0.1, 90, 0.021, true],
+  ]);
+  port.shell(-115.5, 0, 7.3, 3.32, 1.66, [
+    [0, 0.12, 12, 0.26, true],
+    [0.24, 0.79, 57, 1, true],
+    [0.45, 0.87, 90, 0.83, true],
+  ]);
+  const plug = port.finish(body, 'Charging port and power switch', silver);
+  plug.rotation.x = -PI / 2;
+  plug.position.set(0, 4.8, -57.49);
+  return { body, keysByLabel, moveCap };
+}
+
+// Recessed connector with a polished edge and a narrow internal tongue.
+function chargingPort() {
   const port = batch();
   port.shell(0, 0, 9.21, 3.59, 1.79, [
     [0, 0, 90, 0.53, true],
@@ -500,12 +576,52 @@ function keyboard(root) {
     [0, 0.09, 90, 0.42, true],
     [0.06, 0.12, 90, 0.13, true],
   ]);
-  const plug = port.finish(body, 'Charging port', silver);
-  plug.quaternion.setFromRotationMatrix(
-    new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(-1, 0, 0), new T.Vector3(0, -1, 0)),
+  return port;
+}
+
+function mouseUnderside(body, metal) {
+  const lower = chargingPort();
+  // The same fixture is viewed from below in the exploded assembly. Keep
+  // the two long glides tangent to the desk and the sensor set back from it.
+  const hardware = batch();
+  for (const x of [-17.2, 17.2]) {
+    hardware.shell(x, 0, 3.4, 68.5, 1.7, [
+      [0, 0, 0, 0.32, true],
+      [0.07, 0.83, 7, 0.69, true],
+      [0.31, 1.07, 53, 0.89, true],
+      [0.52, 1.09, 90, 1, true],
+    ]);
+  }
+  hardware.shell(0, -22, 8, 9, 3.8, [
+    [0, 0.01, 90, 0.38, true],
+    [0.27, 0.17, 45, 1, true],
+    [1.2, 0.22, 90, 0.79, true],
+    [1.55, 0.11, 126, 0.06, true],
+  ]);
+  hardware.shell(10, -22, 4.5, 9.2, 2.24, [
+    [0, 0.06, 90, 1, true],
+    [0.3, 0.11, 90, 0.27, true],
+  ]);
+  lower.shell(10, -54.1, 3.8, 5.25, 1.9, [
+    [0, 0.11, 0, 0.41, true],
+    [0.06, 0.58, 21, 0.83, true],
+    [0.32, 0.73, 90, 1, true],
+  ]);
+  const details = hardware.finish(
+    body,
+    'Mouse glides and optical sensor',
+    new T.MeshStandardMaterial({
+      color: 0x23262a,
+      metalness: 0.17,
+      roughness: 0.47,
+      vertexColors: true,
+    }),
   );
-  plug.position.set(-139.505, 4.39, -37.5);
-  return { body, keysByLabel, moveCap };
+  details.position.y = 1.1;
+  details.rotation.z = PI;
+  const port = lower.finish(body, 'Power switch and charging port', metal);
+  port.position.set(0, 1.09, 33.7);
+  port.rotation.z = PI;
 }
 
 function mouse(root) {
@@ -515,11 +631,11 @@ function mouse(root) {
   body.rotation.y = mousePose[2];
   body.scale.setScalar(0.001);
   root.add(body);
-  const { ctx, map } = artwork(60, 116, 5);
+  const { ctx, map } = artwork(60, 116, 8);
   // A cool grey mark visible through the clear top shell.
   ctx.translate(0, 31.6);
   ctx.scale(0.94, 0.94);
-  ctx.fillStyle = '#929397';
+  ctx.fillStyle = '#a7acb1';
   ctx.beginPath();
   ctx.moveTo(0, -3.54);
   ctx.bezierCurveTo(-5.2, -6.09, -6.1, 0.1, -3.57, 4.05);
@@ -547,14 +663,15 @@ function mouse(root) {
       const X = 28.55 * u * (1 - 0.011 * v),
         Z = 56.75 * v;
       const arch = 15.63 * (1 - v * v) + 2.23 - 2.49 * u * u;
-      const Y = h + 0.52 * v * v + (top ? arch * pow(Math.max(0, 1 - pow(r, 6)), 0.37) : 0);
+      const Y =
+        h + (top || r > 0.82 ? 0.52 * v * v : 0) + (top ? arch * pow(Math.max(0, 1 - pow(r, 6)), 0.37) : 0);
       mesh.vertex(X, Y, Z, 0, 1, 0, light, 0.5 + X / 60, 0.5 - Z / 116);
     }
     if (join) mesh.link(count);
   }
   // The perimeter rolls under the touch surface and catches a thin highlight.
-  edge(base, 0.737, 0.18, 0.31, false);
-  edge(base, 0.812, 0.67, 0.39, true);
+  edge(base, 0.737, 1.11, 0.92, false);
+  edge(base, 0.812, 1.33, 0.84, true);
   edge(base, 0.938, 2.33, 0.74, true);
   edge(base, 0.956, 2.68, 0.9, true);
   edge(base, 0.967, 3.18, 1, true);
@@ -562,37 +679,35 @@ function mouse(root) {
   edge(base, 0.969, 3.88, 0.16, true);
   edge(base, 0.958, 4.26, 0.06, true);
   edge(base, 0.93, 4.41, 0.08, true);
-  base.finish(
-    body,
-    'Aluminium chassis',
-    new T.MeshStandardMaterial({
-      color: 0xb0b4b9,
-      metalness: 0.71,
-      roughness: 0.27,
-      vertexColors: true,
-    }),
-    true,
-  );
+  base.lid(count, 0, 4.41, 0, 0, 1, 0, 0.38);
+  base.bottom(0, count, 0, 1.11, 0, 0.92);
+  const metal = new T.MeshStandardMaterial({
+    color: 0xbfc4c9,
+    metalness: 0.63,
+    roughness: 0.32,
+    vertexColors: true,
+  });
+  base.finish(body, 'Aluminium chassis', metal, true);
+  mouseUnderside(body, metal);
   edge(shell, 0.955, 4.17, 0.48, false);
   edge(shell, 0.987, 4.22, 0.74, true);
   edge(shell, 0.998, 4.34, 0.96, true);
   edge(shell, 1, 4.57, 1, true);
   for (let i = 1; i < 43; i++) {
     const r = 1 - pow(i / 43, 2.06);
-    edge(shell, r, 4.57, 1, true, true);
+    edge(shell, r, 4.57, 1 - 0.13 * pow(r, 10), true, true);
   }
   shell.lid(count, 0, 22.43, 0, 0, 1, 0, 1, 0.5, 0.5);
   const surface = shell.finish(
     body,
     'Seamless touch surface',
     new T.MeshPhysicalMaterial({
-      color: 0xe1e5e9,
+      color: 0xd4d8dd,
       map,
-      roughness: 0.19,
-      envMapIntensity: 1.83,
+      roughness: 0.23,
       clearcoat: 1,
-      clearcoatRoughness: 0.075,
-      ior: 1.48,
+      clearcoatRoughness: 0.09,
+      ior: 1.54,
       vertexColors: true,
     }),
     true,

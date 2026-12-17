@@ -66,6 +66,13 @@ async function desktop(page, url) {
   await page.goto(url);
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
   await page.locator('body.webgl').waitFor();
+  await page.locator('#mac[data-wallpaper=ember] #mac-dock').waitFor();
+  assert.equal(await page.locator('.mc-launch [data-launch]:visible').count(), 4);
+  assert.equal(await page.locator('.mc-saver').evaluate((node) => getComputedStyle(node).opacity), '0');
+  await page.locator('#light').click();
+  await page.locator('body.dusk #light[aria-pressed=true]').waitFor();
+  await page.locator('#light').click();
+  await page.locator('body:not(.dusk) #light[aria-pressed=false]').waitFor();
   await page.keyboard.press('t');
   assert.equal(page.url(), url);
   await page.locator('#silent').click();
@@ -235,6 +242,17 @@ async function landscape(page, url) {
 async function run(browser, url, test, options) {
   const page = await browser.newPage(options);
   page.setDefaultTimeout(8000);
+  // Production Three.js omits diagnostic logs. Surface GLSL failures here
+  // so a blank WebGL layer cannot pass the interactive desktop checks.
+  await page.addInitScript(() => {
+    const gl = window.WebGL2RenderingContext?.prototype;
+    if (!gl) return;
+    const compile = gl.compileShader;
+    gl.compileShader = function (shader) {
+      compile.call(this, shader);
+      if (!this.getShaderParameter(shader, this.COMPILE_STATUS)) console.error(this.getShaderInfoLog(shader));
+    };
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.stack || error.message));
   page.on('console', (message) => {

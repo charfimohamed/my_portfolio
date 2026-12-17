@@ -29,7 +29,7 @@ const commands = [
 ];
 const destinations = [...Object.keys(apps), ...projects.map((p) => p.id)];
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-const promptText = 'mohamed@iMac ~ %';
+const promptText = 'mohamed@Mac ~ %';
 export function mountTerminal(host, navigate) {
   host.innerHTML = `<div class="term-terminal">
     <div class="term-screen">

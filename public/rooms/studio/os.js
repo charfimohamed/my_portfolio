@@ -147,6 +147,7 @@ function route(request, { history = false, sound, initial = false, search = fals
     if (searchPending) desktop.search();
   }
 }
+let lastDeskFrame = -Infinity;
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
@@ -155,6 +156,11 @@ function frame(now) {
     return;
   }
   if (!inMac) {
+    // While the desk is idle only the camera drift, light and steam move.
+    // An interaction wakes the full frame rate before the very next draw.
+    const idle = desktop.idle(now);
+    if (idle > 4000 && now - lastDeskFrame < (idle > 60000 ? 80 : 32)) return;
+    lastDeskFrame = now;
     world.render(desk, now, 0, 0);
     return;
   }

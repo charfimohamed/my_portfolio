@@ -16,14 +16,16 @@
   cursor: default;
   touch-action: none;
   color: white;
-  font-size: clamp(13px, 0.94cqw, 15px);
+  font-size: clamp(12px, 0.91cqw, 14px);
   line-height: 1.24;
   font-weight: 600;
   letter-spacing: -0.012em;
-  text-shadow:
-    0 1px 3px #020716d9,
-    0 1px 8px #000b;
+  text-shadow: 0 1px 2px #08101cb8, 0 1px 7px #04050d96;
   outline: none;
+}
+body:not(.dusk) #mac[data-wallpaper='ember'] .mc-launch button:not([aria-pressed='true'], :focus-visible) {
+  color: #241914;
+  text-shadow: 0 1px 3px #ffffff75;
 }
 .df-icon {
   display: grid;
@@ -35,7 +37,7 @@
 .df-icon img {
   display: block;
   width: calc(var(--tile) * 0.9);
-  filter: drop-shadow(0 1px 1px #00133666) drop-shadow(0 3px 3px #000e2736);
+  filter: drop-shadow(0 1px 1px #150c2540) drop-shadow(0 3px 5px #1c0b2633);
   -webkit-user-drag: none;
 }
 [data-launch='resume'] .df-icon img {
@@ -75,8 +77,8 @@
 .mc-menu hr {
   height: 1px;
   border: 0;
-  background: #1c222f26;
-  margin: 4px 8px;
+  background: #1c222f20;
+  margin: 4px 11px;
 }
 .mc-menu button small {
   float: right;

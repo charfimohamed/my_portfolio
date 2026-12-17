@@ -11,12 +11,24 @@
   width: var(--ww);
   height: var(--hh);
   background: white;
-  box-shadow:
-    0 0 0 1px #10122b38,
-    0 7px 18px #03152c18,
-    0 22px 65px -6px #0c122969;
   overflow: hidden;
-  border-radius: 14px;
+}
+[data-window] {
+  box-shadow:
+    0 0 0 0.7px #170d192b,
+    0 3px 8px #190e1b14,
+    0 12px 28px -7px #170b1e26,
+    0 27px 66px -11px #190e1b4f;
+}
+/* The inside hairline catches light even on a dark scene or Terminal. */
+[data-window]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  border-radius: inherit;
+  box-shadow: inset 0 0.7px 0.5px #ffffff83, inset 0 0 0 0.5px #ffffff47;
 }
 [data-window='about'] {
   --dx: 55px;
@@ -55,10 +67,10 @@
 }
 .mx-back {
   box-shadow:
-    0 0 0 1px #0002,
-    0 5px 18px #0b14342d;
+    0 0 0 0.7px #170d192b,
+    0 5px 18px #14091826;
 }
-.mx-back .mc-lights:not(:hover) button {
+.mx-back .mc-lights:not(:has(button:is(:hover, :focus-visible))) button {
   background: #c6c6c8;
 }
 .mx-title {
@@ -67,8 +79,16 @@
   align-items: center;
   justify-content: center;
   padding: 0 90px;
-  background: linear-gradient(#fff, #f6f6f8);
-  border-bottom: 1px solid #0002;
+  background: linear-gradient(#fff, #fbfbfc);
+  border-bottom: 1px solid #00000010;
+}
+[data-window='terminal'] .mx-title {
+  color: #f4f4f5;
+  background: linear-gradient(#2d2e32, #27282b);
+  border-bottom: 1px solid #0004;
+}
+[data-window='terminal'].mx-back .mc-lights:not(:hover) button {
+  background: #636469;
 }
 .mx-title b {
   font-size: 14px;
@@ -181,12 +201,12 @@
   position: absolute;
   z-index: 9;
   pointer-events: none;
-  background: #cee6ff50;
-  border-radius: 16px;
+  background: linear-gradient(145deg, #ffffff59, #ffffff42);
+  border-radius: 22px;
   box-shadow:
     inset 0 0 0 2px #ffffffb8,
     0 6px 30px #07143130;
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(8px) saturate(130%);
 }
 #mac [data-drag] {
   touch-action: none;

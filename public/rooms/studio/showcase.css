@@ -69,7 +69,7 @@ body[data-view='home'] #mac:not(.mc-live)::before {
   z-index: 29;
   inset: 0;
   background: #080b17;
-  opacity: 0.12;
+  opacity: 0.11;
   pointer-events: none;
 }
 body[data-view='intro'] #mac:not(.mc-live)::before {
@@ -90,12 +90,6 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   }
   100% {
     opacity: 0;
-  }
-}
-@media (aspect-ratio>.95) {
-  .studio body[data-view='home'] .desk-tools {
-    color: #fff;
-    filter: drop-shadow(0 1px 3px #28181199);
   }
 }
 #exhibit {
@@ -219,6 +213,9 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   letter-spacing: -0.036em;
   color: white;
 }
+.dev-caption h2 {
+  font-size: clamp(37px, 4.5vw, 84px);
+}
 .dev-caption p {
   line-height: 1.5;
   font-size: clamp(13px, 1.11vw, 18px);
@@ -281,6 +278,7 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: max-content;
 }
 .dev-line input {
   width: clamp(95px, 10vw, 200px);
@@ -351,7 +349,7 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   }
   .dev-modes button,
   .dev-options button {
-    padding: 0 11px;
+    padding: 0 9px;
   }
 }
 @media (max-width: 810px), (aspect-ratio<.98) {
@@ -388,13 +386,21 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
     bottom: max(3dvh, env(safe-area-inset-bottom));
   }
   .dev-options {
-    width: min(96vw, 500px);
-    justify-content: space-between;
-    gap: 0;
+    width: min(94vw, 550px);
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1px;
   }
   .dev-options button {
-    padding: 0 1.9vw;
-    font-size: clamp(11px, 3.05vw, 13px);
+    padding: 0;
+    width: 19%;
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  .dev-options button:nth-child(3) {
+    width: 22%;
+  }
+  .dev-options button:nth-child(n+6) {
+    width: 23%;
   }
   .dev-modes button {
     padding: 0 14px;
@@ -446,6 +452,9 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   .dev-options {
     width: auto;
   }
+  .dev-options button:nth-child(n) {
+    width: auto;
+  }
   .dev-options button,
   .dev-line label {
     font-size: 11px;
@@ -453,6 +462,35 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
   }
   .dev-line input {
     width: 12vw;
+  }
+}
+
+@media (min-width: 811px) and (max-width: 1040px) and (aspect-ratio >= .98) {
+  .dev-options button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .dev-line input {
+    width: 92px;
+  }
+}
+@media (max-width: 834px) and (max-height: 510px) and (aspect-ratio >= .98) {
+  .dev-tools {
+    flex-direction: column-reverse;
+  }
+  .dev-options {
+    width: min(96vw, 650px);
+    justify-content: space-evenly;
+  }
+  .dev-options button {
+    padding-inline: clamp(2px, 1vw, 9px);
+  }
+  .dev-options button,
+  .dev-line button {
+    height: 27px;
+  }
+  .dev-line input {
+    width: 90px;
   }
 }
 
@@ -502,11 +540,10 @@ body[data-view='intro'] #mac:not(.mc-live)::before {
 .mc-saver {
   display: none;
 }
-body[data-view='home'] #mac:not(.mc-live)::before {
-  opacity: 0.2;
-}
-body[data-view='home'] #mac:not(.mc-live) .mc-saver,
-body[data-view='intro'] #mac:not(.mc-live) .mc-saver {
+body[data-view='home'] #mac:not(.mc-live) .mc-saver {
+  opacity: 0;
+  transform: translateY(-6%);
+  transition: opacity .25s, transform .5s;
   display: flex;
   position: absolute;
   inset: 0;
@@ -524,11 +561,6 @@ body[data-view='intro'] #mac:not(.mc-live) .mc-saver {
   font-weight: 550;
   letter-spacing: -0.012em;
 }
-#mac .mc-saver strong {
-  font-size: 18cqh;
-  font-weight: 540;
-  letter-spacing: -0.055em;
-}
 #mac .mc-saver svg {
   position: absolute;
   bottom: 7cqh;
@@ -538,29 +570,32 @@ body[data-view='intro'] #mac:not(.mc-live) .mc-saver {
   stroke: white;
   opacity: 0.85;
 }
-body[data-view='home'] #mac:not(.mc-live) :is(.mc-bar, .mc-launch, #mac-dock) {
-  visibility: hidden;
+body[data-view='home'] #mac.mc-asleep:not(.mc-live) .mc-saver {
+  opacity: 1;
+  transform: none;
 }
-body[data-view='intro'] #mac:not(.mc-live) .mc-saver {
-  animation: mc-unlock 0.48s cubic-bezier(0.23, 0.72, 0.24, 1) both;
+body[data-view='home'] #mac:not(.mc-live) :is(.mc-bar,.mc-launch,#mac-dock) {
+  transition: opacity .36s;
 }
-body[data-view='intro'] #mac:not(.mc-live) :is(.mc-bar, .mc-launch, #mac-dock) {
-  animation: mc-reveal 0.65s 0.17s ease-out both;
+body[data-view='home'] #mac.mc-asleep :is(.mc-bar,.mc-launch,#mac-dock) {
+  opacity: 0;
 }
-@keyframes mc-unlock {
-  to {
-    opacity: 0;
-    transform: translateY(-9%);
-    filter: blur(9px);
-  }
+
+body[data-view='home'] #mac[data-wallpaper='ember']:not(.mc-live)::before {
+  opacity: .055;
 }
-@keyframes mc-reveal {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(2%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+body:not(.dusk) #mac[data-wallpaper='ember']:not(.mc-live) .mc-saver {
+  color: #442018d9;
+  text-shadow: 0 1px 1px #fff6;
+}
+#mac .mc-saver strong {
+  font-size: 18cqh;
+  font-weight: 580;
+  letter-spacing: -.06em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.studio body[data-view='home'] :is(.desk-tools, #menu-button) {
+  color: #fff;
+  filter: drop-shadow(0 1px 2px #291308a1) drop-shadow(0 0 4px #29130829);
 }
