@@ -26,16 +26,18 @@ try {
       context.getParameter(info.UNMASKED_RENDERER_WEBGL),
     );
   if (context && !software) {
-    // Start the texture in parallel with Three.js only when we will use it.
+    // Fetch the desk maps alongside Three.js only for a live desk.
     if (!location.hash || location.hash === '#home') {
-      const wood = document.createElement('link');
-      Object.assign(wood, {
-        rel: 'preload',
-        as: 'image',
-        href: '/rooms/studio/wood-table.jpg',
-        crossOrigin: 'anonymous',
-      });
-      document.head.append(wood);
+      for (const map of ['desk-occlusion.webp', 'wood-table.jpg']) {
+        const preload = document.createElement('link');
+        Object.assign(preload, {
+          rel: 'preload',
+          as: 'image',
+          href: '/rooms/studio/' + map,
+          crossOrigin: 'anonymous',
+        });
+        document.head.append(preload);
+      }
     }
     world = (await import('./renderer.js')).createWorld(stage, context, reduced);
   }
@@ -212,12 +214,12 @@ function frame(now) {
     return;
   }
   if (!inMac) {
-    // While the desk is idle only the camera drift, light and steam move.
-    // An interaction wakes the full frame rate before the very next draw.
+    // Don't let intentional gaps, including the 10 Hz notebook backdrop,
+    // count as slow GPU frames in the renderer's adaptive resolution budget.
     const idle = desktop.idle(now);
-    if (notebook.active && now - lastDeskFrame < 100) return;
-    if (idle > 4000 && now - lastDeskFrame < (idle > 60000 ? 80 : 32)) return;
-    desk.idle = idle > 4000;
+    const interval = notebook.active ? 100 : idle > 60000 ? 80 : idle > 4000 ? 32 : 0;
+    if (now - lastDeskFrame < interval) return;
+    desk.idle = interval > 0;
     lastDeskFrame = now;
     world.render(desk, now, 0, 0);
     return;

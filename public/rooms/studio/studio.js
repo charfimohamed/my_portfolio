@@ -9,15 +9,15 @@ import { deskInteractions } from './desk-interactions.js';
 import { buildRoom } from './atelier.js';
 import { deskReflection } from './reflection.js';
 import { display } from './display.js';
+import { temporalHistory, resolve } from './temporal.js';
 
 const { lerp, smoothstep, degToRad } = T.MathUtils;
 
-// Depth of field in camera space. Keep the computer itself sharp and blur
-// foreground keys and the wall behind it. Taper to neutral inside the display.
-function optics(renderer) {
+// Keep the keyboard and display in focus while the chair and wall fall away.
+function optics(renderer, shadowPhase) {
   const high = renderer.extensions.has('EXT_color_buffer_float');
+  const history = temporalHistory();
   const frame = new T.WebGLRenderTarget(1, 1, {
-    samples: Math.min(2, renderer.capabilities.maxSamples),
     type: high ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1),
     minFilter: T.LinearFilter,
@@ -35,6 +35,7 @@ function optics(renderer) {
     eye = new T.Camera();
   const size = new T.Vector2();
   const u = {
+    ...history.uniforms,
     image: { value: frame.texture },
     zMap: { value: frame.depthTexture },
     glare: { value: highlights.texture },
@@ -46,6 +47,19 @@ function optics(renderer) {
     aoTaps: { value: 12 },
     lensTaps: { value: 18 },
   };
+  const develop = `
+   vec3 develop(vec3 col){
+     vec3 scatter=textureLod(glare,st,1.7).rgb*.059+textureLod(glare,st,3.6).rgb*.085;
+     col+=scatter*vec3(1.,.91,.82)*fade;
+     col=pow(max(col,vec3(.0)),vec3(1./2.2));
+     vec2 dist=st-.5;
+     vec3 grade=max(vec3(.0),col*1.129-.051);
+     vec3 excess=max(grade-.838,vec3(.0));
+     grade=grade-excess+excess/(1.+4.63*excess);
+     grade*=1.045-.573*dot(dist,dist);
+     grade+=.009*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5);
+     return mix(col,grade,fade);
+   }`;
   const quad = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -59,6 +73,8 @@ function optics(renderer) {
    uniform float focus,fade,spread;
    uniform int aoTaps,lensTaps;
    varying vec2 st;
+   ${resolve}
+   ${develop}
    float eyeDepth(vec2 uv){
      return .06*6./(6.-texture2D(zMap,uv).r*5.94);
    }
@@ -92,12 +108,13 @@ function optics(renderer) {
      float z=eyeDepth(st);
      float d=abs(focus/z-1.);
      float radius=clamp((d-.092)*.019,0.,.009)*resolution.y*fade;
-     float seed=grain(gl_FragCoord.xy);
+     if(z<focus) radius*=mix(.2,1.,smoothstep(.27,.53,d));
+     float seed=grain(gl_FragCoord.xy)+rotation;
      vec3 position=positionAt(st,z);
      vec3 normal=normalize(cross(dFdx(position),dFdy(position)));
      vec4 sampleColor=texture2D(image,st);
      // The HTML display covers these pixels. Skip the depth and lens taps.
-     if(sampleColor.a==0.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+     if(sampleColor.a==0.){gl_FragColor=vec4(0.,0.,0.,historyWeight<0.?1.:0.);return;}
      vec3 col=sampleColor.rgb;
      float contact=aoTaps==0?1.:ambient(position,normal,seed);
      if(radius>.44){
@@ -114,22 +131,38 @@ function optics(renderer) {
        col=mix(sharp,col/weight,smoothstep(.44,1.23,radius));
      }
      col*=mix(1.,contact,fade);
-     vec3 scatter=textureLod(glare,st,1.7).rgb*.059+textureLod(glare,st,3.6).rgb*.085;
-     col+=scatter*vec3(1.,.91,.82)*fade;
-     col=pow(max(col,vec3(.0)),vec3(1./2.2));
-     vec2 dist=st-.5;
-     vec3 grade=max(vec3(.0),col*1.129-.051);
-     vec3 excess=max(grade-.838,vec3(.0));
-     grade=grade-excess+excess/(1.+4.63*excess);
-     grade*=1.045-.573*dot(dist,dist);
-     grade+=.017*(seed-.5);
-     gl_FragColor=vec4(mix(col,grade,fade),1.);
+     if(historyWeight<0.) gl_FragColor=vec4(develop(col),1.);
+     else gl_FragColor=vec4(accumulate(col,z,texture2D(zMap,st).r,radius),z);
    }`,
     }),
   );
   scene.add(quad);
   quad.frustumCulled = false;
   const finish = quad.material;
+  // Limit local contrast enhancement to subtle strokes. This pass stays
+  // outside the feedback loop, so neither sharpening nor film grain builds up.
+  const present = new T.ShaderMaterial({
+    uniforms: { image: { value: null }, resolution: u.resolution, glare: u.glare, fade: u.fade },
+    depthWrite: false,
+    depthTest: false,
+    vertexShader: finish.vertexShader,
+    fragmentShader: `
+      uniform sampler2D image,glare;
+      uniform vec2 resolution;
+      uniform float fade;
+      varying vec2 st;
+      ${develop}
+      void main(){
+        vec4 c=texture2D(image,st);
+        if(c.a==0.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+        vec2 x=vec2(1./resolution.x,0.),y=vec2(0.,1./resolution.y);
+        vec3 avg=.25*(texture2D(image,st+x).rgb+texture2D(image,st-x).rgb+
+                      texture2D(image,st+y).rgb+texture2D(image,st-y).rgb);
+        vec3 limit=.002+.085*c.rgb;
+        vec3 col=c.rgb+clamp((c.rgb-avg)*.39,-limit,limit);
+        gl_FragColor=vec4(develop(col),1.);
+      }`,
+  });
   const bloom = new T.ShaderMaterial({
     uniforms: { image: u.image, resolution: u.resolution },
     depthWrite: false,
@@ -151,10 +184,11 @@ function optics(renderer) {
     quad.material = finish;
     renderer.render(scene, eye);
   }
-  function shoot(world, cam, distance, pass, level) {
-    u.aoTaps.value = [12, 8, 5, 0][level];
-    u.lensTaps.value = [18, 12, 8, 5][level];
-    const samples = level >= 2 ? 0 : Math.min(2, renderer.capabilities.maxSamples);
+  function shoot(world, cam, distance, pass, level, time, reset, zoom) {
+    const temporal = high && time > 0 && level < 3;
+    u.aoTaps.value = temporal ? [8, 5, 3][level] : [12, 8, 5, 0][level];
+    u.lensTaps.value = temporal ? [12, 8, 5][level] : [18, 12, 8, 5][level];
+    const samples = temporal || level >= 2 ? 0 : Math.min(4, renderer.capabilities.maxSamples);
     if (frame.samples !== samples) {
       frame.dispose();
       frame.samples = samples;
@@ -162,6 +196,9 @@ function optics(renderer) {
     renderer.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     highlights.setSize(Math.ceil(size.x / 4), Math.ceil(size.y / 4));
+    if (!temporal) history.release();
+    const output = temporal && history.begin(cam, size, time, reset, zoom, level === 2);
+    shadowPhase.value = u.rotation.value;
     u.shift.value.set(cam.projectionMatrix.elements[8] * 0.5, cam.projectionMatrix.elements[9] * 0.5);
     u.spread.value = 2 / cam.projectionMatrix.elements[5];
     u.fade.value = 1 - pass;
@@ -172,12 +209,23 @@ function optics(renderer) {
     renderer.setRenderTarget(frame);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
-    renderer.render(world, cam);
+    try {
+      renderer.render(world, cam);
+    } finally {
+      if (temporal) history.restore(cam);
+    }
     renderer.setRenderTarget(highlights);
     quad.material = bloom;
     renderer.render(scene, eye);
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(output || null);
     paint();
+    if (temporal) {
+      history.commit();
+      renderer.setRenderTarget(null);
+      present.uniforms.image.value = output.texture;
+      quad.material = present;
+      renderer.render(scene, eye);
+    }
   }
   return {
     shoot,
@@ -185,6 +233,8 @@ function optics(renderer) {
     release() {
       frame.dispose();
       highlights.dispose();
+      history.release();
+      present.uniforms.image.value = null;
     },
   };
 }
@@ -310,7 +360,8 @@ export function createStudio(renderer, arrival, wood) {
   );
   Object.assign(light.uniforms, reflection.uniforms);
   const controls = !monitor ? deskInteractions(camera, inputs, study) : null;
-  const lens = optics(renderer);
+  const lens = optics(renderer, light.uniforms.shadowPhase);
+  let lastWood;
   let dusk = +document.body.classList.contains('dusk'),
     duskTarget = dusk;
   window.addEventListener('studio-light', (e) => {
@@ -418,7 +469,12 @@ export function createStudio(renderer, arrival, wood) {
         needsUpdate: !ready,
       });
       if (enter < 0.57) reflection.render(camera, time, power + dusk * 0.56, !ready || freeze, level);
-      lens.shoot(stage, camera, distance, smoothstep(seconds, 3.07, 5.81), level);
+      const reset = !ready || lastWood !== wood.version;
+      lens.shoot(
+        stage, camera, distance, smoothstep(seconds, 3.07, 5.81), level,
+        monitor || !motion ? 0 : time, reset, smoothstep(seconds, 0.03, 0.34),
+      );
+      lastWood = wood.version;
       if (!monitor) project(width, height, projectedHeight, seconds);
       ready = true;
       if (freeze)

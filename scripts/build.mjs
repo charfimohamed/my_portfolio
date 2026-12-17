@@ -32,6 +32,7 @@ include('', ['resume.pdf', 'robots.txt', 'sitemap-index.xml', 'sitemap-0.xml', '
 include('rooms/studio', [
   'credits.txt',
   'wood-table.jpg',
+  'desk-occlusion.webp',
   'welcome.mp3',
   'find-code.mp3',
   'inside.mp3',

@@ -24,6 +24,7 @@ export function createWorld(stage, context, reduced) {
   const assets = new Map();
   const budget = deskBudget();
   const coarse = matchMedia('(pointer: coarse)');
+  const canAccumulate = renderer.extensions.has('EXT_color_buffer_float');
   const target = new T.Vector2(),
     look = new T.Vector2(),
     ray = new T.Raycaster();
@@ -63,12 +64,15 @@ export function createWorld(stage, context, reduced) {
   }
   function sizeBuffer() {
     const desk = viewport === stage;
-    const pixels = coarse.matches ? 1750000 : 3100000;
+    // The temporal path replaces the multisample colour and depth buffers.
+    // Spend part of that memory on finer detail on high-density desktops.
+    const temporal = desk && canAccumulate && !reduced.matches;
+    const pixels = coarse.matches ? 1750000 : temporal ? 4350000 : 3100000;
     const density = desk ? Math.max(1.28, devicePixelRatio) : devicePixelRatio;
-    const native = Math.min(density, 1.85, Math.sqrt(pixels / (width * height)));
+    const native = Math.min(density, temporal ? 2 : 1.85, Math.sqrt(pixels / (width * height)));
     // Only the 3D scene changes resolution. Text and the live desktop stay
     // at the browser's original resolution even on the lowest setting.
-    const ratio = desk ? native * budget.scale : native;
+    const ratio = desk && !reduced.matches ? native * budget.scale : native;
     renderer.setDrawingBufferSize(width, height, ratio);
     reducedFrames.clear();
   }
@@ -78,7 +82,7 @@ export function createWorld(stage, context, reduced) {
     budget.pause();
     sizeBuffer();
   }
-  document.addEventListener('visibilitychange', budget.pause);
+  document.addEventListener('visibilitychange', () => budget.pause());
   window.addEventListener('studio-light', () => reducedFrames.delete('home'));
   const resetLook = () => target.set(0, 0);
   const mark = (enabled) => {
@@ -111,7 +115,7 @@ export function createWorld(stage, context, reduced) {
   });
   document.addEventListener('pointerleave', resetLook);
   window.addEventListener('resize', resize);
-  reduced.addEventListener('change', () => reducedFrames.clear());
+  reduced.addEventListener('change', resize);
   mark(true);
   resize();
 
@@ -125,10 +129,12 @@ export function createWorld(stage, context, reduced) {
       studio?.release();
       return;
     }
-    // The desk only needs another still when the wood texture finishes
+    // The desk only needs another still when a desk map finishes
     // loading, the viewport changes, or the desktop gives the canvas back.
     if (home) {
-      if (!motion || key !== 'home' || state.idle) budget.pause();
+      // Keep progress toward higher detail across short interactions. The
+      // idle loop and notebook deliberately omit frames.
+      if (!motion || key !== 'home' || state.idle) budget.pause(state.idle);
       else if (budget.sample(now)) sizeBuffer();
       wood ||= oakFinish(renderer);
       if (!motion) {

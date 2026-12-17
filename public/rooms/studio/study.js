@@ -178,8 +178,6 @@ function demitasse(parent, seconds) {
   const saucer = group(parent, 0.341, 0, 0.187);
   saucer.name = 'Coffee';
   const porcelain = material(0xc8c5c1, 0.155, 0, { envMapIntensity: 1.2 });
-  contact(saucer, 0.001, 0.00018, 0, 0.157, 0.149, 0.36);
-  contact(saucer, 0, 0.00022, 0, 0.099, 0.098, 0.31);
   turned(
     saucer,
     [
@@ -477,7 +475,6 @@ function book(parent, x, y, z, yaw, w, d, h, navy) {
     d * 0.5 - 0.007,
   );
   hinge.rotation.z = PI / 2;
-  contact(stack, 0, 0.00019, 0, w * 1.11, d * 1.1, 0.43, true);
   return stack;
 }
 

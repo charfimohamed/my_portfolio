@@ -181,42 +181,6 @@ export function makePowerLead() {
   const fabric = surface(0x7a7876, 0.04, 0.66, { bumpMap: yarn, bumpScale: 0.00018 });
   part(lead, 'Woven sleeve', braid, fabric);
 
-  // Soft contact fades with the cable height. Keep the occlusion on the
-  // tabletop, even where the sleeve curves behind the edge.
-  const positions = [],
-    colors = [],
-    indices = [];
-  const width = 16;
-  for (let i = 0; i <= 80; i++) {
-    const t = i / 80;
-    const p = path.getPoint(t);
-    if (p.z < -306) break;
-    const tangent = path.getTangent(t).setY(0).normalize();
-    for (let j = -4; j <= 4; j++) {
-      const d = j / 4;
-      const offset = (width + p.y) * d ** 3;
-      const alpha = Math.exp(-p.y / 5) * Math.exp(-d * d * 4.8);
-      positions.push(p.x + tangent.z * offset, 0.14, p.z - tangent.x * offset);
-      colors.push(0, 0, 0, alpha);
-      const k = positions.length / 3 - 1;
-      if (i > 0 && j > -4) indices.push(k - 10, k - 1, k, k - 10, k, k - 9);
-    }
-  }
-  const strip = new T.BufferGeometry();
-  strip.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  strip.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
-  strip.setIndex(indices);
-  part(
-    lead,
-    'Braid contact shadow',
-    strip,
-    new T.MeshBasicMaterial({
-      vertexColors: true,
-      side: T.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
   return lead;
 }
 

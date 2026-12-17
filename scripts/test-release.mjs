@@ -35,6 +35,16 @@ function checkDeskBudget() {
   assert.equal(budget.level, 2, 'Restore detail gradually after recovery');
   frames(500, 16);
   assert.equal(budget.scale, 1);
+  budget.pause();
+  frames(24, 33);
+  assert.equal(budget.level, 1);
+  for (let i = 0; i < 3; i++) {
+    frames(100, 16);
+    frames(1, 33);
+    budget.pause(true);
+    time += 5000;
+  }
+  assert.equal(budget.level, 0, 'Recovery should carry over between short visits to the desk');
 }
 
 async function checkProjects(page) {
@@ -100,8 +110,14 @@ async function desktop(page, url) {
   assert.equal(await page.locator('#take-code').isVisible(), false);
   await book.press('Enter');
   await page.locator('#journal[open]').waitFor();
+  // Reading the notebook deliberately slows the background to 10 fps.
+  // Keep it open long enough to trigger the slow-frame detector if it runs.
+  const deskSize = () => page.locator('#stage > canvas').evaluate((c) => [c.width, c.height]);
+  const beforeReading = await deskSize();
+  await page.waitForTimeout(2000);
   await page.keyboard.press('Escape');
-  await page.locator('#journal').waitFor({state:'hidden'});
+  await page.locator('#journal').waitFor({ state: 'hidden' });
+  assert.deepEqual(await deskSize(), beforeReading, 'Reading the notebook reduced desk resolution');
   await page.locator('#light').click();
   await page.locator('body.dusk #light[aria-pressed=true]').waitFor();
   await page.locator('#light').click();

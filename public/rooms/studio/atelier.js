@@ -4,6 +4,10 @@ import * as T from '/vendor/three180/three.module.min.js';
 // Put the same window in the polished metal as on the wall. The light cards
 // are outside the view, and the diffuse floor is warm enough to tint the stand.
 function environment(renderer) {
+  // PMREMGenerator requires a renderable half-float texture. Keep the
+  // direct lights and LDR reflections on devices without that support.
+  if (!renderer.extensions.has('EXT_color_buffer_float') &&
+      !renderer.extensions.has('EXT_color_buffer_half_float')) return null;
   const room = new T.Scene();
   const shader = new T.ShaderMaterial({
     side: T.BackSide,
@@ -39,7 +43,7 @@ function environment(renderer) {
   shader.dispose();
   box.geometry.dispose();
   gen.dispose();
-  return env;
+  return env.texture;
 }
 
 // A soft gobo for branches outside the studio. No photographs of the room.
@@ -151,7 +155,7 @@ const lightCode = `
 // while the same light wraps around the display and the high leaves.
 const penumbra = `
     vec2 noise = fract(gl_FragCoord.xy * vec2(.754877666,.569840296));
-    float start = 6.2831853 * fract(noise.x + noise.y);
+    float start = 6.2831853 * fract(noise.x + noise.y + shadowPhase);
     vec2 ray = vec2(cos(start),sin(start));
     mat2 turn = mat2(-.737369,.67549,-.67549,-.737369);
     float block=0., count=0.;
@@ -210,13 +214,11 @@ function daylight(material, uniforms, kind = 'prop') {
     );
     const desk = `
     vec2 q=studioP.xz;
-    vec2 foot=q-vec2(0.,-.0115);
-    float ambient=ao(rounded(foot,vec2(.065,.0735),.0054),274.,19.);
-    ambient*=ao(rounded(q-vec2(-.554,.109),vec2(.098,.066),.005),230.,19.);
-    ambient*=ao(length(q-vec2(.349,.048))-.0355,281.,30.);
-    ambient*=ao(length(q-vec2(.302,.172))-.056,148.,22.);
-    ambient*=.99-.51*exp(-length((q-vec2(0.,-.04))*vec2(3.,9.)));
-    ambient*=ao(length(q-vec2(-.377,-.03))-.034,289.,25.);
+    // The orthographic visibility bake includes all fixed props. The
+    // notebook lifts, so its contact and bounce stay entirely dynamic.
+    vec2 uvDesk = vec2((q.x+.7225)/1.235,(.348-q.y)/.655);
+    float skyVisibility = baked ? texture2D(occlusionMap,uvDesk).r : 1.;
+    float ambient=.075+.925*pow(skyVisibility,1.68);
     vec2 book=mat2(.98,.197,-.197,.98)*(q-vec2(-.336,.158));
     float bookDistance=notebookVisible?rounded(book,vec2(.05,.075),.004):10.;
     ambient*=ao(bookDistance,301.,34.);
@@ -226,7 +228,7 @@ function daylight(material, uniforms, kind = 'prop') {
     float sky=.014+.17*exp(-pow(abs(view.x-.42)*3.5,2.));
     // Soft grounding in the region where the monitor blocks the skylight.
     float shade=exp(-pow(abs(q.y+.026)*6.2,2.)-pow(abs(q.x-.09)*2.61,4.));
-    ambient*=1.-.52*shade;
+    ambient*=1.-.26*shade;
     outgoingLight+=mix(vec3(.92,.94,1.),vec3(.057,.114,.24),dusk)*sheen*sky*1.44;
     // Combine a wide lobe of diffuse spill with the reflected room.
     float lobe=exp(-2.12*pow(abs(q.x+.032)*2.63,2.)-pow(abs(q.y-.19)*6.17,2.));
@@ -237,20 +239,16 @@ function daylight(material, uniforms, kind = 'prop') {
     float frost=1.61+1.19*smoothstep(.07,.315,q.y)+detail*.68;
     vec4 reflected=textureLod(mirrorMap,st,frost);
     vec4 nearField=textureLod(mirrorMap,st,1.);
-    reflected=mix(reflected,nearField,.31);
+    // Sharper reflections close to an object, diffuse out on the open desk.
+    float contact=1.-smoothstep(.22,.78,min(skyVisibility,ambient));
+    reflected=mix(reflected,nearField,.27+.45*contact);
     float fresnel=(.084+.38*sheen)*(.91+2.0*detail);
     outgoingLight+=fresnel*(reflected.rgb-outgoingLight*reflected.a);
-    // A little warmth from the notebook and a shadow at the pot's rim.
+    // A little warmth from the notebook.
     outgoingLight+=vec3(.19,.021,.004)*exp(-max(0.,bookDistance)*53.)*(1.-.93*dusk);
-    ambient*=1.-.46*exp(-max(0.,length(q-vec2(-.377,-.03))-.038)*31.);
     // A low amber bounce follows the edge of the timber panelling.
     float warmth=exp(-length((q-vec2(.364,-.226))*vec2(5.9,3.54)));
     outgoingLight+=vec3(.58,.142,.021)*warmth*(dusk+.124)*(.33+1.7*detail);
-    // Shadows along the back edge of the keyboard and under the mouse shell.
-    vec2 keyboard=mat2(.999,-.044,.044,.999)*(q-vec2(-.016,.211));
-    ambient*=1.-.47*exp(-max(0.,rounded(keyboard,vec2(.137,.056),.011))*109.);
-    vec2 mouse=mat2(.993,-.12,.12,.993)*(q-vec2(.195,.223));
-    ambient*=1.-.55*exp(-max(0.,rounded(mouse,vec2(.026,.049),.021))*78.);
     outgoingLight*=ambient;
   `;
     const wall = `
@@ -322,7 +320,7 @@ function daylight(material, uniforms, kind = 'prop') {
      vec2 grain=studioP.zx/vec2(.91,1.34)+vec2(.172,.355);
      vec3 wood=texture2D(finishMap,grain).rgb;
      float detail=dot(wood,vec3(.36,.44,.2));
-     vec3 oak=mix(vec3(.765,.696,.627),vec3(.95,.921,.877),clamp((detail-.089)*3.36,0.,1.));
+     vec3 oak=mix(vec3(.765,.696,.627),vec3(.95,.921,.877),clamp(.17+(detail-.139)*5.5,0.,1.));
      diffuseColor.rgb*=oak;
    `,
         )
@@ -330,11 +328,11 @@ function daylight(material, uniforms, kind = 'prop') {
           '#include <roughnessmap_fragment>',
           `
      #include <roughnessmap_fragment>
-     roughnessFactor=clamp(.42-detail*.38,.31,.43);
+     roughnessFactor=clamp(.367-(detail-.139)*.72,.29,.44);
    `,
         );
       s.fragmentShader =
-        'uniform sampler2D finishMap, mirrorMap; uniform mat4 mirrorView; uniform bool notebookVisible;\n' + s.fragmentShader;
+        'uniform sampler2D finishMap, mirrorMap, occlusionMap; uniform mat4 mirrorView; uniform bool notebookVisible, baked; uniform float shadowPhase;\n' + s.fragmentShader;
     }
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -344,15 +342,27 @@ function daylight(material, uniforms, kind = 'prop') {
   material.customProgramCacheKey = () => kind + '-daylight';
 }
 export function oakFinish(renderer) {
-  const wood = new T.TextureLoader().load('/rooms/studio/wood-table.jpg');
+  const loader = new T.TextureLoader();
+  const occlusion = loader.load('/rooms/studio/desk-occlusion.webp');
+  const wood = loader.load('/rooms/studio/wood-table.jpg');
+  occlusion.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   wood.wrapS = wood.wrapT = T.RepeatWrapping;
   wood.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-  return wood;
+  return {
+    grain: wood,
+    occlusion,
+    get version() {
+      return wood.version + occlusion.version;
+    },
+  };
 }
 export function buildRoom(renderer, scene, items, wood) {
   const uniforms = {
     leaves: { value: foliage() },
-    finishMap: { value: wood },
+    finishMap: { value: wood.grain },
+    occlusionMap: { value: wood.occlusion },
+    baked: { value: false },
+    shadowPhase: { value: 0 },
     seconds: { value: 0 },
     shadowTaps: { value: 24 },
     notebookVisible: { value: true },
@@ -362,10 +372,10 @@ export function buildRoom(renderer, scene, items, wood) {
   };
   // PMREM is a render target with no CPU image. Recreate it when a
   // suspended browser restores the GL context.
-  scene.environment = environment(renderer).texture;
+  scene.environment = environment(renderer);
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     // The lost context has already released its buffers and textures.
-    scene.environment = environment(renderer).texture;
+    scene.environment = environment(renderer);
   });
   scene.environmentIntensity = 0.21;
   for (const obj of items) {
@@ -434,6 +444,7 @@ export function buildRoom(renderer, scene, items, wood) {
       lcd.color.setHex(amber ? 0xff9e73 : 0xb4d1ff);
       uniforms.screenTint.value.set(...(amber ? [1, 0.171, 0.029] : [0.102, 0.34, 0.96]));
     }
+    uniforms.baked.value = wood.occlusion.version > 0;
     uniforms.seconds.value = time;
     uniforms.dusk.value = dusk;
     uniforms.illumination.value = power * lerp(1, 2.3, dusk);

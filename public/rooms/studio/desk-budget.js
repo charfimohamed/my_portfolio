@@ -8,11 +8,16 @@ export function deskBudget() {
     smooth = 0,
     level = 0;
   let settle = 3;
-  function pause() {
-    previous = count = missed = slow = smooth = 0;
+  function pause(keepProgress = false) {
+    previous = count = missed = slow = 0;
+    if (!keepProgress) smooth = 0;
     settle = 3;
   }
   function sample(now) {
+    if (!previous) {
+      previous = now;
+      return false;
+    }
     const dt = now - previous;
     previous = now;
     if (dt <= 0 || dt > 800) {
@@ -28,14 +33,15 @@ export function deskBudget() {
     count++;
     if (dt > 23) missed++;
     slow = dt > 45 ? slow + 1 : 0;
-    smooth = dt < 19 ? smooth + 1 : 0;
+    // A single dropped frame should not cancel several seconds of recovery.
+    smooth = dt < 19 ? smooth + 1 : Math.max(0, smooth - 12);
 
     // Respond quickly if the GPU is badly behind. Otherwise require
     // sustained missed frames, then give the new buffers time to settle.
     const old = level;
     if (slow >= 5) level = Math.min(3, level + 2);
     else if (count >= 20 && missed >= 6) level = Math.min(3, level + 1);
-    else if (smooth >= 240 && level) level--;
+    else if (level && smooth >= (level > 1 ? 150 : 240)) level--;
     if (count >= 20) count = missed = 0;
     if (old === level) return false;
     pause();
@@ -48,7 +54,7 @@ export function deskBudget() {
       return level;
     },
     get scale() {
-      return [1, 0.8, 0.61, 0.46][level];
+      return [1, 0.85, 0.67, 0.5][level];
     },
   };
 }

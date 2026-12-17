@@ -61,6 +61,10 @@ The release is static. It has no API keys or server-side contact form. Mail open
 
 The desk, catalogue and developer view share one WebGL 2 context. The desk adjusts resolution, shadow samples and reflections after sustained slow frames. The Mac stays at full resolution and only changes layout once the camera reaches the screen.
 
+The desk uses [temporal reprojection](public/rooms/studio/temporal.js) when it can render floating-point history. Each frame samples a different point within a pixel. The renderer uses camera motion and depth to align previous samples, then limits their influence when an edge moves or lighting changes. The interactive Mac, hit targets and mirror use the original camera projection. Reduced motion uses a single multisampled frame.
+
+[Lusion’s Oryzo breakdown](https://blog.lusion.co/oryzo-bts-part-2-7-3d-design-and-motion-graphics) inspired the split between baked detail and live rendering. After changing the fixed desk props, start the development server on port 4321 and run `node scripts/bake-desk.mjs` with hardware acceleration in Chrome. This generates `desk-occlusion.webp` from the geometry. The notebook is excluded so visitors can lift it. Its shadow and all reflections remain dynamic.
+
 Browsers without WebGL or with a recognized software renderer use stills from the same scenes. These preserve the interactive desktop and project catalogue. Live lighting and model inspection require accelerated WebGL. Update the stills if the scenes or entry order change. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
 
 ## Earlier version

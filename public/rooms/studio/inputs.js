@@ -715,82 +715,11 @@ function mouse(root) {
   return body;
 }
 
-// A short contact falloff sits just beneath the curved plastic undersides.
-function contacts(root, mouseBody) {
-  const c = document.createElement('canvas');
-  c.width = 900;
-  c.height = 392;
-  const ctx = c.getContext('2d');
-  function shadow([x, z, yaw], draw) {
-    ctx.save();
-    ctx.translate(450 + 2000 * (x - 0.06), 196 + 2000 * (z - 0.25));
-    ctx.rotate(-yaw);
-    ctx.scale(2, 2);
-    for (const [blur, alpha] of [
-      [16, 0.37],
-      [5, 0.49],
-      [2, 0.53],
-    ]) {
-      ctx.filter = 'blur(' + blur + 'px)';
-      ctx.fillStyle = 'rgba(0,0,0,' + alpha + ')';
-      ctx.beginPath();
-      draw();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  shadow(keyPose, () => ctx.roundRect(-138.5, -56.8, 277, 113.6, 11.6));
-
-  const mat = new T.MeshBasicMaterial({
-    map: new T.CanvasTexture(c),
-    transparent: true,
-    opacity: 0.89,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  mat.map.anisotropy = 4;
-  const plane = new T.Mesh(new T.PlaneGeometry(0.45, 0.196), mat);
-  plane.name = 'Peripheral contact shadows';
-  plane.rotation.x = -PI / 2;
-  plane.position.set(0.06, 0.00014, 0.25);
-  root.add(plane);
-
-  // The mouse and its contact shadow use millimetres in local space.
-  const shade = new T.Mesh(
-    new T.PlaneGeometry(112, 168),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `
-      varying vec2 st;
-      void main(){
-        st=position.xy;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }
-    `,
-      fragmentShader: `
-      varying vec2 st;
-      void main() {
-        vec2 d=abs(st)-vec2(5.2,31.2);
-        float edge=max(length(max(d,vec2(0.)))+min(0.,max(d.x,d.y))-20.,0.);
-        float deep=.62*exp(-edge*.63)+.28*exp(-edge*.158);
-        gl_FragColor=vec4(0.,0.,0.,deep);
-      }
-    `,
-    }),
-  );
-  shade.name = 'Mouse contact shadow';
-  shade.rotation.x = -PI / 2;
-  shade.position.y = 0.14;
-  mouseBody.add(shade);
-}
-
 export function makeInputs() {
   const inputs = new T.Group();
   inputs.name = 'Desktop input devices';
   const keys = keyboard(inputs);
   const pointer = mouse(inputs);
-  contacts(inputs, pointer);
   inputs.controls = { keys, mouse: pointer };
   return inputs;
 }
