@@ -21,6 +21,15 @@ export function soundtrack(version, track = tracks[version]) {
     audio.muted = !enabled;
     music.speech(enabled && playing && !silentClock);
   };
+  let volume = 1;
+  function setVolume(value) {
+    if (value <= 0) return sound(false);
+    volume = Math.min(1, value);
+    audio.volume = volume;
+    fx.setVolume(volume);
+    music.setVolume(volume);
+    if (!enabled) sound(true);
+  }
   function sound(on) {
     enabled = on;
     fx.enable(on);
@@ -98,6 +107,8 @@ export function soundtrack(version, track = tracks[version]) {
   return {
     start,
     sound,
+    setVolume,
+    get volume() { return enabled ? volume : 0; },
     pause,
     play,
     tick,

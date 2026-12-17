@@ -21,12 +21,16 @@ const titles = {
 // never destroys an open document, a draft, or the selected entry in a 3D app.
 export function windowManager(root, reduced, changed) {
   const stack = [];
+  const recent = [];
   let parked = [];
+  const openKeys = () => recent.slice();
+  const visibleKeys = () => stack.slice().reverse();
   const guide = document.createElement('div');
   guide.className = 'mx-snap';
   guide.hidden = true;
   root.append(guide);
   const canTile = () => root.clientWidth >= 900 && root.clientHeight >= 435;
+  const canSplit = () => canTile() && root.clientHeight >= 716;
   const finder = root.querySelector('.mc-window');
   const apps = { finder };
   const front = () => stack.at(-1);
@@ -41,161 +45,253 @@ export function windowManager(root, reduced, changed) {
     frame.setAttribute('role', 'group');
     frame.setAttribute('aria-label', names[key] + ' window');
     frame.hidden = true;
-    frame.innerHTML = '<div class="mx-title" data-drag><b>' + title + '</b></div><div class="mx-content"></div>';
+    frame.innerHTML =
+      '<div class="mx-title" data-drag><b>' + title + '</b></div><div class="mx-content"></div>';
     frame.firstElementChild.prepend(finder.querySelector('.mc-lights').cloneNode(true));
-    const grip = document.createElement('span');
-    grip.className = 'mx-grip';
-    grip.setAttribute('aria-hidden', 'true');
-    frame.append(grip);
     root.insertBefore(frame, root.querySelector('#mac-dock'));
     apps[key] = frame;
   }
   const content = (key) => apps[key].querySelector('.mx-content');
+  const bar = root.querySelector('.mc-bar');
+  const menu = document.createElement('div');
+  menu.className = 'mx-tiling';
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', 'Window layout');
+  menu.hidden = true;
+  root.append(menu);
+  for (const node of Object.values(apps)) {
+    for (const edge of ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']) {
+      const grip = document.createElement('span');
+      grip.className = 'mx-grip';
+      grip.dataset.edge = edge;
+      grip.setAttribute('aria-hidden', 'true');
+      node.append(grip);
+    }
+  }
   function refresh() {
+    hideMenu();
     for (const [key, node] of Object.entries(apps)) {
-      node.style.zIndex = String(2 + stack.indexOf(key));
+      const index = stack.indexOf(key);
+      const dock = handle(key);
+      node.style.zIndex = String(2 + index);
       node.classList.toggle('mx-back', key !== front());
-      handle(key).setAttribute('aria-expanded', String(stack.includes(key)));
-      handle(key).toggleAttribute('data-running', !!node.dataset.minimized || stack.includes(key));
+      dock.setAttribute('aria-expanded', String(index !== -1));
+      dock.toggleAttribute('data-running', recent.includes(key));
     }
     root.classList.toggle('mc-home', !front());
     appBar.textContent = names[front()] || 'Finder';
   }
-  function motion(node, frames, duration = 220) {
-    if (!reduced.matches) return node.animate(frames, { duration, easing: 'cubic-bezier(.2,.77,.24,1)' });
+  function motion(node, frames, duration = 230, easing = 'cubic-bezier(.2,.77,.24,1)') {
+    if (!reduced.matches) return node.animate(frames, { duration, easing });
   }
   function cancel(node) {
-    node.getAnimations().forEach((a) => a.cancel());
+    node.getAnimations().forEach((a) => {
+      a.onfinish = null;
+      a.cancel();
+    });
+    node.classList.remove('mx-leaving');
   }
-  function toIcon(key, source) {
-    const app = apps[key],
-      icon = (source || handle(key)).getBoundingClientRect(),
-      rect = app.getBoundingClientRect();
-    return {
-      transform:
-        'translate(' +
-        (icon.x + icon.width / 2 - rect.x - rect.width / 2) +
-        'px,' +
-        (icon.y + icon.height / 2 - rect.y - rect.height / 2) +
-        'px) scale(.08)',
-      opacity: 0,
+  function vanish(node, animation, finish) {
+    const done = () => {
+      node.classList.remove('mx-leaving');
+      node.hidden = true;
+      finish?.();
     };
+    if (!animation) return done();
+    node.classList.add('mx-leaving');
+    animation.onfinish = done;
   }
-  function remove(key) {
-    const i = stack.indexOf(key);
-    if (i !== -1) stack.splice(i, 1);
+  const rest = { transform: 'none', opacity: 1 };
+  function iconRect(key) {
+    const target = handle(key);
+    return (target.querySelector('.dock-tile') || target).getBoundingClientRect();
+  }
+  function fromIcon(node, icon) {
+    const rect = node.getBoundingClientRect();
+    const x = icon.x + icon.width / 2 - rect.x - rect.width / 2;
+    const y = icon.y + icon.height / 2 - rect.y - rect.height / 2;
+    return { transform: 'translate(' + x + 'px,' + y + 'px) scale(.08)', opacity: 0 };
+  }
+  // Project the existing window into a taper. Its lower edge reaches the
+  // Dock first. The compositor moves one surface, including any WebGL scene,
+  // without snapshots, duplicated DOM or resizing the scene during the flight.
+  function dockFlight(key, restore) {
+    if (reduced.matches) return;
+    const node = apps[key],
+      box = node.getBoundingClientRect(),
+      icon = iconRect(key);
+    if (!box.height || !box.width || !icon.width || !icon.height) return;
+    const dx = icon.x + icon.width / 2 - box.x - box.width / 2;
+    const dy = icon.y + icon.height / 2 - box.y - box.height / 2;
+    const ease = (n) => {
+      const t = Math.min(1, Math.max(0, n));
+      return t * t * (3 - 2 * t);
+    };
+    const frames = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const upper = ease((t - 0.15) / 0.85),
+        lower = ease(t / 0.85);
+      const w1 = 1 - upper * (1 - icon.width / box.width),
+        w2 = 1 - lower * (1 - icon.width / box.width);
+      // Homogeneous coordinates for the two edges of this trapezoid.
+      const p = (w1 - w2) / (w1 + w2),
+        h = box.height;
+      const x1 = upper * dx * (1 - p),
+        x2 = lower * dx * (1 + p);
+      const y1 = (upper * (dy + (h - icon.height) / 2) - h / 2) * (1 - p);
+      const y2 = (lower * (dy - (h - icon.height) / 2) + h / 2) * (1 + p);
+      const m = [
+        w1 * (1 - p),
+        0,
+        0,
+        0,
+        (x2 - x1) / h,
+        (y2 - y1) / h,
+        0,
+        (2 * p) / h,
+        0,
+        0,
+        1,
+        0,
+        (x1 + x2) / 2,
+        (y1 + y2) / 2,
+        0,
+        1,
+      ];
+      frames.push({ transform: 'matrix3d(' + m.join(',') + ')', opacity: 1 - ease((t - 0.78) / 0.22) });
+    }
+    return motion(node, restore ? frames.reverse() : frames, restore ? 305 : 335, 'linear');
+  }
+
+  function remove(array, key) {
+    const i = array.indexOf(key);
+    if (i !== -1) array.splice(i, 1);
   }
   function show(key, animate = true, source = null) {
     const node = apps[key];
     if (!node) return;
-    const hidden = !stack.includes(key);
-    cancel(node);
+    const opening = !stack.includes(key),
+      minimized = !!node.dataset.minimized;
+    // Switching focus must let Mission Control finish its return flight.
+    if (opening) cancel(node);
     node.hidden = false;
-    const origin =
-      animate && hidden && !reduced.matches && (source || node.dataset.minimized || !front())
-        ? toIcon(key, source)
-        : null;
-    parked = parked.filter((k) => k !== key);
+    remove(parked, key);
     delete node.dataset.minimized;
-    remove(key);
+    remove(recent, key);
+    recent.unshift(key);
+    remove(stack, key);
     stack.push(key);
     refresh();
-    if (animate && hidden) {
-      motion(
-        node,
-        [origin || { opacity: 0, transform: 'scale(.93) translateY(12px)' }, { opacity: 1, transform: 'none' }],
-        origin ? 310 : 210,
-      );
-    }
+    if (!animate || !opening || reduced.matches) return;
+    if (minimized) return dockFlight(key, true);
+    const target = source?.getBoundingClientRect();
+    const icon = target?.width ? target : stack.length === 1 ? iconRect(key) : null;
+    if (icon) motion(node, [fromIcon(node, icon), rest], 285, 'cubic-bezier(.18,.85,.26,1.04)');
+    else motion(node, [{ opacity: 0, transform: 'scale(.95) translateY(10px)' }, rest], 180);
   }
-  function close(minimize = false) {
-    const key = front(),
-      node = apps[key];
-    if (!node) return;
+  function closeKey(key, minimize = false) {
+    if (!recent.includes(key)) return;
+    const node = apps[key],
+      visible = stack.includes(key),
+      active = key === front();
+    if (minimize && !visible) return;
     cancel(node);
+    remove(parked, key);
+    remove(stack, key);
     if (minimize) node.dataset.minimized = 'true';
-    remove(key);
+    else {
+      remove(recent, key);
+      delete node.dataset.minimized;
+    }
+    if (active && front()) {
+      remove(recent, front());
+      recent.unshift(front());
+    }
     refresh();
-    node.style.zIndex = String(2 + stack.length);
-    const anim = motion(
-      node,
-      [{ opacity: 1, transform: 'none' }, minimize ? toIcon(key) : { opacity: 0, transform: 'scale(.96)' }],
-      minimize ? 315 : 125,
-    );
-
-    const finish = () => {
-      node.hidden = true;
+    if (active) node.style.zIndex = String(2 + stack.length);
+    const animation = !visible
+      ? null
+      : minimize
+        ? dockFlight(key, false)
+        : motion(node, [rest, { opacity: 0, transform: 'scale(.96)' }], 135, 'ease-out');
+    vanish(node, animation, () => {
       if (!minimize) {
-        clearSize(node);
         unpin(node);
+        clearSize(node);
       }
-    };
-    if (anim) anim.onfinish = finish;
-    else finish();
-    changed(front(), true);
+    });
+    if (active) changed(front(), true);
   }
+  const close = (minimize = false) => closeKey(front(), minimize);
+  const pinned = (node) => !!node.dataset.tile || node.classList.contains('mc-max');
   function unpin(node) {
     node.classList.remove('mc-max');
     delete node.dataset.tile;
   }
-  const pinned = (node) => !!node.dataset.tile || node.classList.contains('mc-max');
   function zoom() {
-    const node = apps[front()];
-    if (node) tile(pinned(node) ? '' : 'max');
+    if (front()) tile(pinned(apps[front()]) ? '' : 'max');
+  }
+  function between(a, b) {
+    const x = a.left - b.left + (a.width - b.width) / 2;
+    const y = a.top - b.top + (a.height - b.height) / 2;
+    return 'translate(' + x + 'px,' + y + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
   }
   function tile(side) {
     const node = apps[front()];
     if (!node || (side && side !== 'max' && !canTile())) return;
+    if (/^(top|bottom)/.test(side) && !canSplit()) return;
+    hideMenu();
     const from = node.getBoundingClientRect();
     cancel(node);
     unpin(node);
     if (side === 'max') node.classList.add('mc-max');
-    else if (side) node.dataset.tile = side;
+    else if (side === 'center') {
+      const box = node.getBoundingClientRect();
+      const { baseX, baseY } = anchor(node, box);
+      const x = (root.clientWidth - box.width) / 2 - baseX;
+      const y = Math.max(bar.offsetHeight, (root.clientHeight - box.height) / 2 - 25) - baseY;
+      node.style.translate = x + 'px ' + y + 'px';
+    } else if (side) node.dataset.tile = side;
     const to = node.getBoundingClientRect();
-    const dx = from.left - to.left + (from.width - to.width) / 2;
-    const dy = from.top - to.top + (from.height - to.height) / 2;
-    motion(node, [
-      {
-        transform:
-          'translate(' +
-          dx +
-          'px,' +
-          dy +
-          'px) scale(' +
-          from.width / to.width +
-          ',' +
-          from.height / to.height +
-          ')',
-      },
-      { transform: 'none' },
-    ]);
+    motion(node, [{ transform: between(from, to) }, rest]);
   }
   function clearSize(node) {
     node.style.translate = '';
     node.style.removeProperty('--manual-width');
     node.style.removeProperty('--manual-height');
   }
+  function park(node, restore = false) {
+    if (reduced.matches || root.clientWidth < 700) return;
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 < root.clientWidth / 2 ? -rect.right : root.clientWidth - rect.left;
+    const out = { transform: 'translateX(' + x + 'px) scale(.91)', opacity: 0 };
+    return motion(node, restore ? [out, rest] : [rest, out], 245);
+  }
   function toggleDesktop() {
     if (front()) desktop();
     else if (parked.length) {
-      for (const key of parked) show(key, false);
+      for (const key of parked.slice()) {
+        show(key, false);
+        park(apps[key], true);
+      }
     } else return;
     changed(front(), true);
   }
   function desktop() {
-    if (stack.length) parked = stack.slice();
-    for (const key of stack) {
+    if (!stack.length) return;
+    parked = stack.splice(0);
+    for (const key of parked) {
       const node = apps[key];
       cancel(node);
-      node.hidden = true;
       node.dataset.minimized = 'true';
+      vanish(node, park(node));
     }
-    stack.length = 0;
     refresh();
   }
   function reset() {
     parked = [];
-    stack.length = 0;
+    stack.length = recent.length = 0;
     for (const node of Object.values(apps)) {
       cancel(node);
       node.hidden = true;
@@ -206,11 +302,124 @@ export function windowManager(root, reduced, changed) {
     refresh();
   }
   new ResizeObserver(() => {
+    hideMenu();
     for (const app of Object.values(apps)) {
       clearSize(app);
-      if (!canTile()) delete app.dataset.tile;
+      if (!canTile() || (!canSplit() && /^(top|bottom)/.test(app.dataset.tile))) delete app.dataset.tile;
     }
   }).observe(root);
+
+  // Keep the palette outside each window's clipped content and under
+  // desktop overlays. Its short exit grace bridges the green button gap.
+  let timer;
+  const available = () =>
+    root.classList.contains('mc-live') &&
+    !root.inert &&
+    !root.classList.contains('ms-open') &&
+    !document.body.dataset.mode &&
+    !root.querySelector('.mc-menu:not([hidden]),.mc-overlay:not([hidden])');
+  function hideMenu() {
+    clearTimeout(timer);
+    menu.hidden = true;
+  }
+  function leaveMenu() {
+    clearTimeout(timer);
+    timer = setTimeout(hideMenu, 190);
+  }
+  function openMenu(button) {
+    if (!available() || !canTile() || drag || !button.matches(':hover')) return;
+    const node = button.closest('[data-window]');
+    if (node !== apps[front()]) return;
+    const split = canSplit();
+    const choices = [
+      ['left', 'Left Half'],
+      ['right', 'Right Half'],
+      ...(split
+        ? [
+            ['top', 'Top Half'],
+            ['bottom', 'Bottom Half'],
+            ['top-left', 'Top Left Quarter'],
+            ['top-right', 'Top Right Quarter'],
+            ['bottom-left', 'Bottom Left Quarter'],
+            ['bottom-right', 'Bottom Right Quarter'],
+          ]
+        : []),
+    ];
+    menu.innerHTML =
+      '<b>Move &amp; Resize</b><div>' +
+      choices
+        .map(
+          ([id, title]) =>
+            '<button data-place="' +
+            id +
+            '" aria-label="' +
+            title +
+            '" title="' +
+            title +
+            '"><i></i></button>',
+        )
+        .join('') +
+      '</div><hr><button data-place="max">Fill</button><button data-place="center">Center</button>' +
+      (pinned(node) ? '<button data-place="">Return to Previous Size</button>' : '');
+    const rect = button.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.left = Math.max(6, Math.min(rect.left - 18, root.clientWidth - menu.offsetWidth - 6)) + 'px';
+    menu.style.top = Math.min(rect.bottom + 8, root.clientHeight - menu.offsetHeight - 6) + 'px';
+    motion(menu, [{ opacity: 0, transform: 'translateY(-4px) scale(.97)' }, rest], 140);
+  }
+  for (const node of Object.values(apps)) {
+    const button = node.querySelector('[data-action=zoom]');
+    button.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !canTile()) return;
+      hideMenu();
+      timer = setTimeout(() => openMenu(button), 440);
+    });
+    button.addEventListener('pointerleave', leaveMenu);
+  }
+  menu.onpointerenter = () => clearTimeout(timer);
+  menu.onpointerleave = leaveMenu;
+  menu.onclick = (event) => {
+    const button = event.target.closest('[data-place]');
+    if (button) tile(button.dataset.place);
+  };
+  for (const type of ['pointerdown', 'contextmenu', 'focusin'])
+    document.addEventListener(
+      type,
+      (e) => {
+        if (!menu.contains(e.target)) hideMenu();
+      },
+      true,
+    );
+  window.addEventListener('blur', hideMenu);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (!menu.hidden) {
+        hideMenu();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || !front() || !canTile() || !available())
+        return;
+      if (e.target.closest('input,textarea,[contenteditable]')) return;
+      const side = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'max', ArrowDown: '' }[e.key];
+      if (side === undefined) return;
+      e.preventDefault();
+      e.stopPropagation();
+      tile(side);
+    },
+    true,
+  );
+
+  // offsetLeft rounds to integer pixels. Subtract our current translation
+  // from the precise box so repeated grabs keep the same anchor.
+  function anchor(node, box) {
+    const [x = 0, y = 0] = node.style.translate.split(' ').filter(Boolean).map(parseFloat);
+    return { baseX: box.left - x, baseY: box.top - y };
+  }
   let drag;
   function activate(e) {
     const node = e.target.closest('[data-window]');
@@ -228,76 +437,133 @@ export function windowManager(root, reduced, changed) {
       if (!e.isPrimary || drag) return;
       activate(e);
       const node = e.target.closest('[data-window]');
-      if (node && e.button === 0 && e.target.matches('.mx-grip')) {
-        const rect = node.getBoundingClientRect();
-        drag = { node, left: rect.left, top: rect.top, resize: true, grip: e.target };
-        drag.grip.setPointerCapture(e.pointerId);
-        return;
-      }
+      const grip = e.target.closest('[data-drag],.mx-grip');
       if (
         !node ||
+        !grip ||
         e.button !== 0 ||
-        !e.target.closest('[data-drag]') ||
-        e.target.closest('a,button,input,textarea')
+        e.target.closest('button,input,textarea,select,a,[contenteditable]')
       )
         return;
       const box = node.getBoundingClientRect();
       drag = {
         node,
+        grip,
+        box,
+        moving: node.getAnimations().length > 0,
+        edge: grip.dataset.edge,
         x: e.clientX - box.left,
         y: e.clientY - box.top,
-        grip: e.target.closest('[data-drag]'),
         startX: e.clientX,
         startY: e.clientY,
-        width: box.width,
+        bar: bar.offsetHeight,
+        width: root.clientWidth,
+        height: root.clientHeight,
+        ...anchor(node, box),
+        canTile: canTile(),
+        canSplit: canSplit(),
       };
-      drag.grip.setPointerCapture(e.pointerId);
+      grip.setPointerCapture(e.pointerId);
     },
     true,
   );
-  root.addEventListener('pointermove', (e) => {
-    if (!drag?.grip.hasPointerCapture(e.pointerId)) return;
-    const { node } = drag;
-    if (drag.resize) {
-      const { top, left } = drag;
-      const w = Math.min(root.clientWidth - left - 5, Math.max(355, e.clientX - left + 6));
-      const h = Math.min(root.clientHeight - top - 6, Math.max(268, e.clientY - top + 6));
-      node.style.setProperty('--manual-width', w + 'px');
-      node.style.setProperty('--manual-height', h + 'px');
-      node.style.translate = left - node.offsetLeft + 'px ' + (top - node.offsetTop) + 'px';
+
+  function snap(x, y) {
+    const { width, height, bar, canTile, canSplit } = drag;
+    if (!canTile) return '';
+    const left = x <= 9,
+      right = x >= width - 9,
+      top = y <= bar + 2;
+    if (canSplit) {
+      const v = y <= bar + 36 ? 'top' : y >= height - 50 ? 'bottom' : '';
+      const h = x <= 50 ? 'left' : x >= width - 50 ? 'right' : '';
+      if (v && h && (left || right || top || y >= height - 9)) return v + '-' + h;
+    }
+    return left ? 'left' : right ? 'right' : top ? 'max' : '';
+  }
+  function resize(x, y) {
+    const { box, edge, width, height, bar } = drag;
+    let { left, top, right, bottom } = box;
+    const minW = Math.min(box.width, 420);
+    const minH = Math.min(box.height, 276);
+    if (edge.includes('w')) left = Math.max(0, Math.min(right - minW, left + x));
+    if (edge.includes('e')) right = Math.min(width, Math.max(left + minW, right + x));
+    if (edge.includes('n')) top = Math.max(bar, Math.min(bottom - minH, top + y));
+    if (edge.includes('s')) bottom = Math.min(height, Math.max(top + minH, bottom + y));
+    return { left, top, width: right - left, height: bottom - top };
+  }
+  function place(box) {
+    const { node, baseX, baseY } = drag;
+    if (drag.edge) {
+      node.style.setProperty('--manual-width', box.width + 'px');
+      node.style.setProperty('--manual-height', box.height + 'px');
+    }
+    node.style.translate = box.left - baseX + 'px ' + (box.top - baseY) + 'px';
+  }
+  function move(e) {
+    const { node, edge, startX, startY } = drag;
+    const dx = e.clientX - startX,
+      dy = e.clientY - startY;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < (edge ? 1 : 4)) return;
+      drag.moved = true;
+      // A click on a moving title bar shouldn't teleport the window under
+      // the pointer. Interrupt the animation only if an actual drag begins.
+      if (pinned(node) || drag.moving) {
+        const fraction = drag.x / drag.box.width;
+        const scaleY = drag.box.height / node.offsetHeight;
+        cancel(node);
+        unpin(node);
+        drag.box = node.getBoundingClientRect();
+        drag.x = fraction * drag.box.width;
+        drag.y /= scaleY || 1;
+        Object.assign(drag, anchor(node, drag.box));
+      }
+    }
+    if (edge) {
+      const rect = resize(dx, dy);
+      // Keep the 3D framebuffer stable while the pointer is down. Commit
+      // a single resize at release, with the opposite edge held in place.
+      if (node.classList.contains('mx-immersive')) {
+        drag.rect = rect;
+        node.style.transform = between(rect, drag.box);
+      } else place(rect);
       return;
     }
-    if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5) return;
-    drag.moved = true;
-    if (pinned(node)) {
-      cancel(node);
-      unpin(node);
-      drag.x = (drag.x / drag.width) * node.offsetWidth;
+    const zone = snap(e.clientX, e.clientY);
+    if (!zone) guide.hidden = true;
+    else if (guide.hidden || guide.dataset.tile !== zone) {
+      guide.hidden = false;
+      guide.dataset.tile = zone;
+      motion(guide, [{ transform: 'scale(.97)', opacity: 0 }, rest], 170);
     }
-    const bar = root.querySelector('.mc-bar').offsetHeight;
-    const edge =
-      canTile() &&
-      (e.clientX <= 10
-        ? 'left'
-        : e.clientX >= root.clientWidth - 10
-          ? 'right'
-          : e.clientY <= bar + 3
-            ? 'max'
-            : '');
-    guide.hidden = !edge;
-    if (edge) guide.dataset.tile = edge;
-    const left = Math.max(0, Math.min(root.clientWidth - node.offsetWidth, e.clientX - drag.x));
-    const top = Math.max(
-      bar,
-      Math.min(
-        root.clientHeight - Math.min(node.offsetHeight, root.clientWidth < 700 ? root.clientHeight : 154) - 65,
-        e.clientY - drag.y,
+    place({
+      left: Math.max(0, Math.min(drag.width - drag.box.width, e.clientX - drag.x)),
+      top: Math.max(
+        drag.bar,
+        Math.min(drag.height - Math.min(drag.box.height, 180) - 65, e.clientY - drag.y),
       ),
-    );
-    node.style.translate = left - node.offsetLeft + 'px ' + (top - node.offsetTop) + 'px';
+    });
+  }
+  root.addEventListener('pointermove', (e) => {
+    if (!drag?.grip.hasPointerCapture(e.pointerId)) return;
+    drag.event = e;
+    if (!drag.frame)
+      drag.frame = requestAnimationFrame(() => {
+        drag.frame = null;
+        move(drag.event);
+      });
   });
   function endDrag(e) {
     if (!drag || e.target !== drag.grip) return;
+    if (drag.frame) {
+      cancelAnimationFrame(drag.frame);
+      move(drag.event);
+    }
+    if (drag.rect) {
+      drag.node.style.removeProperty('transform');
+      place(drag.rect);
+    }
     if (e.type === 'pointerup' && !guide.hidden && drag.node === apps[front()]) tile(guide.dataset.tile);
     guide.hidden = true;
     drag = null;
@@ -309,5 +575,22 @@ export function windowManager(root, reduced, changed) {
   });
   reset();
   const topScene = () => stack.findLast((key) => Object.hasOwn(sceneApps, key));
-  return { topScene, desktop, toggleDesktop, canTile, tile, apps, show, zoom, close, front, reset, content };
+  return {
+    topScene,
+    desktop,
+    toggleDesktop,
+    canTile,
+    canSplit,
+    tile,
+    apps,
+    show,
+    zoom,
+    close,
+    closeKey,
+    openKeys,
+    visibleKeys,
+    front,
+    reset,
+    content,
+  };
 }

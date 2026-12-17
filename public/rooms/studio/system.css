@@ -1,0 +1,626 @@
+/* Glass over a live scene. One blur per floating sheet, with clear
+   controls inside it so the browser doesn't re-filter each button. */
+#mac {
+  --ms-ink: #222226;
+  --ms-highlight: #0868e7;
+  --ms-plate: #fbfaf9ab;
+  --ms-fill: #fff7;
+  --ms-line: #1112;
+  --ms-rim: inset 0 1px 1px #ffffffd1, inset 0 0 0 1px #ffffff80, 0 0 0 0.7px #1e29362b;
+}
+body.dusk #mac {
+  --ms-ink: #fff;
+  --ms-plate: #202129bd;
+  --ms-fill: #ffffff20;
+  --ms-line: #ffffff30;
+  --ms-rim: inset 0 1px 1px #ffffff45, inset 0 0 0 1px #ffffff18, 0 0 0 0.7px #1213214a;
+}
+#mac :is(.mc-menu, .mc-search, .ms-overview[aria-label='Switch apps']) {
+  color: var(--ms-ink);
+  background: linear-gradient(130deg, #ffffff1a, transparent 50%, #e8f0ff13), var(--ms-plate);
+  backdrop-filter: blur(29px) saturate(165%);
+  box-shadow:
+    var(--ms-rim),
+    0 4px 13px #15122c16,
+    0 17px 45px -6px #090d1b38;
+}
+@media (prefers-reduced-transparency: reduce) {
+  #mac {
+    --ms-plate: #f5f5f7;
+  }
+  body.dusk #mac {
+    --ms-plate: #2b2b2e;
+  }
+  #mac :is(.mc-menu, .mc-search, .ms-overview[aria-label='Switch apps']) {
+    backdrop-filter: none;
+  }
+}
+#mac .mc-bar [data-menu='Network'] {
+  width: auto;
+  margin: 0;
+  height: 100%;
+}
+#mac .mc-bar [data-menu='Calendar'] {
+  padding-inline: 0 0.2em;
+}
+#mac .mc-bar .ms-offline {
+  opacity: 0.48;
+}
+.mc-bar button {
+  cursor: default;
+}
+#mac .mc-menu {
+  min-width: 218px;
+  width: max-content;
+  max-width: calc(100cqw - 12px);
+  max-height: calc(100cqh - 45px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 15px;
+  scrollbar-width: thin;
+  font-size: clamp(13px, 0.96cqw, 14px);
+  font-weight: 450;
+}
+#mac .mc-menu:not([data-panel]) button {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  position: relative;
+  min-height: 25px;
+  padding: 3px 12px 3px 22px;
+  border-radius: 9px;
+}
+#mac .mc-menu button:enabled:is(:hover, :focus-visible) {
+  background: var(--ms-highlight);
+  color: white;
+  outline: none;
+}
+#mac .mc-menu button small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+#mac .mc-menu hr {
+  background: var(--ms-line);
+  margin: 5px 9px;
+}
+.ms-checked::before {
+  content: '✓';
+  position: absolute;
+  left: 6px;
+}
+#mac .mc-menu[data-panel] {
+  padding: 12px;
+  width: min(336px, 100cqw - 12px);
+  border-radius: 26px;
+}
+#mac .mc-menu[data-panel] button {
+  text-align: center;
+  padding: 0;
+}
+#mac .mc-menu[data-panel] button:enabled:is(:hover, :focus-visible) {
+  background: var(--ms-fill);
+  color: inherit;
+}
+#mac .mc-menu[data-panel] button:focus-visible {
+  outline: 2px solid var(--ms-highlight);
+}
+#mac .mc-menu[data-panel] button:active {
+  scale: 0.97;
+}
+.ms-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.ms-toggles button,
+#mac .mc-menu .ms-utilities button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 520;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#mac .ms-toggles button {
+  padding: 9px !important;
+  border-radius: 40px;
+  background: var(--ms-fill);
+  box-shadow:
+    inset 0 0.6px 1px #fff6,
+    inset 0 -1px 2px #0001;
+}
+.ms-toggles button:nth-child(3):last-child {
+  grid-column: 1/-1;
+}
+.ms-toggles button i {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: #80828c26;
+  border-radius: 50%;
+}
+#mac .mc-menu[data-panel] .ms-toggles button:hover i {
+  background: #7272824d;
+}
+.ms-toggles button[aria-pressed='true'] i {
+  background: #007aff !important;
+  color: white;
+}
+.ms-toggles button[data-status='light'][aria-pressed='true'] i {
+  background: #5956d6 !important;
+}
+.ms-toggles button[data-status='light'][aria-pressed='false'] i {
+  background: #ffa126;
+  color: white;
+}
+.ms-toggles svg {
+  width: 18px;
+  height: 18px;
+}
+.ms-slider {
+  background: var(--ms-fill);
+  margin-top: 8px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 11px 12px 12px;
+}
+.ms-slider span {
+  margin-left: 3px;
+}
+.ms-slider label {
+  display: block;
+  position: relative;
+  margin-top: 7px;
+}
+.ms-slider input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 25px;
+  border: 0;
+  border-radius: 40px;
+  margin: 0;
+  background: linear-gradient(to right, white var(--value), #72757e45 var(--value));
+  box-shadow:
+    inset 0 1px 2px #0002,
+    0 0.5px 1px #fff3;
+  cursor: default;
+}
+.ms-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 25px;
+  height: 25px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 4px #16152135,
+    0 0 0 0.5px #0001;
+}
+.ms-slider input::-moz-range-thumb {
+  background: white;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #16152135;
+}
+.ms-slider label svg {
+  pointer-events: none;
+  position: absolute;
+  left: 6px;
+  top: 5px;
+  width: 15px;
+  height: 15px;
+  color: #585960;
+}
+.ms-utilities,
+.ms-month,
+.ms-local,
+.ms-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ms-utilities {
+  margin-top: 9px;
+}
+#mac .mc-menu .ms-utilities button {
+  height: 29px;
+  justify-content: center;
+  padding: 0 10px;
+  width: auto;
+}
+.ms-utilities svg {
+  width: 15px;
+  height: 15px;
+}
+.ms-dimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  opacity: 0;
+  background: black;
+  pointer-events: none;
+}
+#mac .mc-menu[data-panel='Calendar'] {
+  width: min(300px, 100cqw - 12px);
+  padding: 16px;
+}
+.ms-month {
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.ms-month b {
+  margin-right: auto;
+  font-size: 15px;
+  line-height: 1.2;
+}
+#mac .ms-month button {
+  width: auto;
+  min-width: 27px;
+  height: 27px;
+  background: var(--ms-fill);
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+}
+#mac .ms-month button:nth-of-type(2) {
+  padding: 0 8px;
+  font-size: 12px;
+}
+.ms-month svg {
+  width: 15px;
+  height: 15px;
+}
+.ms-month button:first-of-type svg {
+  transform: rotate(180deg);
+}
+.ms-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  place-items: center;
+  row-gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ms-days span,
+.ms-days small {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.ms-days small {
+  opacity: 0.57;
+  font-weight: 600;
+}
+.ms-days [aria-current='date'] {
+  background: #ff3b38;
+  border-radius: 50%;
+  color: white;
+}
+.ms-local {
+  border-top: 1px solid var(--ms-line);
+  margin: 14px 0 0;
+  padding: 12px 5px 0;
+  font-size: 14px;
+}
+.ms-local b {
+  font-weight: 580;
+}
+.ms-local span {
+  font-variant-numeric: tabular-nums;
+}
+#mac .mc-menu[data-panel='Network'] {
+  width: 220px;
+  border-radius: 18px;
+  padding: 15px;
+}
+.ms-connection {
+  margin-top: 10px;
+  gap: 8px;
+  justify-content: start;
+}
+.ms-connection svg {
+  width: 22px;
+  height: 22px;
+}
+#mac .mc-overlay:has(.mc-search:not([hidden])) {
+  background: #1415210a;
+}
+#mac .mc-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(752px, 94cqw);
+  border-radius: 28px;
+  height: min(495px, 82cqh);
+}
+#mac .mc-search > div:first-child {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--ms-line);
+  color: inherit;
+  gap: 10px;
+}
+#mac .mc-search input {
+  color: inherit;
+  font-weight: 415;
+  letter-spacing: -0.02em;
+}
+#mac .mc-search input::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+#mac .mc-results {
+  padding: 8px;
+  max-height: none;
+  overscroll-behavior: contain;
+}
+#mac .mc-results button {
+  gap: 10px;
+  height: 42px;
+  padding: 5px 10px;
+  font-size: 14px;
+  letter-spacing: -0.012em;
+}
+#mac .mc-results button img {
+  width: 29px;
+  height: 29px;
+  object-fit: contain;
+}
+#mac .mc-results button small {
+  font-size: 12px;
+}
+#mac .mc-results button.mc-hit {
+  background: var(--ms-highlight);
+}
+.ms-inspector {
+  border-left: 1px solid var(--ms-line);
+  min-width: 0;
+  padding: 22px;
+  overflow: auto;
+}
+.ms-inspector button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  min-height: 100%;
+  width: 100%;
+  cursor: default;
+}
+#mac .ms-inspector img,
+.ms-inspector svg {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+#mac .ms-inspector img.ms-cover {
+  width: 100%;
+  object-fit: cover;
+  object-position: right;
+  border-radius: 14px;
+}
+.ms-inspector svg {
+  color: white;
+  background: linear-gradient(#3063ae, #112b5c);
+  padding: 14px;
+  border-radius: 26px;
+}
+.ms-inspector strong {
+  font-size: 19px;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  font-weight: 610;
+}
+.ms-inspector span,
+.ms-inspector p {
+  font-size: 13px;
+  opacity: 0.68;
+}
+#mac .ms-inspector p {
+  margin-top: 8px;
+  line-height: 1.48;
+}
+#mac .ms-empty .mc-results {
+  grid-column: 1/-1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ms-empty .ms-inspector {
+  display: none;
+}
+#mac.ms-open :is(.mc-bar, #mac-dock, .mc-launch, [data-window]) {
+  pointer-events: none;
+}
+#mac.ms-tiles :is(.mc-bar, #mac-dock) {
+  visibility: hidden;
+}
+#mac.ms-tiles .mc-launch {
+  opacity: 0;
+}
+#mac.ms-tiles .mx-back:not(.mx-leaving) {
+  visibility: visible;
+}
+#mac.ms-tiles::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #10112644;
+  z-index: 1;
+}
+.ms-overview {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+#mac.ms-tiles .ms-overview span {
+  max-width: calc(100% + 15px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-overview button {
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+.ms-overview button[aria-pressed='true'] {
+  outline: 3px solid #1685ff;
+  outline-offset: 2px;
+}
+#mac.ms-tiles .ms-overview button {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 13px;
+}
+#mac.ms-tiles .ms-overview span {
+  position: absolute;
+  top: calc(100% + 6px);
+  padding: 3px 10px 3px 6px;
+  font-size: 12px;
+  background: #1b1c29bb;
+  border-radius: 20px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: white;
+  white-space: nowrap;
+  box-shadow: 0 2px 7px #0003;
+}
+#mac.ms-tiles .ms-overview img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+#mac:not(.ms-tiles) .ms-overview {
+  margin: auto;
+  width: max-content;
+  max-width: 94cqw;
+  height: fit-content;
+  padding: 12px 12px 32px;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+  border-radius: 28px;
+}
+#mac:not(.ms-tiles) .ms-overview button {
+  width: min(9cqw, 106px);
+  aspect-ratio: 1;
+  border-radius: 20px;
+  padding: 5px;
+}
+#mac:not(.ms-tiles) .ms-overview button[aria-pressed='true'] {
+  background: #89899045;
+  outline: none;
+}
+#mac:not(.ms-tiles) .ms-overview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#mac:not(.ms-tiles) .ms-overview span {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  display: none;
+}
+#mac:not(.ms-tiles) .ms-overview [aria-pressed='true'] span {
+  display: block;
+}
+#mac :is(.ms-overview, .mc-search, .mc-menu)[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mac .mc-menu[data-panel] {
+    transform-origin: top right;
+    animation: ms-appear 185ms cubic-bezier(0.17, 0.86, 0.24, 1.06);
+  }
+  .ms-overview {
+    animation: ms-appear 180ms ease-out;
+  }
+  @keyframes ms-appear {
+    from {
+      opacity: 0.1;
+      transform: translateY(-5px) scale(0.976);
+    }
+  }
+}
+@container (width < 680px) or (height < 460px) {
+  #mac .ms-inspector {
+    display: none;
+  }
+  #mac .mc-search {
+    grid-template-columns: 1fr;
+    border-radius: 21px;
+  }
+  #mac .mc-search > div:first-child {
+    padding: 9px 13px;
+    font-size: 18px;
+  }
+  #mac .mc-results button {
+    font-size: 13px;
+  }
+  #mac .mc-menu:not([data-panel]) button {
+    min-height: 31px;
+  }
+}
+@container (width < 475px) {
+  #mac .mc-bar [data-menu='Network'] {
+    display: none;
+  }
+  #mac .mc-bar [data-menu='Control'] {
+    display: grid;
+  }
+  #mac .mc-bar [data-menu='Calendar'] {
+    padding: 0;
+  }
+  #mac .mc-bar [data-menu='Calendar'] time {
+    font-size: 0;
+  }
+  #mac .mc-bar [data-menu='Calendar'] time::after {
+    content: attr(data-clock);
+    font-size: 12px;
+  }
+}
+@container (width<351px) {
+  #mac .mc-bar [data-menu='Finder'] {
+    max-width: 24cqw;
+  }
+  #mac .mc-bar button {
+    padding-inline: 0.38em;
+  }
+}
+@container (width < 680px) or (height < 460px) {
+  #mac .mc-search {
+    position: absolute;
+    top: min(12cqh, 72px);
+    max-height: 76cqh;
+    height: auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #mac .mc-results {
+    max-height: calc(76cqh - 54px);
+  }
+  #mac .ms-empty .mc-results {
+    padding: 28px 12px;
+  }
+}
+@container (width < 355px) {
+  #mac .ms-toggles button {
+    padding: 6px !important;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #mac .ms-toggles i {
+    height: 27px;
+    width: 27px;
+  }
+}

@@ -84,7 +84,7 @@ function glassCue(context, name) {
 export function createSound(glass = false) {
   const samples = new Map();
   let context, active;
-  let enabled = false;
+  let enabled = false, volume = 1;
 
   function sample(name) {
     if (samples.has(name)) return samples.get(name);
@@ -114,7 +114,7 @@ export function createSound(glass = false) {
       return;
     }
     const now = context.currentTime;
-    gain.gain.setValueAtTime(1, now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
     gain.gain.linearRampToValueAtTime(0, now + .009);
     source.stop(now + .009);
   }
@@ -151,6 +151,7 @@ export function createSound(glass = false) {
       if (context.state === 'suspended') context.resume().catch(() => enable(false));
       const source = context.createBufferSource();
       const gain = context.createGain();
+      gain.gain.value = volume;
       source.buffer = sample(name);
       source.connect(gain).connect(context.destination);
       source.onended = () => {
@@ -164,5 +165,9 @@ export function createSound(glass = false) {
     }
   }
 
-  return {enable, cue, stop};
+  function setVolume(value) {
+    volume = value;
+    if (active) active.gain.gain.setTargetAtTime(value, context.currentTime, .015);
+  }
+  return {enable, cue, stop, setVolume};
 }

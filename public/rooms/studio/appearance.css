@@ -1,0 +1,269 @@
+/* Evening follows the desk lighting. Keep scene apps and the PDF artwork
+   in their own color spaces, with no whole-window filters. */
+body.dusk #mac {
+  --night-paper: #222225;
+  --night-panel: #2c2c30;
+  --night-raised: #38383d;
+  --night-text: #f6f6f8;
+  --night-secondary: #c1c1ca;
+  --night-blue: #72bcff;
+  --night-stroke: #ffffff1c;
+  --night-control: linear-gradient(#55555c, #48484e);
+  --night-bevel: inset 0 1px #ffffff24, 0 1px 3px #0003;
+}
+body.dusk
+  #mac
+  :is(
+    .mc-window,
+    .mc-preview,
+    [data-window='about'],
+    [data-window='contact'],
+    [data-window='settings'],
+    [data-window='resume']
+  ) {
+  color: var(--night-text);
+  color-scheme: dark;
+  box-shadow:
+    0 0 0 1px #141418b0,
+    0 2px 5px #0002,
+    0 20px 58px -10px #06050d8a;
+}
+body.dusk #mac .mx-window:not(.mx-immersive, [data-window='terminal']) {
+  background: var(--night-panel);
+}
+body.dusk #mac .mx-window:not(.mx-immersive, [data-window='terminal']) .mx-title {
+  background: linear-gradient(#38383d, #303034);
+  border-color: #17171a;
+}
+body.dusk #mac [data-window]:not(.mx-immersive, [data-window='terminal']).mx-back {
+  box-shadow:
+    0 0 0 1px #11111670,
+    0 5px 17px #0003;
+}
+body.dusk #mac .mx-back:not(.mx-immersive, [data-window='terminal']) .mx-title b {
+  color: var(--night-secondary);
+}
+body.dusk
+  #mac
+  .mx-back:not(.mx-immersive, [data-window='terminal'])
+  .mc-lights:not(:has(button:is(:hover, :focus-visible)))
+  button {
+  background: #646469;
+}
+body.dusk #mac :is(.mc-preview, .mc-toolbar) button:enabled:hover,
+body.dusk #mac .mc-note-list button:hover,
+body.dusk #mac .mc-side button:hover {
+  background: #ffffff14;
+}
+body.dusk #mac :is(.mc-side button svg, .pref-wallpapers button[aria-pressed='true']) {
+  color: var(--night-blue);
+}
+body.dusk
+  #mac
+  :is(
+    .mc-sub,
+    .mc-status,
+    .fn-empty,
+    .fn-query,
+    .mc-note-group,
+    .mc-note-place,
+    .pref-value,
+    .mc-compose-row > span
+  ) {
+  color: var(--night-secondary);
+}
+
+/* Finder */
+body.dusk #mac .mc-side {
+  border-color: #ffffff17;
+  background: linear-gradient(140deg, #313137e3, #29282ee0);
+  box-shadow:
+    var(--ms-rim),
+    0 0 0 24px var(--night-panel);
+}
+body.dusk #mac .fn-browse .mc-side {
+  background: #2e2e34f7;
+  box-shadow:
+    var(--ms-rim),
+    0 7px 28px #08071075;
+}
+body.dusk #mac .mc-side button[aria-current] {
+  background: #468fed56;
+  color: #f6faff;
+}
+body.dusk #mac .mc-side button[aria-current] svg {
+  color: #a7d5ff;
+}
+body.dusk #mac .mc-toolbar {
+  background: var(--night-panel);
+  color: var(--night-text);
+  box-shadow: inset 0 -1px #1112;
+}
+body.dusk #mac :is(.mc-toolbar b, .mc-item, .fn-query input) {
+  color: var(--night-text);
+}
+body.dusk #mac .mc-toolbar > :is(.fn-group, button),
+body.dusk #mac .fn-query button {
+  background: #ffffff0d;
+  box-shadow:
+    inset 0 0 0 1px var(--night-stroke),
+    0 1px 2px #0002;
+}
+body.dusk #mac .mc-toolbar button:disabled {
+  color: #9a9aa1;
+}
+body.dusk #mac .fn-view button[aria-pressed='true'] {
+  color: white;
+  background: #595961;
+  box-shadow: var(--night-bevel);
+}
+body.dusk #mac .fn-query {
+  background: #18181b;
+}
+body.dusk #mac .mc-window :is(.mc-grid, .mc-head) {
+  background: var(--night-paper);
+}
+body.dusk #mac .mc-list .mc-grid .mc-head {
+  border-color: var(--night-stroke);
+  color: var(--night-secondary);
+}
+body.dusk #mac .mc-head button:hover {
+  color: white;
+}
+body.dusk #mac .mc-status {
+  background: var(--night-panel);
+  box-shadow: inset 0 1px var(--night-stroke);
+}
+body.dusk #mac .mc-list .mc-item:nth-of-type(odd) {
+  background: #ffffff0c;
+}
+body.dusk #mac .mc-window:not(.mc-list) .mc-item[aria-pressed='true'] img {
+  background: #ffffff25;
+}
+body.dusk #mac .mc-list .mc-item[aria-pressed='true'],
+body.dusk #mac .mc-item[aria-pressed='true'] .mc-label {
+  color: white;
+  background: #0966d1;
+}
+body.dusk #mac .mx-back .mc-side button[aria-current],
+body.dusk #mac .mc-list.mx-back .mc-item[aria-pressed='true'],
+body.dusk #mac .mx-back .mc-item[aria-pressed='true'] .mc-label {
+  background: #49494f;
+  color: #f2f2f6;
+}
+
+/* Notes */
+body.dusk #mac :is(.mc-notes, .mc-compose, .preferences, .fn-details) {
+  color-scheme: dark;
+  color: var(--night-text);
+  background: var(--night-paper);
+}
+body.dusk #mac .mc-note-list {
+  background: linear-gradient(150deg, #2e2e33, #29292e);
+  border-color: #ffffff14;
+}
+body.dusk #mac .mc-note-list button[aria-current='true'] {
+  background: linear-gradient(#77571b, #685021);
+  box-shadow: inset 0 1px 0 #f5dd9322;
+  color: #fff8e7;
+}
+body.dusk #mac .mc-note-list button[aria-current='true'] b + span {
+  opacity: 0.92;
+}
+body.dusk #mac .mx-back .mc-note-list button[aria-current='true'] {
+  background: var(--night-raised);
+}
+body.dusk #mac :is(.mc-note-group svg, .mc-note-links button) {
+  color: #ffd365;
+}
+body.dusk #mac .mc-note-links button:hover {
+  color: #ffebb8;
+}
+body.dusk #mac .mc-note-thumbnail {
+  background: #17171b;
+}
+body.dusk #mac .mc-note-signature img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+
+/* Mail */
+body.dusk #mac .mc-compose {
+  --blue: var(--night-blue);
+}
+body.dusk #mac .mc-compose-row:not(:focus-within) {
+  border-color: var(--night-stroke);
+}
+body.dusk #mac .mc-compose textarea {
+  background: var(--night-paper);
+}
+body.dusk #mac .mc-compose textarea::placeholder,
+body.dusk #mac .fn-query input::placeholder {
+  color: #a7a7b2;
+}
+body.dusk #mac .mc-compose-email {
+  background: #204770;
+  color: #e6f4ff;
+  border-color: #305786;
+}
+body.dusk #mac .mc-compose-email:hover {
+  background: #245584;
+}
+body.dusk #mac .mc-compose-copy:hover {
+  background: var(--night-raised);
+}
+body.dusk #mac .mc-compose-bar {
+  background: var(--night-panel);
+  border-color: var(--night-stroke);
+}
+body.dusk #mac .mc-compose-bar a:not(.mc-compose-open):hover {
+  color: #acd6ff;
+}
+body.dusk #mac .mc-compose-status:not(:empty) {
+  background: #4d4d54;
+}
+
+/* Preferences, Quick Look and Preview */
+body.dusk #mac .preferences {
+  background: var(--night-panel);
+}
+body.dusk #mac .pref-wallpapers button:not([aria-pressed='true']) {
+  color: var(--night-secondary);
+}
+body.dusk #mac .pref-group {
+  background: var(--night-raised);
+  box-shadow:
+    inset 0 0 0 1px #ffffff0f,
+    0 1px 3px #0001;
+}
+body.dusk #mac .pref-row + .pref-row {
+  border-color: var(--night-stroke);
+}
+body.dusk #mac .pref-row input[role='switch']:not(:checked) {
+  background: #64646d;
+}
+body.dusk #mac .mc-preview {
+  background: var(--ms-plate);
+}
+body.dusk #mac .pv-reader {
+  background: #19191c;
+}
+body.dusk #mac .pv-tools {
+  background: #303034;
+  color: var(--night-text);
+}
+body.dusk #mac :is(.mc-preview button, .mc-copy-draft, .pref-clean, .pv-tools a),
+body.dusk #mac .pv-tools > div {
+  color: var(--night-text);
+  background: var(--night-control);
+  box-shadow: var(--night-bevel);
+}
+body.dusk #mac :is(.mc-copy-draft:enabled, .pref-clean, .pv-tools a, .pv-tools button:enabled):hover {
+  background: #65656e;
+  color: white;
+}
+@media (prefers-reduced-transparency: reduce) {
+  body.dusk #mac .mc-window .mc-side {
+    background: var(--night-raised);
+  }
+}

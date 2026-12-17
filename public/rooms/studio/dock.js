@@ -142,62 +142,159 @@ function makeLens(container) {
     }
   }
   ctx.putImageData(pixels, 0, 0);
-  defs.insertAdjacentHTML('beforeend', `
+  defs.insertAdjacentHTML(
+    'beforeend',
+    `
     <filter id="dock-lens" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
       <feImage href="${map.toDataURL()}" preserveAspectRatio="none" result="lens"/>
       <feDisplacementMap in="SourceGraphic" in2="lens" scale="32" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>`);
+    </filter>`,
+  );
   container.style.setProperty('--lens', 'url(#dock-lens)');
 }
 
-// Distances use the resting icon centers. Reading the animated button bounds
-// on every pointermove would feed the growing edges back into the next frame.
-function magnify(container, buttons) {
+// Keep the resting slots fixed. Each spring adds width at its own centre
+// and moves the neighbours out evenly. Only transforms change during motion.
+function magnify(container, buttons, plate) {
   const enabled = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
-  let metrics;
-  function update(e) {
-    if (e.pointerType !== 'mouse' || !enabled.matches || e.buttons) return;
-    if (!metrics) {
-      const style = getComputedStyle(container);
-      const unit = parseFloat(style.fontSize);
-      const pitch = parseFloat(style.getPropertyValue('--pitch')) * unit;
-      const spacer = parseFloat(style.getPropertyValue('--divider')) * unit;
-      const width = pitch * buttons.length + spacer;
-      const available = container.parentElement.clientWidth - width - 2 * parseFloat(style.paddingLeft) - 20;
-      const bounds = container.getBoundingClientRect();
-      metrics = {
-        first: bounds.left + (bounds.width - width + pitch) / 2,
-        reach: pitch * 2.25,
-        peak: Math.min(0.56, Math.max(0, available / unit / 2.3)),
-        pitch,
-        spacer,
-      };
+  const shine = plate.firstElementChild;
+  const slots = buttons.map((button) => ({ button, size: 0, goal: 0, speed: 0 }));
+  let metrics, frame, last;
+  let pointer = false;
+
+  function measure() {
+    const unit = parseFloat(getComputedStyle(container).fontSize);
+    const { left, width } = container.getBoundingClientRect();
+    const pitch = buttons[0].offsetWidth;
+    const margin = container.parentElement.clientWidth - width - 18;
+    return {
+      width,
+      unit,
+      pitch,
+      left,
+      centres: buttons.map((button) => button.offsetLeft + button.offsetWidth / 2),
+      limit: Math.min(0.68, Math.max(0, margin / (2.5 * unit))),
+    };
+  }
+
+  function draw(now) {
+    const dt = Math.max(0.001, Math.min(0.08, (now - last) / 1000));
+    last = now;
+    frame = 0;
+    let width = 0;
+    for (const slot of slots) {
+      // Exact solution for a critically damped spring. A slightly slower
+      // release lets the wave settle even on variable-refresh displays.
+      const frequency = slot.goal ? 44 : 33;
+      const decay = Math.exp(-frequency * dt);
+      const delta = slot.size - slot.goal;
+      const slope = slot.speed + frequency * delta;
+      slot.size = slot.goal + (delta + slope * dt) * decay;
+      slot.speed = (slot.speed - frequency * slope * dt) * decay;
+      if (Math.abs(slot.size - slot.goal) < 0.0008 && Math.abs(slot.speed) < 0.03) {
+        slot.size = slot.goal;
+        slot.speed = 0;
+      } else if (!frame) frame = requestAnimationFrame(draw);
+      width += slot.size;
     }
-    const { first, pitch, spacer, reach, peak } = metrics;
-    const pos = (e.clientX - first + pitch / 2) / (buttons.length * pitch + spacer);
-    container.style.setProperty('--light-x', Math.min(100, Math.max(0, pos * 100)).toFixed(1) + '%');
-    buttons.forEach((button, i) => {
-      const x = first + i * pitch + (i === buttons.length - 1 ? spacer : 0);
-      const distance = Math.min(1, Math.abs(e.clientX - x) / reach);
-      const growth = (peak * (1 + Math.cos(Math.PI * distance))) / 2;
-      button.style.setProperty('--grow', growth.toFixed(3));
+    let x = -width / 2;
+    for (const { button, size } of slots) {
+      const distance = x + size / 2;
+      button.style.transform = width ? 'translateX(' + distance.toFixed(4) + 'em)' : '';
+      button.style.setProperty('--grow', size ? size.toFixed(4) : '');
+      x += size;
+    }
+    plate.style.transform = width ? 'scaleX(' + (1 + (width * metrics.unit) / metrics.width) + ')' : '';
+    if (!frame && !width) metrics = null;
+  }
+  function aim(x) {
+    if (!metrics) return;
+    const { centres, pitch, limit, width } = metrics;
+    // Smooth cosine footprint gives the two neighbouring icons a softer lift.
+    slots.forEach((slot, i) => {
+      const distance = x == null ? 1 : Math.min(1, Math.abs(centres[i] - x) / (2.35 * pitch));
+      slot.goal = (limit * (1 + Math.cos(Math.PI * distance))) / 2;
     });
+    const offset = x == null ? width * 0.27 : Math.max(0, Math.min(width, x));
+    shine.style.transform = 'translateX(' + Math.round(offset) + 'px)';
+    if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    }
   }
   function reset() {
-    metrics = undefined;
-    container.style.removeProperty('--light-x');
-    buttons.forEach((button) => button.style.removeProperty('--grow'));
+    cancelAnimationFrame(frame);
+    frame = 0;
+    pointer = false;
+    metrics = null;
+    shine.style.transform = plate.style.transform = '';
+    for (const slot of slots) {
+      slot.size = slot.goal = slot.speed = 0;
+      slot.button.style.transform = '';
+      slot.button.style.removeProperty('--grow');
+    }
   }
-  container.addEventListener('pointermove', update);
-  container.addEventListener('pointerleave', reset);
+  function move(e) {
+    container.removeAttribute('data-keyboard');
+    if (e.pointerType !== 'mouse' || !enabled.matches || e.buttons) return;
+    pointer = true;
+    metrics ||= measure();
+    aim(e.clientX - metrics.left);
+  }
+  container.addEventListener('pointermove', move);
+  container.addEventListener('pointerleave', () => {
+    pointer = false;
+    aim(null);
+  });
+  container.addEventListener('focusin', (e) => {
+    if (!e.target.matches('button:focus-visible')) return;
+    container.toggleAttribute('data-keyboard', true);
+    if (!enabled.matches) return;
+    pointer = false;
+    metrics ||= measure();
+    aim(metrics.centres[buttons.indexOf(e.target)]);
+  });
+  container.addEventListener('focusout', () => {
+    container.removeAttribute('data-keyboard');
+    if (!pointer) aim(null);
+  });
   container.addEventListener('pointercancel', reset);
   window.addEventListener('resize', reset);
   window.addEventListener('blur', reset);
   enabled.addEventListener('change', reset);
+  const pause = new MutationObserver(() => {
+    if (container.closest('[inert]')) reset();
+  });
+  for (const node of [container, container.parentElement])
+    pause.observe(node, { attributeFilter: ['inert'] });
+}
+
+// App launches from Finder, the desktop and Spotlight get the same feedback.
+// Bringing an existing app to the front leaves the Dock at rest.
+function animateLaunches(container) {
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const live = container.parentElement;
+  const updates = new MutationObserver((records) => {
+    if (!motion.matches || !live.classList.contains('mc-live')) return;
+    for (const { target, oldValue } of records) {
+      if (oldValue !== null || !target.hasAttribute('data-running')) continue;
+      const tile = target.querySelector('.dock-tile');
+      tile.animate(
+        [
+          { transform: 'translateY(0)', easing: 'cubic-bezier(.21,.68,.36,1)' },
+          { transform: 'translateY(-36%)', offset: 0.34, easing: 'ease-in' },
+          { transform: 'translateY(0)', offset: 0.64, easing: 'ease-out' },
+          { transform: 'translateY(-6%)', offset: 0.81, easing: 'ease-in' },
+          { transform: 'translateY(0)' },
+        ],
+        490,
+      );
+    }
+  });
+  updates.observe(container, { subtree: true, attributeFilter: ['data-running'], attributeOldValue: true });
 }
 
 export function mountDock(container, onAction) {
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const buttons = apps.map(([action, label, src]) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -208,34 +305,51 @@ export function mountDock(container, onAction) {
     button.innerHTML = `<span class="dock-icon">
       <span class="dock-tile"><img src="${src}" draggable="false" alt=""></span>
       <span class="dock-label" aria-hidden="true">${label}</span></span>`;
-    const tile = button.querySelector('.dock-tile');
     button.addEventListener('pointerleave', () => button.classList.remove('dock-clicked'));
+    button.addEventListener('contextmenu', () => button.classList.add('dock-clicked'));
     button.addEventListener('click', (e) => {
       if (e.detail) button.classList.add('dock-clicked');
-      if (motion.matches && button.getAttribute('aria-expanded') !== 'true') {
-        tile.getAnimations().forEach((animation) => animation.cancel());
-        tile.animate(
-          [
-            { transform: 'translateY(0)', easing: 'ease-out' },
-            { transform: 'translateY(-23%)', offset: 0.32, easing: 'ease-in' },
-            { transform: 'translateY(0)', offset: 0.61, easing: 'ease-out' },
-            { transform: 'translateY(-5%)', offset: 0.81, easing: 'ease-in' },
-            { transform: 'translateY(0)' },
-          ],
-          425,
-        );
-      }
       onAction(action);
     });
     return button;
   });
-  container.replaceChildren(...buttons);
-  makeLens(container);
-  magnify(container, buttons);
+  const plate = document.createElement('span');
+  plate.className = 'dock-glass';
+  plate.setAttribute('aria-hidden', 'true');
+  plate.append(document.createElement('span'));
+  container.replaceChildren(plate, ...buttons);
+  makeLens(plate);
+  magnify(container, buttons, plate);
+  animateLaunches(container);
+  let selected = buttons[0];
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.key !== 'F3' || !e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (container.closest('[inert]') || !container.parentElement.classList.contains('mc-live')) return;
+    e.preventDefault();
+    selected.focus({ preventScroll: true, focusVisible: true });
+  });
+  container.addEventListener('focusin', (e) => {
+    if (buttons.includes(e.target)) selected = e.target;
+  });
   container.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !buttons.includes(e.target)) return;
     if (e.key === 'Enter' || e.key === ' ') {
+      // Keep the browser's button activation but reserve Space for the Dock.
       e.stopPropagation();
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      const tile = e.target.querySelector('.dock-tile').getBoundingClientRect();
+      e.target.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: tile.left + tile.width / 2,
+          clientY: tile.top,
+        }),
+      );
       return;
     }
     const i = buttons.indexOf(e.target);

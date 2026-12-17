@@ -67,6 +67,8 @@ body:not(.dusk) #mac[data-wallpaper='ember'] .mc-launch button:not([aria-pressed
   filter: brightness(0.86);
 }
 .df-selection {
+  left: 0;
+  top: 0;
   position: absolute;
   z-index: 2;
   pointer-events: none;

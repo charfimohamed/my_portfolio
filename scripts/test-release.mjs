@@ -1,5 +1,5 @@
 // Run against the finished static build, with an isolated Chrome profile.
-import { extras } from './test-extras.mjs';
+import { extras, macInteractions } from './test-extras.mjs';
 import { deskBudget } from '../public/rooms/studio/desk-budget.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -331,6 +331,7 @@ try {
   });
   await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });
+  await run(browser, url, macInteractions, { viewport: { width: 1360, height: 820 } });
   await run(browser, url, landscape, {
     viewport: { width: 844, height: 390 },
     isMobile: true,

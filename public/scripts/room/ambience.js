@@ -66,7 +66,8 @@ export function createAmbience() {
   let scene = score.intro, step = 0;
   let noteTimer, sleepTimer, releaseTimer, accent;
   const voices = new Map();
-  const level = () => talking ? .0065 : .025;
+  let master = 1;
+  const level = () => master * (talking ? .0065 : .025);
 
   function play(buffer, note, level) {
     const source = context.createBufferSource();
@@ -186,5 +187,9 @@ export function createAmbience() {
     }
   }
 
-  return {enable, setScene, speech};
+  function setVolume(value) {
+    master = value;
+    if (enabled && !document.hidden) mix.gain.setTargetAtTime(level(), context.currentTime, .04);
+  }
+  return {enable, setScene, speech, setVolume};
 }

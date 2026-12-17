@@ -34,7 +34,7 @@ export function mountFiles(area, open) {
       selected.delete(item);
       if (primary === item) primary = Array.from(selected).at(-1);
     }
-    item.setAttribute('aria-pressed', String(on));
+    if (item.getAttribute('aria-pressed') !== String(on)) item.setAttribute('aria-pressed', String(on));
   };
   function select(item) {
     for (const b of buttons) set(b, b === item);
@@ -84,6 +84,9 @@ export function mountFiles(area, open) {
       item,
       multiple,
       bounds,
+      width: bounds.width - buttons[0].offsetWidth,
+      height: bounds.height - buttons[0].offsetHeight,
+      boxes: item ? null : buttons.map((b) => b.getBoundingClientRect()),
       group: [...selected].map((b) => ({ b, x: b.offsetLeft, y: b.offsetTop })),
     };
     (item || area).setPointerCapture(e.pointerId);
@@ -99,29 +102,36 @@ export function mountFiles(area, open) {
       const left = Math.min(x, e.clientX),
         top = Math.min(y, e.clientY);
       rect.hidden = false;
-      Object.assign(rect.style, {
-        left: left - bounds.x + 'px',
-        top: top - bounds.y + 'px',
-        width: Math.abs(dx) + 'px',
-        height: Math.abs(dy) + 'px',
+      rect.style.translate = left - bounds.x + 'px ' + (top - bounds.y) + 'px';
+      rect.style.width = Math.abs(dx) + 'px';
+      rect.style.height = Math.abs(dy) + 'px';
+      pointer.boxes.forEach((r, i) => {
+        set(
+          buttons[i],
+          left < r.right && left + Math.abs(dx) > r.left && top < r.bottom && top + Math.abs(dy) > r.top,
+        );
       });
-      for (const b of buttons) {
-        const r = b.getBoundingClientRect();
-        set(b, left < r.right && left + Math.abs(dx) > r.left && top < r.bottom && top + Math.abs(dy) > r.top);
-      }
     } else if (group.length) {
-      const w = bounds.width - item.offsetWidth,
-        h = bounds.height - item.offsetHeight;
+      const { width: w, height: h } = pointer;
       const shiftX = clamp(dx, -Math.min(...group.map((a) => a.x)), w - Math.max(...group.map((a) => a.x)));
       const shiftY = clamp(dy, -Math.min(...group.map((a) => a.y)), h - Math.max(...group.map((a) => a.y)));
-      for (const { b, x, y } of group)
-        positions.set(b, { x: (x + shiftX) / Math.max(w, 1), y: (y + shiftY) / Math.max(h, 1) });
-      layout();
+      // Commit coordinates once on release. During the drag, translate
+      // the selected icons together without reading or changing layout.
+      pointer.shift = { x: shiftX, y: shiftY };
+      for (const { b } of group) b.style.translate = shiftX + 'px ' + shiftY + 'px';
     }
   });
   area.addEventListener('lostpointercapture', (e) => {
     if (pointer?.id !== e.pointerId) return;
     rect.hidden = true;
+    if (pointer.shift) {
+      const { group, shift, width, height } = pointer;
+      for (const { b, x, y } of group) {
+        b.style.translate = '';
+        positions.set(b, { x: (x + shift.x) / Math.max(width, 1), y: (y + shift.y) / Math.max(height, 1) });
+      }
+      layout();
+    }
     pointer = null;
   });
   area.addEventListener('click', (e) => {

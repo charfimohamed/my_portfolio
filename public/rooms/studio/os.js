@@ -258,7 +258,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (
-    !(inMac && !settled) &&
+    !(inMac && (!settled || screen.classList.contains('ms-open'))) &&
     !e.repeat &&
     !e.metaKey &&
     !e.ctrlKey &&

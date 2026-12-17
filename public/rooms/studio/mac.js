@@ -1,3 +1,7 @@
+import { spotlight } from './spotlight.js';
+import { switcher } from './switcher.js';
+import { menuBar } from './menus.js';
+import { finderLayout, mountFinder } from './finder.js';
 import { mountTerminal } from './terminal.js';
 import { appIcons } from './app-icons.js';
 import { windowManager } from './windows.js';
@@ -30,7 +34,8 @@ const symbols = {
   mail: '<rect x="1" y="5" width="22" height="15" rx="3"/><path d="m2 6 9 7q1 1 2 0l9-7"/>',
   file: '<path d="M6 2h8l5 5v15H5V2Zm8 0v6h5M8 12h8M8 16h6"/>',
   education: '<path d="M1 9 12 4l11 5-11 5ZM5 11v6q7 5 14 0v-6M22 10v7"/>',
-  experience: '<rect x="2" y="7" width="20" height="14" rx="2.5"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/>',
+  experience:
+    '<rect x="2" y="7" width="20" height="14" rx="2.5"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/>',
   projects: '<path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -49,7 +54,6 @@ const label = {
   terminal: 'Terminal',
 };
 const features = Object.keys(appIcons);
-const photo = (key) => '/rooms/studio/' + key + '.jpg';
 const tools = (action, title, symbol) =>
   '<button data-action="' +
   action +
@@ -61,13 +65,6 @@ const tools = (action, title, symbol) =>
   icon(symbol) +
   '</button>';
 
-function application(key) {
-  return `<button class="mc-item" data-room="${key}" aria-pressed="false">
-    <img class="mc-app-icon" alt="" draggable="false" src="${appIcons[key]}">
-    <span class="mc-label">${label[key]}</span>
-    <span class="mc-kind">Application</span>
-  </button>`;
-}
 function layout() {
   return `
   <canvas class="mc-paper" width="2400" height="1350"></canvas>
@@ -80,11 +77,11 @@ function layout() {
     ${['Finder', 'File', 'Edit', 'View', 'Go', 'Window', 'Help'].map((key) => '<button data-menu="' + key + '">' + key + '</button>').join('')}
     <span class="mc-space"></span>
     <div class="mc-volume"><svg class="mc-idle"><use href="#audible"/></svg></div>
-    <span class="mc-wifi" aria-hidden="true">${icon('wifi')}</span>
+    <button data-menu="Network" aria-label="Network status" class="mc-wifi">${icon('wifi')}</button>
     ${tools('developer', 'Developer Mode (D)', 'cube')}
     ${tools('search', 'Spotlight', 'search')}
     <button data-menu="Control" aria-label="Control Center">${icon('controls')}</button>
-    <time></time>
+    <button data-menu="Calendar" aria-label="Calendar"><time></time></button>
   </div>
   <div class="mc-menu" hidden></div>
   <nav class="mc-launch" aria-label="Desktop">${desktopFiles(label)}</nav>
@@ -94,36 +91,14 @@ function layout() {
       <button data-action="min" aria-label="Minimize window">−</button>
       <button data-action="zoom" aria-label="Zoom window">⤢</button>
     </div>
-    <div class="mc-side">
-      <div class="mc-sub">Favorites</div>
-      <button data-action="finder" aria-current="page">${icon('grid')}Applications</button>
-      <button data-action="about">${icon('person')}About me</button>
-      <button data-action="resume">${icon('file')}Résumé</button>
-      <button data-action="contact">${icon('mail')}Contact</button>
-    </div>
-    <div class="mc-toolbar" data-drag>
-      ${tools('side', 'Toggle sidebar', 'sidebar')}
-      <b>Applications</b>
-      <span class="mc-space"></span>
-      ${tools('grid', 'Show icons', 'grid')}${tools('list', 'Show list', 'list')}
-      <i></i>
-      ${tools('preview', 'Quick Look (Space)', 'eye')}
-      ${tools('search', 'Search portfolio', 'search')}
-    </div>
-    <div class="mc-grid">
-      <div class="mc-head"><span>Name</span><span>Kind</span></div>
-      ${features.map(application).join('')}
-    </div>
-    <div class="mc-status">
-      <span class="mc-tip"></span>
-      <button data-action="open"></button>
-    </div>
+    ${finderLayout(icon, tools)}
   </div>
   <nav id="mac-dock" aria-label="Dock"></nav>
   <div class="mc-overlay" hidden>
     <div class="mc-preview" role="dialog" aria-label="Quick Look" hidden>
       <div>${tools('dismiss', 'Close Quick Look', 'close')}<span class="mc-preview-title"><img alt="" draggable="false"><b></b></span><span class="mc-space"></span><button data-action="open">Open ${icon('arrow')}</button></div>
       <img alt="" draggable="false">
+      <p class="fn-details" hidden></p>
     </div>
     <div class="mc-search" role="dialog" aria-label="Search portfolio" hidden>
       <div>${icon('search')}<input type="search" placeholder="Search Mohamed’s Mac" autocomplete="off" aria-label="Search Mohamed’s Mac">${tools('dismiss', 'Close search', 'close')}</div>
@@ -136,8 +111,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   const root = document.getElementById('mac');
   root.innerHTML = layout();
   const $ = (selector) => root.querySelector(selector);
-  const win = $('.mc-window'),
-    items = [...root.querySelectorAll('.mc-item')];
+  const win = $('.mc-window');
   const menu = $('.mc-menu'),
     overlay = $('.mc-overlay'),
     preview = $('.mc-preview');
@@ -145,8 +119,6 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     input = $('.mc-search input'),
     results = $('.mc-results');
   const speaker = document.getElementById('speaker');
-  const gridButton = $('[data-action=grid]'),
-    listButton = $('[data-action=list]');
   mountDock($('#mac-dock'), (key) => {
     dismiss();
     navigate(paths[key], false, false, $('[data-app=' + key + ']'));
@@ -266,6 +238,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     const digits = time.format(now);
     $('time').textContent = short.format(now).replaceAll(',', '') + '  ' + digits;
     $('time').dateTime = now.toISOString();
+    $('time').dataset.clock = digits;
     $('.mc-saver span').textContent = fullDay.format(now);
     $('.mc-saver strong').textContent = digits;
   }
@@ -278,7 +251,16 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     lastActivity = performance.now();
     if (root.classList.contains('mc-asleep')) root.classList.remove('mc-asleep');
   }
-  for (const event of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'popstate', 'focus', 'resize']) {
+  for (const event of [
+    'pointermove',
+    'pointerdown',
+    'pointerup',
+    'keydown',
+    'keyup',
+    'popstate',
+    'focus',
+    'resize',
+  ]) {
     window.addEventListener(event, wakeScreen, { passive: true });
   }
   setInterval(() => {
@@ -290,37 +272,21 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       root.classList.add('mc-asleep');
   }, 1500);
   const touch = matchMedia('(hover: none)');
-  let selected = -1,
-    previousFocus,
-    resultIndex = 0,
+  let previousFocus,
     lastClick = 0;
-  const current = () => files.current()?.dataset.launch || features[selected] || features[0];
-  function select(i) {
-    selected = i;
-    items.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const key = current();
-    $('.mc-tip').textContent = touch.matches
-      ? 'Tap an app to open'
-      : i < 0
-        ? 'Double-click an app to open'
-        : 'Space to preview';
-    $('.mc-status button').hidden = i < 0;
-    $('.mc-status button').innerHTML = 'Open ' + label[key] + icon('arrow');
-    if (!preview.hidden) renderPreview();
-  }
-  function view(list) {
-    win.classList.toggle('mc-list', list);
-    gridButton.setAttribute('aria-pressed', String(!list));
-    listButton.setAttribute('aria-pressed', String(list));
-  }
+  const finder = mountFinder(win, collections.projects, label, () => action('open'));
+  const current = () => files.current()?.dataset.launch || finder.selected();
   function animate(node, frames, duration = 210) {
     if (!reduced.matches) node.animate(frames, { duration, easing: 'cubic-bezier(.22,.75,.27,1)' });
   }
   function dismiss(restoreFocus = true) {
     menu.hidden = true;
+    delete menu.dataset.panel;
+    switchApps.close();
     root.querySelector('[data-menu][aria-expanded=true]')?.removeAttribute('aria-expanded');
     if (overlay.hidden) return;
     overlay.hidden = preview.hidden = search.hidden = true;
+    $('.mc-bar').inert = false;
     for (const node of Object.values(windows.apps)) node.inert = false;
     $('#mac-dock').inert = $('.mc-launch').inert = false;
     if (restoreFocus) (files.current() || previousFocus)?.focus({ preventScroll: true });
@@ -330,6 +296,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     for (const node of Object.values(windows.apps)) node.inert = true;
     $('#mac-dock').inert = $('.mc-launch').inert = true;
     overlay.hidden = false;
+    $('.mc-bar').inert = true;
     search.hidden = content !== search;
     preview.hidden = content !== preview;
     animate(content, [
@@ -339,94 +306,21 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     content.querySelector('input,[data-action=open]')?.focus({ preventScroll: true });
   }
   function renderPreview() {
-    const key = current();
-    $('.mc-preview b').textContent = label[key];
-    const doc = key === 'resume';
-    const artwork = $('.mc-preview > img');
-    const appIcon = $('.mc-preview-title img');
-    appIcon.hidden = doc;
-    if (!doc) appIcon.src = appIcons[key];
-    artwork.src = doc ? '/rooms/studio/resume-1.svg' : photo(key);
-    artwork.classList.toggle('df-pdf', doc);
-    artwork.alt = doc ? 'First page of Mohamed’s résumé' : label[key] + ' in 3D';
+    finder.preview(preview, current());
+    if (!files.current()) previousFocus = finder.source()?.parentElement || previousFocus;
   }
-  const index = [
-    'terminal',
-    'developer',
-    ...features,
-    'about',
-    'contact',
-    'resume',
-    'finder',
-    'settings',
-  ].map((key) => ({
-    title: label[key],
-    key,
-    info: $('[data-app=' + key + ']')?.getAttribute('aria-label') || 'wireframe source 3d model',
-  }));
-  for (const key of features) {
-    collections[key].forEach((item, i) =>
-      index.push({
-        title: item.title,
-        info: [item.id, item.company, item.when, item.note].join(' '),
-        key,
-        path: key + '/' + (key === 'projects' ? item.id : i + 1),
-      }),
-    );
-  }
-  function highlight(n) {
-    const rows = [...results.querySelectorAll('button')];
-    if (!rows.length) return;
-    resultIndex = (n + rows.length) % rows.length;
-    rows.forEach((r, i) => r.classList.toggle('mc-hit', i === resultIndex));
-    rows[resultIndex].scrollIntoView({ block: 'nearest' });
-  }
-  const simplify = (str) =>
-    str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  input.oninput = () => {
-    const phrase = simplify(input.value.trim());
-    const query = phrase.split(/\s+/);
-    const ranked = [];
-    for (const entry of index) {
-      if (!phrase && entry.path) continue;
-      const title = simplify(entry.title);
-      const corpus = simplify([entry.title, entry.info, entry.key].join(' '));
-      if (!query.every((word) => corpus.includes(word))) continue;
-      const score =
-        title === phrase
-          ? 5
-          : title.startsWith(phrase)
-            ? 4
-            : title.includes(phrase)
-              ? 3
-              : query.every((w) => title.includes(w))
-                ? 2
-                : entry.path
-                  ? 0
-                  : 1;
-      ranked.push({ entry, score });
-    }
-    ranked.sort((a, b) => b.score - a.score);
-    results.replaceChildren();
-    for (const { entry } of ranked) {
-      const row = document.createElement('button');
-      const text = document.createElement('span'),
-        kind = document.createElement('small');
-      text.textContent = entry.title;
-      kind.textContent = entry.path ? label[entry.key] : features.includes(entry.key) ? 'Application' : '';
-      const art = (
-        entry.key === 'developer' ? $('[data-action=developer] svg') : $('[data-app=' + entry.key + '] img')
-      ).cloneNode(true);
-      row.append(art, text, kind);
-      row.onclick = () => navigate(entry.path || entry.key);
-      results.append(row);
-    }
-    if (!results.children.length) results.textContent = 'No matches';
-    highlight(0);
-  };
+  const highlight = spotlight(root, collections, label, navigate, windows.openKeys);
+  const switchApps = switcher(root, windows, reduced, (key) => navigate(paths[key]));
+  const { openMenu, displayMenu } = menuBar({
+    root,
+    menu,
+    windows,
+    finder,
+    files,
+    dismiss,
+    voice,
+    refresh: () => refreshSettings?.(),
+  });
   function navigate(path, replace = false, fromHistory = false, source = null) {
     dismiss(false);
     files.select();
@@ -447,6 +341,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     setScene(app);
     mount(app);
     windows.show(app, !fromHistory, source);
+    finder.record(path);
     if (features.includes(app)) catalog.open(app, path);
     // After launching an app, arrow keys belong to its content. Tab back
     // to the Dock to navigate between icons again.
@@ -462,11 +357,41 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   function action(key) {
     if (key === 'dismiss') return dismiss();
     if (key === 'open') {
-      const source = files.current()?.querySelector('.df-icon') || items[selected]?.querySelector('.mc-app-icon');
+      if (!current()) return dismiss();
+      const source = files.current()?.querySelector('.df-icon') || finder.source();
       return navigate(current(), false, false, source);
     }
     dismiss();
+    const [command, target] = key.split('-');
+    if (target) {
+      if (command === 'switch') return navigate(paths[target]);
+      if (command === 'quit' || command === 'min') return windows.closeKey(target, command === 'min');
+      if (command === 'location') {
+        navigate('finder');
+        return finder.go(target);
+      }
+      if (command === 'reveal') {
+        navigate('finder');
+        finder.go(target === 'resume' ? 'documents' : 'applications');
+        return finder.select(target, true);
+      }
+      if (command === 'pv') return windows.apps.resume.querySelector('.' + key)?.click();
+    }
     switch (key) {
+      case 'copy-draft':
+        return $('.mc-copy-draft').click();
+      case 'copy-address':
+        return $('.mc-compose-copy').click();
+      case 'center':
+        return windows.tile('center');
+      case 'download':
+        return windows.apps.resume.querySelector('[download]')?.click();
+      case 'finder-search':
+        return finder.search();
+      case 'overview':
+        return switchApps.show(true);
+      case 'switcher':
+        return switchApps.show(false);
       case 'clean':
         files.cleanUp();
         break;
@@ -477,14 +402,14 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         files.selectAll();
         break;
       case 'reveal': {
-        const entry = features.indexOf(current());
+        const entry = current();
         navigate('finder');
-        select(entry);
-        items[entry]?.focus({ preventScroll: true });
+        finder.go(entry === 'resume' ? 'documents' : 'applications');
+        finder.select(entry, true);
         break;
       }
       case 'finder':
-        win.style.translate = '';
+        finder.go('applications');
         navigate('finder');
         break;
       case 'close':
@@ -506,14 +431,15 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         windows.zoom();
         break;
       case 'side':
-        win.classList.toggle('mc-no-side');
+        finder.sidebar();
         break;
       case 'grid':
       case 'list':
         if (windows.front() !== 'finder') navigate(paths.finder);
-        view(key === 'list');
+        finder.view(key === 'list');
         break;
       case 'preview':
+        if (!current()) break;
         modal(preview);
         renderPreview();
         break;
@@ -531,141 +457,17 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         navigate(key);
     }
   }
-  const menus = {
-    Mac: [
-      ['About Mohamed', 'about'],
-      [],
-      ['Developer Mode', 'developer', 'D'],
-      [],
-      ['System Settings…', 'settings'],
-      ['Applications', 'finder'],
-      [],
-      ['Show desktop', 'intro'],
-      ['Back to desk', 'home'],
-    ],
-    Finder: [
-      ['Show Applications', 'finder'],
-      ['Search…', 'search'],
-      ['Replay welcome', 'replay'],
-    ],
-    Control: [],
-    Help: [
-      ['Search…', 'search', '/'],
-      ['Replay Welcome', 'replay'],
-      [],
-      ['About Mohamed', 'about'],
-      ['Contact Mohamed', 'contact'],
-    ],
-    Edit: [['Select All on Desktop', 'all'], ['Clean Up Desktop', 'clean'], [], ['Find…', 'search', '/']],
-    File: [
-      ['Open', 'open'],
-      ['Quick Look', 'preview'],
-      ['Résumé.pdf', 'resume'],
-    ],
-    View: [
-      ['as Icons', 'grid'],
-      ['as List', 'list'],
-      ['Show Applications', 'finder'],
-    ],
-    Go: [
-      ['Show Desktop', 'intro'],
-      ['Terminal', 'terminal'],
-      [],
-      ...features.map((key) => [label[key], key]),
-      ['Contact', 'contact'],
-    ],
-    Window: [
-      ['Show Finder', 'finder'],
-      ['Minimize', 'min'],
-      ['Zoom', 'zoom'],
-      ['Close', 'close'],
-    ],
-  };
-  function openMenu(button) {
-    const wasOpen = button.hasAttribute('aria-expanded');
-    dismiss();
-    if (wasOpen) return;
-    button.setAttribute('aria-expanded', 'true');
-    const key = button.dataset.menu;
-    let commands = menus[key];
-    if (key === 'Control')
-      commands = [
-        [voice.enabled ? 'Mute Sound' : 'Enable Sound', 'sound'],
-        ['Replay Welcome', 'replay'],
-        [],
-        ['Desktop Settings…', 'settings'],
-        ['Show Desktop', 'intro'],
-      ];
-    if (key === 'Finder' && windows.front() && windows.front() !== 'finder')
-      commands = [
-        ['Show Finder', 'finder'],
-        ['Search…', 'search'],
-        ['Replay welcome', 'replay'],
-      ];
-    if (key === 'File' && !files.current() && windows.front() !== 'finder')
-      commands = [
-        ['Open in Finder', 'finder'],
-        ['Résumé.pdf', 'resume'],
-        ['Close Window', 'close'],
-      ];
-    if (key === 'View' && !windows.front())
-      commands = [['Clean Up', 'clean'], ['Change Wallpaper…', 'settings'], [], ['Show Applications', 'finder']];
-    if (key === 'View' && features.includes(windows.front())) {
-      const look = windows.apps[windows.front()].querySelector('.sc-look');
-      commands = [
-        ...(windows.front() === 'projects' && !$('.sc-browse').hidden ? [[$('.sc-browse').title, 'browse']] : []),
-        ...(!look.hidden ? [[look.title, 'look']] : []),
-        ['Zoom', 'zoom'],
-      ];
-    }
-    if (key === 'Window')
-      commands = [
-        ['Finder', 'finder'],
-        ...features.map((key) => [label[key], key]),
-        ['Notes', 'about'],
-        ['Mail', 'contact'],
-        ['Preview', 'resume'],
-        ['System Settings', 'settings'],
-        ['Terminal', 'terminal'],
-        [],
-        ...(windows.front() && windows.canTile()
-          ? [
-              ['Tile Left', 'left'],
-              ['Tile Right', 'right'],
-            ]
-          : []),
-        ...menus.Window.slice(1),
-      ];
-    displayMenu(commands, button.offsetLeft, $('.mc-bar').offsetHeight);
-  }
-  function displayMenu(options, x, y) {
-    menu.hidden = false;
-    menu.replaceChildren(
-      ...options.map(([name, key, shortcut]) => {
-        if (!name) return document.createElement('hr');
-        const b = document.createElement('button');
-        b.textContent = name;
-        if (shortcut) {
-          const hint = document.createElement('small');
-          hint.textContent = shortcut;
-          b.append(hint);
-        }
-        b.dataset.action = key;
-        b.disabled = !windows.front() && ['min', 'zoom', 'close'].includes(key);
-        return b;
-      }),
-    );
-    menu.style.left = Math.min(root.clientWidth - menu.offsetWidth - 5, x) + 'px';
-    menu.style.top =
-      Math.max($('.mc-bar').offsetHeight, Math.min(root.clientHeight - menu.offsetHeight - 5, y)) + 'px';
-  }
   let wallpaperDown = false;
   root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.ms-overview')) return;
     wallpaperDown = menu.hidden && e.button === 0 && e.target.matches('.mc-launch') && !files.current();
     if (e.target.closest('[data-window],#mac-dock')) files.select();
-    if (e.target.closest('#mac-dock')) return;
+    if (e.target.closest('#mac-dock')) {
+      if (!menu.hidden) dismiss();
+      return;
+    }
     if (!e.target.closest('.mc-menu,[data-menu],.mc-overlay')) dismiss();
-    if (e.target === root || (e.target.closest('.mc-grid') && !e.target.closest('button'))) select(-1);
+    if (e.target === root || (e.target.closest('.mc-grid') && !e.target.closest('button'))) finder.clear();
   });
   root.addEventListener('click', (e) => {
     if (e.target === overlay) return dismiss();
@@ -685,22 +487,12 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     if (button.dataset.menu) return openMenu(button);
     if (button.dataset.action) return action(button.dataset.action, button);
     if (!button.dataset.room) return;
-    const i = items.indexOf(button),
-      again = i === selected && performance.now() - lastClick < 620;
-    select(i);
+    const id = button.dataset.room;
+    const again = id === finder.selected() && performance.now() - lastClick < 620;
+    finder.select(id);
     lastClick = performance.now();
-    if (touch.matches || e.pointerType === 'touch' || !e.detail || again || e.detail >= 2) action('open');
+    if (touch.matches || e.pointerType === 'touch' || !e.detail || again) action('open');
   });
-  $('.mc-bar').onpointerover = (e) => {
-    const next = e.target.closest('[data-menu]');
-    if (
-      e.pointerType === 'mouse' &&
-      next &&
-      root.querySelector('[data-menu][aria-expanded=true]') &&
-      !next.hasAttribute('aria-expanded')
-    )
-      openMenu(next);
-  };
   root.addEventListener('contextmenu', (e) => {
     if (e.target.closest('.mc-launch')) {
       e.preventDefault();
@@ -711,8 +503,9 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         file
           ? [
               ['Open', 'open'],
-              ['Quick Look “' + label[current()] + '”', 'preview'],
-              ...(current() === 'resume' ? [] : [[], ['Show in Finder', 'reveal']]),
+              ['Quick Look “' + finder.entry(current()).title + '”', 'preview'],
+              [],
+              ['Show in Finder', 'reveal'],
             ]
           : [['Show Desktop', 'intro'], ['Clean Up', 'clean'], [], ['Desktop Settings…', 'settings']],
         e.clientX,
@@ -724,18 +517,42 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     if (!button) return;
     e.preventDefault();
     dismiss();
-    select(items.indexOf(button));
+    finder.select(button.dataset.room);
     displayMenu(
       [
         ['Open', 'open'],
-        ['Quick Look “' + label[current()] + '”', 'preview'],
+        ['Quick Look “' + finder.entry(current()).title + '”', 'preview'],
       ],
       e.clientX,
       e.clientY,
     );
   });
   function keydown(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (switchApps.keyboard(e)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (!overlay.hidden || e.altKey || e.repeat || e.shiftKey) return;
+      const command =
+        e.ctrlKey && e.code === 'Backquote'
+          ? 'switcher'
+          : e.ctrlKey && e.key === 'ArrowUp'
+            ? 'overview'
+            : e.key === ','
+              ? 'settings'
+              : e.key === 'm' && windows.front()
+                ? 'min'
+                : e.key === 'k'
+                  ? 'search'
+                  : e.key === 'a' && !windows.front()
+                    ? 'all'
+                    : windows.front() === 'finder'
+                      ? { 1: 'grid', 2: 'list', f: 'finder-search' }[e.key]
+                      : null;
+      if (command) {
+        e.preventDefault();
+        action(command);
+      }
+      return;
+    }
     const k = e.key;
     if (k === 'Escape') {
       e.preventDefault();
@@ -744,8 +561,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         files.select();
         document.activeElement.blur();
       } else if (windows.front() === 'finder') {
-        if (selected >= 0) select(-1);
-        else windows.close();
+        if (!finder.escape()) windows.close();
       } else if (catalog.back(windows.front())) return;
       else if (windows.front()) windows.close();
       else action('home');
@@ -758,11 +574,12 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       }
       if (['ArrowUp', 'ArrowDown'].includes(k)) {
         e.preventDefault();
-        highlight(resultIndex + (k === 'ArrowUp' ? -1 : 1));
+        highlight(k === 'ArrowUp' ? -1 : 1);
       }
       return;
     }
     if (!menu.hidden) {
+      if (e.target.matches('input[type=range]')) return;
       if (k === 'ArrowLeft' || k === 'ArrowRight') {
         const visible = [...root.querySelectorAll('.mc-bar [data-menu]')].filter((el) => el.offsetWidth);
         const at = visible.findIndex((el) => el.hasAttribute('aria-expanded'));
@@ -774,7 +591,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
         return;
       }
       const opts = [...menu.querySelectorAll('button:enabled')];
-      if (k === 'ArrowDown' || k === 'ArrowUp') {
+      if (opts.length && (k === 'ArrowDown' || k === 'ArrowUp')) {
         e.preventDefault();
         const i = opts.indexOf(document.activeElement);
         opts[
@@ -831,20 +648,17 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       return;
     }
     if (win.hidden && preview.hidden) return;
-    if (k === 'Enter' && selected >= 0 && !e.target.closest('button')) {
+    if (k === 'Enter' && finder.selected() && !e.target.closest('button')) {
       e.preventDefault();
       action('open');
       return;
     }
     if (['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(k)) {
       e.preventDefault();
-      const back = ['ArrowLeft', 'ArrowUp'].includes(k);
-      select(selected < 0 ? (back ? 2 : 0) : (selected + (back ? 2 : 1)) % 3);
-      if (preview.hidden) items[selected].focus();
+      finder.step(k, preview.hidden);
+      if (!preview.hidden) renderPreview();
     }
   }
-  view(false);
-  select(-1);
   function activate(active) {
     dismiss();
     if (!active) {
@@ -854,9 +668,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       windows.reset();
       Object.assign(paths, defaults);
       catalog.reset();
-      win.classList.remove('mc-no-side');
-      view(false);
-      select(-1);
+      finder.reset();
     }
     root.inert = !active;
     $('.mc-idle').toggleAttribute('hidden', active);
@@ -866,7 +678,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   }
   function draw(now, energy, story) {
     root.classList.toggle('mc-invite', voice.playing && story > 0.73 && !windows.front());
-    scenes.draw(now, energy);
+    if (!root.classList.contains('ms-open') && overlay.hidden && menu.hidden) scenes.draw(now, energy);
   }
   return {
     activate,

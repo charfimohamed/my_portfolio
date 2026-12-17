@@ -14,6 +14,22 @@ Double-click a desktop icon or tap it on a phone. Press Space with a file select
 
 The grid in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Each project has its own URL, such as [IMDb ratings](http://127.0.0.1:4321/#projects/movies). The details link to public GitHub repositories and live sites when available. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
+## Using the desktop
+
+- In Finder, open **Documents** for the résumé and all 25 projects. Select an item and press Space to preview it. **Recents** reflects the current visit.
+- Hover over the green window button to see tiling options. Use Alt + Shift + Left or Right to tile a window and Alt + Shift + Down to restore it.
+- Open **Window → Mission Control** to see your windows together. Hold Control and press the backtick key to cycle through open apps. Right-click a Dock icon for app commands.
+- Press **/** or **Control + K** to search. **Control + F3** focuses the Dock for arrow-key navigation. Some browser and system shortcuts take precedence.
+- Use Control Center to change the site's lighting, brightness and sound. Click the clock to browse the calendar in Lausanne time.
+
+## Desktop design references
+
+The portfolio implements these interaction patterns in its own JavaScript and CSS, sharing the same Three.js renderer across apps.
+
+- [ThanasOS](https://github.com/Thanas-R/thanas-os/tree/5a430db1abf4c4545c88c717b9eaebb1d789a0ae) informed the app menus, Control Center and window resizing.
+- [macOS Portfolio](https://github.com/aakashsharma003/macOS-Portfolio/tree/0375728f04cc14fd94ae0526d4f35b975984319e) informed Finder navigation, Spotlight previews, window tiling and the spring motion in the Dock.
+- [glass-ui](https://github.com/crenspire/glass-ui/tree/e74f533689525b60f28aab1c370ee44416dc508f) informed the blur, edge highlights and tinting of translucent panels and the Dock.
+
 ## Static release
 
 Netlify builds the main branch using the settings in [netlify.toml](netlify.toml).
