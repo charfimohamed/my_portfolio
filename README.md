@@ -40,7 +40,9 @@ The release is static. It has no API keys or server-side contact form. Mail open
 | Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
 | Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 
-The desk, catalogue and developer view share one WebGL 2 context. Without WebGL, the same controls and content use stills rendered from the scenes. Changes to the scenes or ordering of entries should be reflected in those stills. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
+The desk, catalogue and developer view share one WebGL 2 context. The desk adjusts resolution, shadow samples and reflections after sustained slow frames. The Mac stays at full resolution and only changes layout once the camera reaches the screen.
+
+Browsers without WebGL or with a recognized software renderer use stills from the same scenes. These preserve the interactive desktop and project catalogue. Live lighting and model inspection require accelerated WebGL. Update the stills if the scenes or entry order change. Reduced motion skips the camera approach and renders on selection changes. Without JavaScript visitors can still read a short bio and access the résumé and contact links.
 
 ## Earlier version
 

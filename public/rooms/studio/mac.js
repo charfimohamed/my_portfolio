@@ -71,6 +71,7 @@ function application(key) {
 function layout() {
   return `
   <canvas class="mc-paper" width="2400" height="1350"></canvas>
+  <div class="mc-glare" aria-hidden="true"></div>
   <div class="mc-saver" aria-hidden="true"><span></span><strong></strong>
    <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
   </div>

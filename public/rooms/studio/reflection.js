@@ -27,11 +27,16 @@ export function deskReflection(renderer, stage, objects, display, paper) {
   const previous = new T.Vector3();
   let appearance,
     updated = -Infinity;
-  function render(camera, time, light, force) {
+  function render(camera, time, light, force, level) {
     const wallpaper = paper?.parentElement.dataset.wallpaper + ':' + document.body.classList.contains('dusk');
     const change = appearance !== wallpaper;
-    if (!change && !force && time - updated < 0.12 && previous.distanceToSquared(camera.position) < 0.000035)
-      return;
+    const elapsed = time - updated;
+    if (!change && !force) {
+      // The mirror matrix remains valid between samples. Keep this pass
+      // off the critical path when the camera accelerates into the monitor.
+      if (elapsed < [0.032, 0.064, 0.098, 0.16][level]) return;
+      if (elapsed < 0.18 && previous.distanceToSquared(camera.position) < 0.000035) return;
+    }
     if (change && paper) {
       tile.getContext('2d').drawImage(paper, 0, 0, 384, 216);
       map.needsUpdate = true;

@@ -32,19 +32,15 @@ function label(code = '') {
   if (code.startsWith('Digit')) return ')!@#$%^&*('[Number(code[5])] + code[5];
   return labels[code] ?? code;
 }
-const { damp, clamp } = T.MathUtils;
+const { clamp } = T.MathUtils;
 const cue = (detail) => window.dispatchEvent(new CustomEvent('desk-cue', { detail }));
 
 // All hit volumes are in the corresponding object's own units. The caps are
 // batched geometry, so intersect the deck once, then look up the key under it.
 export function deskInteractions(camera, inputs, study) {
-  const { keys, pointer } = inputs.controls;
+  const { keys, mouse } = inputs.controls;
   const saucer = study.getObjectByName('Coffee');
   const { cup, impact, origin } = saucer.controls;
-  const mouse = pointer.body;
-  const rest = mouse.position.clone();
-  const travel = new T.Vector2(),
-    target = new T.Vector2();
   const raycaster = new T.Raycaster(),
     localRay = new T.Ray();
   const ndc = new T.Vector2(),
@@ -57,9 +53,7 @@ export function deskInteractions(camera, inputs, study) {
   const down = new Map();
   const room = document.getElementById('home');
   let held = null,
-    lastCup = -10,
-    mouseDown = false,
-    mousePress = 0;
+    lastCup = -10;
   let hovered = null,
     inactive = false;
   const enabled = () =>
@@ -108,12 +102,10 @@ export function deskInteractions(camera, inputs, study) {
     if (state && state.end === Infinity) state.end = Math.max(now(), state.start + 0.103);
   }
   function release() {
-    mouseDown = false;
     if (held) lift(held);
     held = null;
   }
   function resetHover() {
-    target.set(0, 0);
     hovered = null;
     room.style.removeProperty('cursor');
   }
@@ -141,18 +133,11 @@ export function deskInteractions(camera, inputs, study) {
       room.style.cursor = item ? 'pointer' : '';
       hovered = item;
     }
-    // Short physical travel, independent of camera parallax. The right
-    // limit preserves a gap between the mouse and saucer.
-    target.set(
-      clamp((e.clientX / innerWidth - 0.66) * 0.033, -0.021, 0.009),
-      clamp((e.clientY / innerHeight - 0.75) * 0.027, -0.018, 0.009),
-    );
   });
   window.addEventListener(
     'pointerdown',
     (e) => {
       if (e.button !== 0 || !e.isPrimary || !enabled()) return;
-      mouseDown = true;
       const item = pick(e);
       if (!item) return;
       if (item === 'coffee') {
@@ -188,26 +173,14 @@ export function deskInteractions(camera, inputs, study) {
     true,
   );
 
-  function update(dt, motion) {
+  function update(motion) {
     inactive = !motion;
     if (!motion) {
       reset();
-      travel.set(0, 0);
-      mousePress = 0;
       lastCup = -10;
     }
     if (document.body.dataset.view !== 'home' && hovered) resetHover();
     const t = now();
-    travel.x = damp(travel.x, target.x, 9, dt);
-    travel.y = damp(travel.y, target.y, 9, dt);
-    mouse.position.copy(rest);
-    mouse.position.x += travel.x;
-    mouse.position.z += travel.y;
-    mouse.rotation.y = -0.12 - travel.x * 2.27;
-    mousePress = damp(mousePress, mouseDown ? 1 : 0, mouseDown ? 50 : 22, dt);
-    pointer.surface.position.y = -0.76 * mousePress;
-    pointer.surface.rotation.x = -0.013 * mousePress;
-
     for (const [cap, state] of down) {
       // Cap travel is 1.21 mm. Use a slightly slower release so a short tap
       // is visible even at a low frame rate.
@@ -225,5 +198,5 @@ export function deskInteractions(camera, inputs, study) {
     cup.position.y = 0.0046 + 0.00075 * Math.abs(oscillation);
     cup.rotation.z = 0.026 * oscillation;
   }
-  return { travel, update, reset };
+  return { update, reset };
 }

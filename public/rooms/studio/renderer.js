@@ -2,6 +2,7 @@
 // foreground window. Each other window retains a single still frame.
 import * as T from '/vendor/three180/three.module.min.js';
 import { oakFinish } from './atelier.js';
+import { deskBudget } from './desk-budget.js';
 import { createStudio } from './studio.js';
 import { hitObject, install, appCamera } from './views.js';
 
@@ -21,6 +22,8 @@ export function createWorld(stage, context, reduced) {
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.autoClear = false;
   const assets = new Map();
+  const budget = deskBudget();
+  const coarse = matchMedia('(pointer: coarse)');
   const target = new T.Vector2(),
     look = new T.Vector2(),
     ray = new T.Raycaster();
@@ -58,22 +61,33 @@ export function createWorld(stage, context, reduced) {
       })
       .catch(fail);
   }
+  function sizeBuffer() {
+    const desk = viewport === stage;
+    const pixels = coarse.matches ? 1750000 : 3100000;
+    const density = desk ? Math.max(1.28, devicePixelRatio) : devicePixelRatio;
+    const native = Math.min(density, 1.85, Math.sqrt(pixels / (width * height)));
+    // Only the 3D scene changes resolution. Text and the live desktop stay
+    // at the browser's original resolution even on the lowest setting.
+    const ratio = desk ? native * budget.scale : native;
+    renderer.setDrawingBufferSize(width, height, ratio);
+    reducedFrames.clear();
+  }
   function resize() {
     width = Math.max(1, viewport.clientWidth);
     height = Math.max(1, viewport.clientHeight);
-    const budget = matchMedia('(pointer:coarse)').matches ? 1750000 : 3100000;
-    const density = viewport === stage ? Math.max(1.28, devicePixelRatio) : devicePixelRatio;
-    const ratio = Math.min(density, 1.85, Math.sqrt(budget / (width * height)));
-    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    reducedFrames.clear();
+    budget.pause();
+    sizeBuffer();
   }
+  document.addEventListener('visibilitychange', budget.pause);
   window.addEventListener('studio-light', () => reducedFrames.delete('home'));
   const resetLook = () => target.set(0, 0);
   const mark = (enabled) => {
     lost = !enabled;
     document.body.classList.toggle('webgl', enabled);
-    if (!enabled) canvas.style.visibility = 'hidden';
+    if (!enabled) {
+      canvas.style.visibility = 'hidden';
+      document.querySelector('#screen-start')?.removeAttribute('style');
+    }
     const lamp = document.querySelector('#light');
     if (lamp) lamp.hidden = !enabled;
   };
@@ -114,6 +128,8 @@ export function createWorld(stage, context, reduced) {
     // The desk only needs another still when the wood texture finishes
     // loading, the viewport changes, or the desktop gives the canvas back.
     if (home) {
+      if (!motion || key !== 'home' || state.idle) budget.pause();
+      else if (budget.sample(now)) sizeBuffer();
       wood ||= oakFinish(renderer);
       if (!motion) {
         if (reducedFrames.get(key) === wood.version) return;
@@ -145,13 +161,13 @@ export function createWorld(stage, context, reduced) {
     canvas.style.visibility = '';
     renderer.state.buffers.depth.setMask(true);
     renderer.state.buffers.color.setMask(true);
-    renderer.setClearColor(0xf4eee1, home ? 0 : 1);
-    renderer.clear();
     if (home) {
       studio ||= createStudio(renderer, null, wood);
-      studio.draw({ width, height, time, clock, energy, look, motion });
+      studio.draw({ width, height, time, clock, energy, look, motion, level: budget.level });
       return;
     }
+    renderer.setClearColor(0xf4eee1, 1);
+    renderer.clear();
     const view = asset.view,
       camera = view.camera;
     camera.aspect = width / height;

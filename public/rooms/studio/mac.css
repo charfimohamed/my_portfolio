@@ -48,22 +48,47 @@
   height: 100% !important;
   transform: none !important;
 }
-#mac:not(.mc-live):after {
+#mac .mc-glare {
+  display: none;
+}
+#mac:not(.mc-live) .mc-glare {
+  position: absolute;
+  display: block;
+  inset: 0 -12.5%;
+  pointer-events: none;
+  z-index: 30;
+  will-change: transform, opacity;
+  background: linear-gradient(108deg, #ebf5ff21, #f1f9ff09 23%, transparent 24% 25%, #eaf4ff11 26%, transparent 55%);
+}
+#mac:not(.mc-live)::after {
   content: '';
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 30;
-  opacity: var(--glass, 1);
   background:
-    linear-gradient(108deg, #ebf5ff21, #f1f9ff09 23%, transparent 24% 25%, #eaf4ff11 26%, transparent 55%),
     linear-gradient(77deg, #271c220f, transparent 52%, #2e23220d),
     linear-gradient(163deg, transparent 58%, #e3c7aa0d 61%, #b7a08e18 68%, #1a14150f 92%);
-  background-size: 125% 100%, 100%, 100%;
-  background-position: var(--reflection-x, 50%) 0, center, center;
   box-shadow: inset 0 1px 5px #04050e99, inset 0 0 23px #2017173b;
 }
+body[data-view='intro'] #mac:not(.mc-live)::after {
+  animation: release-glass 1.85s both;
+}
+@keyframes release-glass {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.webgl #mac.mc-live.mc-arrive :is(.mc-bar, .mc-launch, #mac-dock) {
+    animation: reveal-controls 260ms ease-out;
+  }
+  @keyframes reveal-controls {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
 #mac:not(.mc-live) {
+  will-change: transform;
   pointer-events: none;
 }
 #mac .mc-paper {

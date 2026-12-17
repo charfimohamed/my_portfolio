@@ -394,13 +394,18 @@ function binding(navy, spine = false) {
     }
     const pixels = g.getImageData(0, 0, w, h),
       data = pixels.data;
-    for (let i = 0; i < w * h; i++) {
-      const x = i % w,
-        y = Math.floor(i / w);
-      const grain = (random() - 0.5) * (navy ? 12 : 8) + (navy ? 3 * sin(x * 2.21) + 3 * sin(y * 1.68) : 0);
-      data[i * 4] += grain;
-      data[i * 4 + 1] += grain;
-      data[i * 4 + 2] += grain;
+    // The threads run straight across the cover. Sample each thread once.
+    const warp = new Float64Array(w);
+    if (navy) for (let x = 0; x < w; x++) warp[x] = 3 * sin(x * 2.21);
+    const strength = navy ? 12 : 8;
+    for (let y = 0, i = 0; y < h; y++) {
+      const weft = navy ? 3 * sin(y * 1.68) : 0;
+      for (let x = 0; x < w; x++, i += 4) {
+        const grain = (random() - 0.5) * strength + (warp[x] + weft);
+        data[i] += grain;
+        data[i + 1] += grain;
+        data[i + 2] += grain;
+      }
     }
     g.putImageData(pixels, 0, 0);
   });

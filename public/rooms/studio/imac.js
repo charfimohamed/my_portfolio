@@ -44,8 +44,9 @@ function solid(shape, depth, edge) {
     depth,
     bevelThickness: edge,
     bevelSize: edge,
-    bevelSegments: 4,
-    curveSegments: 10,
+    bevelSegments: edge < 0.2 ? 2 : 3,
+    // Each quarter-circle in the outline uses twice this many segments.
+    curveSegments: shape.holes.length ? 7 : 5,
   });
 }
 
@@ -103,20 +104,24 @@ function shell(panel, graphite, inset) {
   const polish = surface(0x82868a, 0.79, 0.32);
   part(panel, 'Perimeter chamfer', solid(outline(539.2, 311.7, 4.8), 0.44, 0.21), polish, 0, 0, -2.55);
   part(panel, 'Panel gasket', solid(outline(538.6, 311.1, 4.5), 0.45, 0.16), inset, 0, 0, -2.03);
-  // The power cable fits through the opening in the stand. Its socket stays
-  // with the computer when the enclosure is pulled apart for inspection.
-  part(panel, 'Magnetic socket', new T.CircleGeometry(7.9, 48), inset, 0, powerY, -18.6).rotation.y = PI;
-  part(panel, 'Machined collar', new T.TorusGeometry(6.7, 0.74, 10, 48), polish, 0, powerY, -18.94);
-  part(panel, 'Power contacts', new T.RingGeometry(1.45, 4.6, 48), graphite, 0, powerY, -18.84).rotation.y =
-    PI;
+  // Only Developer Mode can see the back of the enclosure. Its inspector
+  // traverses every part and creates visible copies for the exploded view.
+  function rear(...args) {
+    const fitting = part(panel, ...args);
+    fitting.visible = false;
+    return fitting;
+  }
+  rear('Magnetic socket', new T.CircleGeometry(7.9, 48), inset, 0, powerY, -18.6).rotation.y = PI;
+  rear('Machined collar', new T.TorusGeometry(6.7, 0.74, 10, 48), polish, 0, powerY, -18.94);
+  rear('Power contacts', new T.RingGeometry(1.45, 4.6, 48), graphite, 0, powerY, -18.84).rotation.y = PI;
 
   for (let i = 0; i < 4; i++) {
     const x = 190 - i * 15;
-    part(panel, 'USB-C recess', solid(outline(3.45, 9.1, 1.7), 0.12, 0.04), inset, x, -120, -18.65);
-    part(panel, 'Port tongue', new T.BoxGeometry(0.61, 6.8, 0.28), polish, x, -120, -18.68);
+    rear('USB-C recess', solid(outline(3.45, 9.1, 1.7), 0.12, 0.04), inset, x, -120, -18.65);
+    rear('Port tongue', new T.BoxGeometry(0.61, 6.8, 0.28), polish, x, -120, -18.68);
   }
-  part(panel, 'Power button inset', new T.CircleGeometry(7.2, 48), inset, -246, -120, -18.6).rotation.y = PI;
-  part(panel, 'Power button', new T.CircleGeometry(6.65, 48), graphite, -246, -120, -18.66).rotation.y = PI;
+  rear('Power button inset', new T.CircleGeometry(7.2, 48), inset, -246, -120, -18.6).rotation.y = PI;
+  rear('Power button', new T.CircleGeometry(6.65, 48), graphite, -246, -120, -18.66).rotation.y = PI;
   part(panel, 'Audio jack', new T.CircleGeometry(1.9, 32), inset, -270.06, -124, -10).rotation.y = -PI / 2;
   vents(panel, inset);
 }

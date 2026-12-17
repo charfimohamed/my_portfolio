@@ -1,5 +1,6 @@
 // Run against the finished static build, with an isolated Chrome profile.
 import { extras } from './test-extras.mjs';
+import { deskBudget } from '../public/rooms/studio/desk-budget.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -10,6 +11,31 @@ import { chromium } from 'playwright-core';
 const root = new URL('../', import.meta.url);
 const app = (page, name) => page.locator(`[data-window="${name}"]`);
 const route = (page, hash) => page.waitForURL((url) => url.hash === hash);
+
+function checkDeskBudget() {
+  const budget = deskBudget();
+  let time = 0;
+  const frames = (count, delta) => {
+    for (let i = 0; i < count; i++) budget.sample(time += delta);
+  };
+  frames(10, 16);
+  frames(1, 80);
+  frames(20, 16);
+  assert.equal(budget.scale, 1, 'One slow frame should not lower quality');
+  for (let i = 0; i < 10; i++) {
+    budget.pause();
+    frames(4, 85);
+  }
+  assert.equal(budget.scale, 1, 'Idle gaps should not lower quality');
+  frames(20, 33);
+  assert.equal(budget.level, 1, 'Sustained misses should lower quality');
+  frames(10, 70);
+  assert.equal(budget.level, 3, 'Very slow frames should trigger the lightest settings');
+  frames(250, 16);
+  assert.equal(budget.level, 2, 'Restore detail gradually after recovery');
+  frames(500, 16);
+  assert.equal(budget.scale, 1);
+}
 
 async function checkProjects(page) {
   const projects = app(page, 'projects');
@@ -75,8 +101,20 @@ async function desktop(page, url) {
   await page.locator('body:not(.dusk) #light[aria-pressed=false]').waitFor();
   await page.keyboard.press('t');
   assert.equal(page.url(), url);
+  const sizes = await page.locator('#mac').evaluateHandle((screen) => {
+    let count = 0;
+    const observer = new ResizeObserver(() => count++);
+    observer.observe(screen);
+    return () => {
+      observer.disconnect();
+      return count;
+    };
+  });
   await page.locator('#silent').click();
   await page.locator('#mac.mc-live').waitFor();
+  const changes = await sizes.evaluate((stop) => stop());
+  await sizes.dispose();
+  assert(changes > 0 && changes <= 2, `Desktop laid out ${changes} times during zoom`);
   assert.equal(await page.locator('[data-window]:visible').count(), 0);
   for (const key of ['education', 'experience', 'projects']) {
     const dockIcon = await page.locator(`[data-app="${key}"] img`).getAttribute('src');
@@ -273,6 +311,7 @@ async function run(browser, url, test, options) {
   }
 }
 
+checkDeskBudget();
 await access(new URL('dist/index.html', root));
 const server = spawn(process.execPath, ['server.mjs', '--dist', '--port', '0'], {
   cwd: root,

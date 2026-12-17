@@ -111,7 +111,7 @@ const lightCode = `
   varying vec3 studioP;
   uniform sampler2D leaves;
   uniform float seconds, illumination, dusk;
-  uniform vec2 mouseTravel;
+  uniform int shadowTaps;
   uniform vec3 screenTint;
   // The projection is constant along the sun vector. Slats of a venetian
   // blind throw soft, slightly uneven bands across the plaster and joinery.
@@ -164,12 +164,12 @@ const penumbra = `
     }
     float radius=clamp(.0011+block/max(count,1.)*.081,.0011,.017);
     float occ=0.;
-    for(int i=0;i<24;i++){
-      vec2 tap=radius*ray*sqrt((float(i)+.5)/24.);
+    for(int i=0;i<shadowTaps;i++){
+      vec2 tap=radius*ray*sqrt((float(i)+.5)/float(shadowTaps));
       occ+=texture2DCompare(shadowMap,uv+tap,shadowCoord.z);
       ray=turn*ray;
     }
-    return mix(1.,occ/24.,shadowIntensity);
+    return mix(1.,occ/float(shadowTaps),shadowIntensity);
 `;
 function daylight(material, uniforms, kind = 'prop') {
   material.onBeforeCompile = (s) => {
@@ -248,7 +248,7 @@ function daylight(material, uniforms, kind = 'prop') {
     // Shadows along the back edge of the keyboard and under the mouse shell.
     vec2 keyboard=mat2(.999,-.044,.044,.999)*(q-vec2(-.016,.211));
     ambient*=1.-.47*exp(-max(0.,rounded(keyboard,vec2(.137,.056),.011))*109.);
-    vec2 mouse=mat2(.993,-.12,.12,.993)*(q-vec2(.195,.223)-mouseTravel);
+    vec2 mouse=mat2(.993,-.12,.12,.993)*(q-vec2(.195,.223));
     ambient*=1.-.55*exp(-max(0.,rounded(mouse,vec2(.026,.049),.021))*78.);
     outgoingLight*=ambient;
   `;
@@ -353,9 +353,9 @@ export function buildRoom(renderer, scene, items, wood) {
     leaves: { value: foliage() },
     finishMap: { value: wood },
     seconds: { value: 0 },
+    shadowTaps: { value: 24 },
     illumination: { value: 0 },
     dusk: { value: 0 },
-    mouseTravel: { value: new T.Vector2() },
     screenTint: { value: new T.Vector3() },
   };
   // PMREM is a render target with no CPU image. Recreate it when a
@@ -425,14 +425,13 @@ export function buildRoom(renderer, scene, items, wood) {
   const { lerp } = T.MathUtils;
   const monitor = document.getElementById('mac');
   let palette;
-  function illuminate(time, power, dusk = 0, travel) {
+  function illuminate(time, power, dusk = 0) {
     if (palette !== monitor?.dataset.wallpaper || !palette) {
       palette = monitor?.dataset.wallpaper || 'ember';
       const amber = palette === 'ember';
       lcd.color.setHex(amber ? 0xff9e73 : 0xb4d1ff);
       uniforms.screenTint.value.set(...(amber ? [1, 0.171, 0.029] : [0.102, 0.34, 0.96]));
     }
-    if (travel) uniforms.mouseTravel.value.copy(travel);
     uniforms.seconds.value = time;
     uniforms.dusk.value = dusk;
     uniforms.illumination.value = power * lerp(1, 2.3, dusk);

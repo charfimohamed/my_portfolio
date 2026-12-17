@@ -14,7 +14,28 @@ try {
   const context = stage
     .querySelector('canvas')
     .getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' });
-  if (context) world = (await import('./renderer.js')).createWorld(stage, context, reduced);
+  // WebGL can be backed entirely by a CPU rasterizer on computers with
+  // acceleration disabled. In that case use the existing rendered views.
+  const info = context?.getExtension('WEBGL_debug_renderer_info');
+  const software =
+    info &&
+    /swiftshader|llvmpipe|lavapipe|software rasterizer|basic render driver/i.test(
+      context.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    );
+  if (context && !software) {
+    // Start the texture in parallel with Three.js only when we will use it.
+    if (!location.hash || location.hash === '#home') {
+      const wood = document.createElement('link');
+      Object.assign(wood, {
+        rel: 'preload',
+        as: 'image',
+        href: '/rooms/studio/wood-table.jpg',
+        crossOrigin: 'anonymous',
+      });
+      document.head.append(wood);
+    }
+    world = (await import('./renderer.js')).createWorld(stage, context, reduced);
+  }
 } catch (error) {
   console.warn('3D unavailable, using stills.', error);
   document.body.classList.remove('webgl');
@@ -89,9 +110,10 @@ function route(request, { history = false, sound, initial = false, search = fals
   searchPending = search;
   // Older gallery and embedded demo bookmarks open the project details.
   const original = request.replace(/^#\/?/, '');
-  const normalized = original === 'rooms/lamp'
-    ? 'projects/aura'
-    : original.replace(/^rooms\//, '').replace(/^(projects\/[^/]+)\/(?:demo|lamp)\/?$/, '$1');
+  const normalized =
+    original === 'rooms/lamp'
+      ? 'projects/aura'
+      : original.replace(/^rooms\//, '').replace(/^(projects\/[^/]+)\/(?:demo|lamp)\/?$/, '$1');
   const [name, ...parts] = normalized.split('/');
   const key = Object.hasOwn(aliases, name) ? aliases[name] : name;
   const path = !Object.hasOwn(titles, key)
@@ -119,6 +141,10 @@ function route(request, { history = false, sound, initial = false, search = fals
   inMac = path !== 'home';
   if (!inMac || !wasInMac) {
     document.body.dataset.view = inMac ? 'intro' : 'home';
+    document.body.classList.toggle(
+      'still-approach',
+      !world.enabled && path === 'intro' && !initial && !history && !search && !reduced.matches,
+    );
     document.body.classList.toggle('night', inMac);
     $('header').hidden = $('#home').hidden = inMac;
     desktop.activate(inMac);
@@ -160,6 +186,7 @@ function frame(now) {
     // An interaction wakes the full frame rate before the very next draw.
     const idle = desktop.idle(now);
     if (idle > 4000 && now - lastDeskFrame < (idle > 60000 ? 80 : 32)) return;
+    desk.idle = idle > 4000;
     lastDeskFrame = now;
     world.render(desk, now, 0, 0);
     return;

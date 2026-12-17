@@ -25,6 +25,27 @@ function panel(width, depth, height, radius, bevel) {
     .translate(0, bevel - height / 2, 0);
 }
 
+// The fins run from floor to ceiling, with both ends hidden. Sweep a
+// rounded profile between two rings, sharing vertices along the long edges.
+function wallFin(width, depth, height, radius) {
+  const segments = 6;
+  const corners = 4 * (segments + 1);
+  const geometry = new T.CylinderGeometry(1, 1, height, corners, 1, true);
+  const { position, normal } = geometry.attributes;
+  for (let i = 0; i <= corners; i++) {
+    const side = Math.floor(i / (segments + 1)) % 4;
+    const theta = (side + (i % (segments + 1)) / segments) * Math.PI / 2;
+    const nx = Math.sin(theta), nz = Math.cos(theta);
+    const x = (side < 2 ? 1 : -1) * (width / 2 - radius) + nx * radius;
+    const z = (side === 0 || side === 3 ? 1 : -1) * (depth / 2 - radius) + nz * radius;
+    for (const index of [i, i + corners + 1]) {
+      position.setXYZ(index, x, position.getY(index), z);
+      normal.setXYZ(index, nx, 0, nz);
+    }
+  }
+  return geometry;
+}
+
 export function furniture(scene, finish) {
   function paint(hex, roughness, metalness = 0, kind = 'trim') {
     const m = new T.MeshStandardMaterial({ color: hex, roughness, metalness });
@@ -79,7 +100,7 @@ export function furniture(scene, finish) {
   piece('Floor', new T.BoxGeometry(7.8, 0.061, 5), paint(0x5c4943, 0.68, 0, 'floor'), 0, -0.771, 1, false);
   const ash = paint(0xb15028, 0.42, 0, 'slats');
   piece('Acoustic felt', new T.BoxGeometry(3.4, 3.2, 0.011), shadow, 1.645, 0.73, -0.854, false);
-  row('Walnut fins', panel(0.044, 0.042, 3.2, 0.002, 0.0007), ash, 64, -0.026, 0.053, 0.73, -0.832, true);
+  row('Walnut fins', wallFin(0.044, 0.042, 3.2, 0.002), ash, 64, -0.026, 0.053, 0.73, -0.832, true);
 
   const enamel = paint(0xe7dfd3, 0.44, 0.08, 'cabinet');
   piece(

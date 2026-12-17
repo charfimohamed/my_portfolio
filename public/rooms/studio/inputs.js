@@ -698,7 +698,7 @@ function mouse(root) {
     edge(shell, r, 4.57, 1 - 0.13 * pow(r, 10), true, true);
   }
   shell.lid(count, 0, 22.43, 0, 0, 1, 0, 1, 0.5, 0.5);
-  const surface = shell.finish(
+  shell.finish(
     body,
     'Seamless touch surface',
     new T.MeshPhysicalMaterial({
@@ -712,7 +712,7 @@ function mouse(root) {
     }),
     true,
   );
-  return { body, surface };
+  return body;
 }
 
 // A short contact falloff sits just beneath the curved plastic undersides.
@@ -755,8 +755,7 @@ function contacts(root, mouseBody) {
   plane.position.set(0.06, 0.00014, 0.25);
   root.add(plane);
 
-  // Move the contact occlusion with the mouse. Model units inside the
-  // input groups are millimetres.
+  // The mouse and its contact shadow use millimetres in local space.
   const shade = new T.Mesh(
     new T.PlaneGeometry(112, 168),
     new T.ShaderMaterial({
@@ -791,7 +790,7 @@ export function makeInputs() {
   inputs.name = 'Desktop input devices';
   const keys = keyboard(inputs);
   const pointer = mouse(inputs);
-  contacts(inputs, pointer.body);
-  inputs.controls = { keys, pointer };
+  contacts(inputs, pointer);
+  inputs.controls = { keys, mouse: pointer };
   return inputs;
 }
