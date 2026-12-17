@@ -4,17 +4,18 @@ import * as T from '/vendor/three180/three.module.min.js';
 import { oakFinish } from './atelier.js';
 import { deskBudget } from './desk-budget.js';
 import { createStudio } from './studio.js';
-import { hitObject, install, appCamera } from './views.js';
+import { hitObject, appCamera } from './views.js';
 
 const { clamp, damp } = T.MathUtils;
 const load = {
-  education: () => import('/scripts/room/campus.js').then((m) => [m.createCampus]),
-  experience: () => import('/scripts/room/factory.js').then((m) => [m.createFactory]),
+  education: () => import('./campuses.js').then((m) => [m.createSchools]),
+  experience: () => import('./badges.js').then((m) => [m.createBadges]),
   projects: () =>
-    Promise.all([import('/scripts/room/lakeside.js'), import('../reading.js')]).then(([a, b]) => [
-      a.createLakeside,
-      b.addReadingLamp,
-    ]),
+    Promise.all([
+      import('/scripts/room/lakeside.js'),
+      import('../reading.js'),
+      import('./workbench.js'),
+    ]).then(([a, b, c]) => [a.createLakeside, b.addReadingLamp, c.workbench]),
 };
 
 export function createWorld(stage, context, reduced) {
@@ -43,18 +44,18 @@ export function createWorld(stage, context, reduced) {
     const asset = {};
     assets.set(key, asset);
     load[key]()
-      .then(([create, addLamp]) => {
+      .then(([create, addLamp, workbench]) => {
         asset.create = () => {
           const inside = create(),
             scene = new T.Scene();
-          addLamp?.(inside.object);
+          if (addLamp) inside.object.userData.setLamp = addLamp(inside.object);
           scene.add(inside.object);
-          const update = install(key, scene);
+          const update = workbench?.(scene);
           return {
             camera: new T.PerspectiveCamera(48, 1, 0.024, 250),
             draw(state, time) {
-              update(state);
-              inside.update(time);
+              update?.(state, time);
+              inside.update(time, state, this.camera, look);
               renderer.render(scene, this.camera);
             },
           };
@@ -134,7 +135,8 @@ export function createWorld(stage, context, reduced) {
     if (home) {
       // Keep progress toward higher detail across short interactions. The
       // idle loop and notebook deliberately omit frames.
-      if (!motion || key !== 'home' || state.idle || state.reading) budget.pause(state.idle || !!state.reading);
+      if (!motion || key !== 'home' || state.idle || state.reading)
+        budget.pause(state.idle || !!state.reading);
       else if (budget.sample(now)) sizeBuffer();
       wood ||= oakFinish(renderer);
       if (!motion) {
@@ -159,7 +161,13 @@ export function createWorld(stage, context, reduced) {
       // Keep the canvas static when reduced motion is requested. Resizing,
       // changing the selection, or toggling a control invalidates it.
       if (!motion) {
-        const input = [state.index, state.wide, state.posterRevision].join(':');
+        const input = [
+          state.index,
+          state.wide,
+          state.posterRevision,
+          state.reverse,
+          document.body.classList.contains('dusk'),
+        ].join(':');
         if (!force && reducedFrames.get(key) === input) return;
         reducedFrames.set(key, input);
       }
@@ -169,7 +177,17 @@ export function createWorld(stage, context, reduced) {
     renderer.state.buffers.color.setMask(true);
     if (home) {
       studio ||= createStudio(renderer, null, wood);
-      studio.draw({ width, height, time, clock, energy, look, motion, level: budget.level, reading: state.reading });
+      studio.draw({
+        width,
+        height,
+        time,
+        clock,
+        energy,
+        look,
+        motion,
+        level: budget.level,
+        reading: state.reading,
+      });
       return;
     }
     renderer.setClearColor(0xf4eee1, 1);

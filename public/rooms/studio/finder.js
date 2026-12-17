@@ -14,7 +14,10 @@ const symbols = {
   documents: '<path d="M5 2h9l5 5v15H5ZM14 2v5h5M9 12h6M9 16h6"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
   forward: '<path d="m9 5 7 7-7 7"/>',
+  pane: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M14 4v16"/>',
 };
+const picture = (id, item) =>
+  item.project ? cover(item.project) : id === 'resume' ? item.icon : '/rooms/studio/' + id + '.jpg';
 const symbol = (name) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + symbols[name] + '</svg>';
 const fold = (s) =>
   s
@@ -45,6 +48,7 @@ export function finderLayout(icon, tools) {
         ${tools('grid', 'Show icons', 'grid')}${tools('list', 'Show list', 'list')}
       </span>
       ${tools('preview', 'Quick Look (Space)', 'eye')}
+      <button class="fn-inspect" aria-label="Preview pane" aria-pressed="true" title="Hide preview pane">${symbol('pane')}</button>
       <button class="fn-find" aria-label="Search Finder" title="Search Finder">${icon('search')}</button>
       <label class="fn-query">${icon('search')}
         <input type="search" placeholder="Search" aria-label="Search this Mac" autocomplete="off">
@@ -58,6 +62,15 @@ export function finderLayout(icon, tools) {
       <div class="fn-items"></div>
       <div class="fn-empty" hidden></div>
     </div>
+    <aside class="fn-info" aria-label="Preview">
+      <button class="fn-picture"><img loading="lazy" alt="" draggable="false"></button>
+      <div class="fn-description">
+        <strong></strong>
+        <span></span>
+        <p></p>
+        <button class="fn-open">Open</button>
+      </div>
+    </aside>
     <div class="mc-status">
       <span class="mc-tip" role="status"></span>
       <input type="range" min="42" max="100" value="70" aria-label="Finder icon size">
@@ -70,6 +83,11 @@ export function mountFinder(win, projects, label, open) {
     rows = $('.fn-items'),
     input = $('.fn-query input');
   const entries = new Map();
+  const descriptions = {
+    education: 'Two degrees at EPFL and a year in Denmark.',
+    experience: 'From teaching Java at EPFL to building investor tools at MAYA.',
+    projects: projects.length + ' projects, including the apps I built for myself.',
+  };
   const apps = Object.keys(appIcons);
   for (const key of apps) entries.set(key, { title: label[key], kind: 'Application', icon: appIcons[key] });
   entries.set('resume', { title: label.resume, kind: 'PDF document', icon: '/rooms/studio/resume-1.svg' });
@@ -90,6 +108,37 @@ export function mountFinder(win, projects, label, open) {
   const selectedRow = () => rows.querySelector('[aria-pressed=true]');
   const list = () => win.classList.contains('mc-list');
   const compact = () => win.clientWidth < 635;
+  const inspect = $('.fn-inspect');
+  const info = $('.fn-info');
+  function updateInfo() {
+    const id = key || items[0];
+    win.classList.toggle('fn-show-info', !!id && inspect.getAttribute('aria-pressed') === 'true');
+    if (!id || info.dataset.id === id) return;
+    info.dataset.id = id;
+    info.scrollTop = 0;
+    const item = entries.get(id);
+    $('.fn-picture img').src = picture(id, item);
+    $('.fn-description strong').textContent = item.title;
+    $('.fn-description span').textContent = item.project?.company || item.kind;
+    $('.fn-description p').textContent = item.project?.note || descriptions[id] || '';
+    $('.fn-picture').setAttribute('aria-label', 'Quick Look “' + item.title + '”');
+    $('.fn-open').setAttribute('aria-label', 'Open ' + item.title);
+  }
+  inspect.onclick = () => {
+    const enabled = inspect.getAttribute('aria-pressed') !== 'true';
+    inspect.setAttribute('aria-pressed', String(enabled));
+    inspect.title = enabled ? 'Hide preview pane' : 'Show preview pane';
+    updateInfo();
+    selectedRow()?.scrollIntoView({ block: 'nearest' });
+  };
+  $('.fn-picture').onclick = () => {
+    select(info.dataset.id);
+    $('[data-action=preview]').click();
+  };
+  $('.fn-open').onclick = () => {
+    select(info.dataset.id);
+    open();
+  };
   function select(id, focus = false) {
     key = id;
     selectedRow()?.setAttribute('aria-pressed', 'false');
@@ -103,6 +152,7 @@ export function mountFinder(win, projects, label, open) {
     const total = items.length + (items.length === 1 ? ' item' : ' items');
     $('.mc-tip').textContent = key ? '1 of ' + total + ' selected' : total;
     $('[data-action=preview]').disabled = !key;
+    updateInfo();
   }
   function row(id) {
     const item = entries.get(id);
@@ -133,6 +183,7 @@ export function mountFinder(win, projects, label, open) {
         })
       : sources[place()].slice();
     const recent = !query && place() === 'recents';
+    win.classList.toggle('fn-apps', !query && place() === 'applications');
     if (!recent || sort) {
       const field = sort || 'title';
       items.sort((a, b) => {
@@ -235,7 +286,7 @@ export function mountFinder(win, projects, label, open) {
     sort = field;
     render(true);
   };
-  $('.mc-status input').oninput = (e) => rows.style.setProperty('--fn-size', e.target.value + 'px');
+  $('.mc-status input').oninput = (e) => win.style.setProperty('--fn-icon-size', e.target.value + 'px');
   win.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('.mc-side,[data-action=side]')) win.classList.remove('fn-browse');
   });
@@ -281,11 +332,7 @@ export function mountFinder(win, projects, label, open) {
       dialog.querySelector('b').textContent = item.title;
       titleIcon.hidden = id === 'resume';
       titleIcon.src = item.project ? appIcons.projects : item.icon;
-      img.src = item.project
-        ? cover(item.project)
-        : id === 'resume'
-          ? item.icon
-          : '/rooms/studio/' + id + '.jpg';
+      img.src = picture(id, item);
       img.alt = id === 'resume' ? 'First page of Mohamed’s résumé' : item.title;
       img.classList.toggle('df-pdf', id === 'resume');
       const info = dialog.querySelector('.fn-details');

@@ -169,7 +169,7 @@ export const journey = {
     },
     ...collections.experience.slice(1),
   ],
-  Education: collections.education,
+  Education: [collections.education[0], collections.education[2], collections.education[1]],
 };
 
 const tones = ['#c64f32', '#324e5c', '#ce905b', '#506349', '#654038', '#393963'];

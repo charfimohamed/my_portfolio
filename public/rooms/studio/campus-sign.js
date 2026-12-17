@@ -149,11 +149,6 @@ const shared = `
   uniform sampler2D section;
   const vec3 sun=vec3(.71,1.,-1.02);
   const float halfDepth=${depth / 2};
-  // Match the ellipse projected by the canopy onto the campus paving.
-  float daylight() {
-    vec2 q=world.xz+vec2(8.08,12.91)-world.y*vec2(.92,-1.);
-    return 1.-smoothstep(.997,1.006,length(q/vec2(9.72,12.6)));
-  }
   float ink(vec2 q,float level) {
     return textureLod(section,(q+vec2(4.,.5))/vec2(8.,3.),level).a;
   }`;
@@ -163,7 +158,7 @@ const enamel =
   `
   void main() {
     vec3 N=normalize(n), V=normalize(eye-p);
-    float lit=max(dot(N,normalize(sun)),0.)*daylight();
+    float lit=max(dot(N,normalize(sun)),0.);
     float face=max(0.,N.z);
     float open=1.;
     if(abs(N.z)<.99) {
@@ -206,7 +201,7 @@ const pavement =
     float enter=max(0.,(p.z-halfDepth)/-sun.z);
     float leave=(p.z+halfDepth)/-sun.z;
     float shade=0.;
-    float direct=daylight();
+    float direct=1.;
     if(leave>0.&&direct>0.) {
       for(int i=0;i<=16;i++) {
         float t=mix(enter,leave,float(i)/16.);
@@ -259,7 +254,7 @@ export function campusSign() {
   const dtu = sculpture(lyngby());
   object.add(epfl, dtu);
   function setSchool(index) {
-    dtu.visible = index === 2;
+    dtu.visible = index === 1;
     epfl.visible = !dtu.visible;
   }
   setSchool(0);

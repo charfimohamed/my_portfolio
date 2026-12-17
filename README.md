@@ -16,7 +16,11 @@ Press **D** or click the cube for [Developer Mode](http://127.0.0.1:4321/#develo
 
 Double-click a desktop icon or tap it on a phone. Press Space with a file selected for Quick Look and / for Spotlight. Use Escape to leave a view. Click the wallpaper to put windows away and click again to restore them. On a wide desktop, drag a title bar to the left, right or top edge to tile or fill the screen. Double-click the title bar to restore it.
 
-The grid in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Each project has its own URL, such as [IMDb ratings](http://127.0.0.1:4321/#projects/movies). The details link to public GitHub repositories and live sites when available. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+In [Education](http://127.0.0.1:4321/#education), select **Exchange** to fly from EPFL in Lausanne to DTU in Lyngby. Choose a degree to fly back. Tap the globe or press Escape to land immediately. The trip is skipped when reduced motion is enabled. The two campus models are interpretations of [EPFL’s Rolex Learning Center](https://www.epfl.ch/campus/visitors/buildings/rolex-learning-center/building/) and [DTU’s Lyngby campus](https://www.dtu.dk/english/about/campuses/dtu-lyngby-campus).
+
+In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or drag its illustrated badge to turn it over. The eye button brings the badge closer. The illustrations were created for the portfolio.
+
+**All projects** in Projects opens the full collection. Search for a title, technology or category and press Enter to open the first match. Use the arrow keys or swipe on the scene to step through entries. Each project has its own URL, such as [IMDb ratings](http://127.0.0.1:4321/#projects/movies). The details link to public GitHub repositories and live sites when available. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
 ## Using the desktop
 

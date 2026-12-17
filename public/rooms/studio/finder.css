@@ -2,11 +2,12 @@
 .mc-window {
   container: finder / size;
   --status: 31px;
+  --fn-size: var(--fn-icon-size, 70px);
 }
-.mc-window > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status, .mc-side) {
+.mc-window > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status, .mc-side, .fn-info) {
   --side: clamp(170px, 23cqw, 223px);
 }
-.mc-window.mc-no-side > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status) {
+.mc-window.mc-no-side > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status, .fn-info) {
   --side: 0px;
 }
 .mc-window .mc-lights {
@@ -149,7 +150,6 @@
   font-weight: 550;
 }
 .fn-items {
-  --fn-size: 70px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--fn-size) + 42px), 1fr));
   gap: 16px 2px;
@@ -278,6 +278,181 @@
 .mc-list .mc-status input {
   display: none;
 }
+/* Applications uses a filmstrip. Lists and files keep their preview beside the items. */
+.mc-toolbar .fn-inspect,
+.fn-info {
+  display: none;
+}
+.mc-toolbar .fn-inspect[aria-pressed='true'] {
+  color: var(--night-blue, #0573e7);
+}
+.fn-info {
+  position: absolute;
+  top: var(--bar);
+  right: 0;
+  bottom: var(--status);
+  padding: 17px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--night-text, #19191d);
+  background: var(--night-paper, white);
+}
+.fn-picture {
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--night-panel, #f5f5f7);
+  box-shadow: 0 0 0 1px #0000000f, 0 3px 10px #14142812;
+}
+.fn-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 69% center;
+}
+.fn-info[data-id='resume'] img {
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fn-picture img {
+    transition: scale 240ms ease-out;
+  }
+  .fn-picture:hover img {
+    scale: 1.025;
+  }
+}
+.fn-description {
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.fn-description strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.fn-description span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--night-secondary, #686870);
+}
+.fn-description p {
+  margin: 12px 0 0;
+}
+.fn-description p:empty {
+  display: none;
+}
+.fn-description .fn-open {
+  margin-top: 16px;
+  padding: 5px 20px;
+  font-size: 13px;
+  font-weight: 550;
+  color: white;
+  background: linear-gradient(#1185ff, #0070ed);
+  box-shadow: inset 0 1px #ffffff21, 0 1px 2px #022d6320;
+  border-radius: 20px;
+}
+.fn-open:active {
+  filter: brightness(0.9);
+}
+@container finder (width >= 700px) {
+  .mc-toolbar .fn-inspect {
+    display: grid;
+    place-items: center;
+  }
+  .fn-show-info .mc-grid {
+    right: clamp(210px, 29cqw, 312px);
+  }
+  .fn-show-info .fn-info {
+    display: block;
+    width: clamp(210px, 29cqw, 312px);
+    border-left: 1px solid var(--night-stroke, #00000018);
+  }
+}
+@container finder (height >= 316px) {
+  .fn-apps.fn-show-info:not(.mc-list) .mc-grid {
+    top: auto;
+    right: 0;
+    height: calc(var(--fn-size) + 55px);
+    align-content: center;
+  }
+  .fn-apps.fn-show-info:not(.mc-list) .fn-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 420px;
+    margin-inline: auto;
+    padding: 0;
+  }
+  .fn-apps.fn-show-info:not(.mc-list) .fn-info {
+    display: grid;
+    left: var(--side);
+    bottom: calc(var(--status) + var(--fn-size) + 55px);
+    width: auto;
+    border-left: 0;
+    border-bottom: 1px solid var(--night-stroke, #00000012);
+    grid-template-columns: 60% 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(15px, 3cqw, 36px);
+    padding: clamp(10px, 4cqh, 24px) clamp(12px, 2.5cqw, 30px);
+  }
+  .fn-apps:not(.mc-list) .fn-picture {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+  .fn-apps:not(.mc-list) .fn-description {
+    align-self: center;
+    margin-top: 0;
+    max-width: 26ch;
+  }
+  .fn-apps:not(.mc-list) .fn-description strong {
+    font-size: clamp(16px, 2.3cqw, 24px);
+  }
+}
+@container finder (width < 600px) or (height < 409px) {
+  .fn-apps:not(.mc-list) .fn-description p {
+    display: none;
+  }
+  .fn-apps:not(.mc-list) .fn-open {
+    margin-top: 8px;
+  }
+}
+@container finder (height < 365px) {
+  .fn-apps.fn-show-info:not(.mc-list) :is(.mc-grid, .fn-info) {
+    --fn-size: calc(var(--fn-icon-size, 70px) * 0.67 + 12px);
+  }
+}
+@container finder (width < 635px) and (height >= 510px) {
+  .fn-apps.fn-show-info:not(.mc-list) .fn-info {
+    grid-template-columns: auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .fn-apps:not(.mc-list) .fn-description {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .fn-apps:not(.mc-list) .fn-description span {
+    display: none;
+  }
+  .fn-apps:not(.mc-list) .fn-description p {
+    display: block;
+    font-size: 12px;
+    margin: 2px 0 0;
+  }
+  .fn-apps:not(.mc-list) .fn-open {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+  }
+}
 .mc-preview-title {
   min-width: 0;
 }
@@ -333,7 +508,7 @@
   }
 }
 @container finder (width < 635px) {
-  .mc-window > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status) {
+  .mc-window > :is(.mc-lights, .mc-toolbar, .mc-grid, .mc-status, .fn-info) {
     --side: 0px;
   }
   .mc-window .mc-toolbar,

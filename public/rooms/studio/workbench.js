@@ -1,5 +1,6 @@
 import * as T from '/vendor/three180/three.module.min.js';
 import { shelves } from '/four/content.js';
+import { tableObjects } from './table-objects.js';
 import { cover } from '../covers.js';
 
 // The projected keyboard is smaller than a project card. A single mipmapped
@@ -56,7 +57,8 @@ function keybed(x, width, depth) {
 }
 
 export function workbench(scene) {
-  const { notebook } = scene.children.find((child) => child.userData.notebook).userData;
+  const interior = scene.children.find((child) => child.userData.notebook);
+  const { notebook } = interior.userData;
   const projects = Object.values(shelves).flat();
   const desk = new T.Group();
   desk.position.set(-3.74, 0, -7.17);
@@ -109,8 +111,10 @@ export function workbench(scene) {
   glare.addColorStop(0.31, '#fff5ef10');
   glare.addColorStop(0.315, '#fff5ef06');
   glare.addColorStop(1, '#ffeace19');
+  const showObject = tableObjects(interior, panel.material);
   let current;
-  return (state) => {
+  return (state, time) => {
+    showObject(state, time);
     desk.visible = !!state;
     if (!state || current === state.index) return;
     const selected = projects[state.index];

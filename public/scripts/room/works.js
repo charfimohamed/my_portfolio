@@ -21,6 +21,7 @@ export const collections = {
       when: '2022–23',
       company: 'Technical University of Denmark',
       note: 'I spent a year studying computer science at DTU during my bachelor’s at EPFL.',
+      link: ['Battleship project', '#projects/ships'],
     },
   ],
   experience: [
