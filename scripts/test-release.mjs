@@ -257,10 +257,15 @@ async function mobile(page, url) {
       throw new Error('Clipboard unavailable');
     }}});
     window.played = [];
+    window.speechStarts = {};
     window.Audio = new Proxy(window.Audio, {
       construct(target, args) {
         const clip = new target(...args);
-        clip.addEventListener('playing', () => window.played.push(clip.src.split('/').pop()));
+        clip.addEventListener('playing', () => {
+          const name = clip.src.split('/').pop();
+          window.speechStarts[name] ??= clip.currentTime;
+          window.played.push(name);
+        });
         return clip;
       },
     });
@@ -274,12 +279,18 @@ async function mobile(page, url) {
   await page.locator('#listen.jn-seeking').waitFor();
   await page.waitForFunction(() => window.played.includes('find-code.mp3'));
   assert.equal(await page.evaluate(() => window.played.includes('welcome.mp3')), false);
+  assert.match(await page.locator('#listen').innerText(), /Skip intro/i);
+  assert.equal(await page.locator('#desk-book.jn-call').count(), 0);
+  assert(await page.evaluate(() => window.speechStarts['find-code.mp3'] < 0.5));
+  await page.locator('#listen').tap();
+  assert.match(await page.locator('#listen').innerText(), /Find the code/i);
   assert.equal(page.url(), url);
   await page.locator('#desk-book').tap();
   await page.locator('#take-code').tap();
   await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
   assert.equal(await page.evaluate(() => window.copyAttempt), '1984');
   await page.waitForFunction(() => window.played.includes('welcome.mp3'));
+  assert(await page.evaluate(() => window.speechStarts['welcome.mp3'] > 10.9), 'Replayed the introduction after unlock');
   await page.locator('#speaker[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('body.webgl').count(), 0);
   await page.locator('[data-launch=experience]').tap();

@@ -6,7 +6,9 @@ The homepage brings visitors to a studio desk with a locked Mac. The red noteboo
 
 Use Node.js 20 or later. Run `npm ci`, then `npm run dev` and open [the portfolio](http://127.0.0.1:4321/) in Google Chrome. Useful shortcuts include [the desktop](http://127.0.0.1:4321/#intro), [Projects](http://127.0.0.1:4321/#projects) and [the résumé](http://127.0.0.1:4321/#resume).
 
-Choose **Start with sound** to hear the clue, or select the muted option for a visual prompt. Open the red notebook and tap **Copy & unlock** beside the sketch. This copies the code to the clipboard and enters it on the Mac. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor after the clue starts and type **1984**. The **?** button points to the notebook.
+Choose **Start with sound** to hear Mohamed introduce himself and give a clue. **Skip intro** jumps to the clue. Starting muted gives an immediate visual prompt. The notebook and monitor work throughout the introduction.
+
+Open the red notebook and tap **Copy & unlock** beside the sketch. This copies the code to the clipboard and enters it on the Mac. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor and type **1984**. The **?** button points to the notebook.
 
 The puzzle runs locally. It never reads the system clipboard or sends the code to a server. The Mac stays unlocked until the page reloads. Shared links to apps, projects and the résumé remain public. The clue, welcome and Developer Mode narration use local audio files.
 
@@ -55,7 +57,7 @@ The release is static. It has no API keys or server-side contact form. Mail open
 | Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
 | Terminal commands | [terminal.js](public/rooms/studio/terminal.js) |
 | Notes and Mail | [personal-apps.js](public/rooms/studio/personal-apps.js) |
-| Voice | Replace [welcome.mp3](public/rooms/studio/welcome.mp3) and update the duration, transcript timing and envelope in [welcome.js](public/rooms/studio/welcome.js). The spoken clue is `find-code.mp3` and the Developer Mode clip is `inside.mp3` in the same folder. |
+| Voice | The desk introduction and clue share `find-code.mp3`. Set `clueAt` in [journal.js](public/rooms/studio/journal.js) to the pause before the clue. [welcome.mp3](public/rooms/studio/welcome.mp3) plays from `handoff` after a spoken introduction, or from the beginning for Replay Welcome. [welcome.js](public/rooms/studio/welcome.js) holds the timing, captions and envelope. Developer Mode uses `inside.mp3`. |
 | Résumé | Replace [resume.pdf](public/resume.pdf), regenerate both SVG pages in [studio](public/rooms/studio), and update page links and selectable text in [preview.js](public/rooms/studio/preview.js). The build also writes a copy at the former download URL. |
 | Production files and tests | [build.mjs](scripts/build.mjs), [test-release.mjs](scripts/test-release.mjs) |
 

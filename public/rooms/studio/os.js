@@ -69,7 +69,7 @@ const lock = guestLock(
     if (searchPending) {
       searchPending = false;
       desktop.search();
-    } else voice.start();
+    } else voice.start(notebook.introduced ? welcome.handoff : 0);
   },
   () => notebook.open(),
 );
@@ -191,7 +191,7 @@ function route(request, { history = false, sound, initial = false, search = fals
   }
   if (!wasInMac) {
     if (sound !== undefined) voice.sound(sound);
-    if (!initial && !history && !search && key === 'intro' && !lock.locked) voice.start();
+    if (!initial && !history && !search && key === 'intro' && !lock.locked) voice.start(welcome.handoff);
     arrival = performance.now();
     settled = initial || history || reduced.matches || !world.enabled;
     if (settled && !initial) world.render(approach, arrival, 1.85, 0);

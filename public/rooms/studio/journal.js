@@ -2,6 +2,9 @@ import { noteInk } from './note-ink.js';
 import { journalSketch } from './journal-sketch.js';
 import { guestCode } from './lock.js';
 
+// The opening and clue share one recording so the pause between them is
+// independent of network speed. Seek into the silence before “I wrote…”.
+const clueAt = 11.18;
 const copyLabel =
   '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg> Copy &amp; unlock';
 const hintIcon =
@@ -43,56 +46,96 @@ export function journal({ voice, reduced, enter, locked }) {
   const take = dialog.querySelector('#take-code');
   const status = dialog.querySelector('.jn-action');
   const spread = dialog.querySelector('.jn-book');
-  const guide = new Audio();
-  guide.preload = 'none';
-  guide.src = '/rooms/studio/find-code.mp3';
-  let seeking = false,
+  let stage = '',
+    guide,
+    introduced = false,
     transferring = false,
     pulse,
     transfer,
     revision = 0;
 
   function stopGuide() {
-    guide.pause();
+    guide?.pause();
+    guide = null;
     clearTimeout(pulse);
     book.classList.remove('jn-call');
   }
   function offerHint() {
     book.classList.add('jn-call');
   }
+  function showClue() {
+    stage = 'clue';
+    listen.innerHTML = 'Find the code on my desk ' + hintIcon;
+    listen.title = 'Show a hint';
+  }
+  function silentClue() {
+    guide?.pause();
+    showClue();
+    clearTimeout(pulse);
+    pulse = setTimeout(offerHint, 4500);
+  }
+  function guideFailed(clip) {
+    if (guide !== clip) return;
+    stopGuide();
+    showClue();
+    offerHint();
+  }
   function updateAudio() {
-    const state = seeking && voice.enabled;
+    const state = stage && voice.enabled;
     silent.setAttribute(
       'aria-label',
-      (silent.title = seeking ? (state ? 'Mute sound' : 'Turn sound on') : 'Start muted'),
+      (silent.title = stage ? (state ? 'Mute sound' : 'Turn sound on') : 'Start muted'),
     );
     silent.querySelector('use').setAttribute('href', state ? '#audible' : '#mute');
   }
   function playGuide() {
-    if (!voice.enabled) return;
-    guide.volume = voice.volume;
-    guide.currentTime = 0;
-    guide.play().catch(() => {
-      if (seeking && !dialog.open) offerHint();
+    if (!guide || !voice.enabled || document.hidden) return;
+    const clip = guide;
+    clip.volume = voice.volume;
+    clip.play().catch((error) => {
+      if (error.name !== 'AbortError') guideFailed(clip);
     });
+  }
+  function beginGuide() {
+    clearTimeout(pulse);
+    book.classList.remove('jn-call');
+    if (!guide) {
+      const clip = new Audio('/rooms/studio/find-code.mp3');
+      guide = clip;
+      clip.onerror = () => guideFailed(clip);
+      clip.onplaying = () => {
+        if (guide === clip) introduced = true;
+      };
+      clip.ontimeupdate = () => {
+        if (guide === clip && stage === 'intro' && clip.currentTime >= clueAt) showClue();
+      };
+      clip.onended = () => {
+        if (guide !== clip) return;
+        if (stage === 'intro') showClue();
+        pulse = setTimeout(offerHint, 1400);
+      };
+    }
+    if (guide.currentTime < clueAt) {
+      stage = 'intro';
+      listen.innerHTML = 'Skip intro <svg><use href="#right"/></svg>';
+      listen.title = 'Skip to the clue';
+    }
+    playGuide();
   }
   function begin(withSound) {
     if (!locked()) return enter(withSound, false);
-    seeking = true;
     voice.sound(withSound);
-    updateAudio();
     listen.classList.add('jn-seeking');
-    listen.innerHTML = 'Find the code on my desk ' + hintIcon;
-    listen.title = 'Show a hint';
     screen.setAttribute('aria-label', 'Enter the guest code');
-    playGuide();
-    pulse = setTimeout(offerHint, withSound ? 6800 : 4500);
+    if (withSound) beginGuide();
+    else silentClue();
+    updateAudio();
   }
   function reset() {
     stopGuide();
     if (dialog.open) close();
-    if (!seeking) return;
-    seeking = false;
+    if (!stage) return;
+    stage = '';
     listen.innerHTML = initial;
     listen.classList.remove('jn-seeking', 'jn-revealed');
     listen.removeAttribute('title');
@@ -103,6 +146,7 @@ export function journal({ voice, reduced, enter, locked }) {
     if (dialog.open || !locked()) return;
     const rect = book.getBoundingClientRect();
     stopGuide();
+    if (stage === 'intro') showClue();
     voice.cue('paper');
     dialog.showModal();
     document.body.dataset.mode = 'journal';
@@ -168,21 +212,29 @@ export function journal({ voice, reduced, enter, locked }) {
     );
   }
   listen.onclick = () => {
-    if (!seeking) return begin(true);
-    if (listen.classList.contains('jn-revealed')) return open();
+    if (!stage) return begin(true);
+    if (stage === 'intro') {
+      showClue();
+      guide.currentTime = clueAt;
+      return;
+    }
+    if (stage === 'revealed') return open();
+    stopGuide();
     offerHint();
+    stage = 'revealed';
     listen.classList.add('jn-revealed');
     listen.innerHTML = 'Open the red notebook <svg><use href="#right"/></svg>';
     listen.title = 'Open the red notebook';
   };
   silent.onclick = () => {
-    if (!seeking) return begin(false);
+    if (!stage) return begin(false);
     voice.sound(!voice.enabled);
     updateAudio();
-    if (voice.enabled) playGuide();
-    else guide.pause();
+    if (stage === 'revealed' || guide?.ended) return;
+    if (voice.enabled) beginGuide();
+    else silentClue();
   };
-  screen.onclick = () => (seeking ? enter(voice.enabled, false) : begin(true));
+  screen.onclick = () => (stage ? enter(voice.enabled, false) : begin(true));
   book.onclick = open;
   dialog.querySelector('.jn-close').onclick = close;
   dialog.addEventListener('click', (e) => {
@@ -194,16 +246,20 @@ export function journal({ voice, reduced, enter, locked }) {
   });
   take.onclick = useCode;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) guide.pause();
+    if (document.hidden) guide?.pause();
+    else if (guide && !guide.ended) playGuide();
   });
   return {
     open,
     reset,
+    get introduced() {
+      return introduced;
+    },
     get active() {
       return dialog.open;
     },
     get seeking() {
-      return seeking;
+      return !!stage;
     },
   };
 }

@@ -59,9 +59,9 @@ export function soundtrack(version, track = tracks[version]) {
       });
     }
   }
-  function start() {
+  function start(offset = 0) {
     pause();
-    elapsed = 0;
+    elapsed = offset;
     silentClock = !!audio.error;
     music.setScene('intro');
     fx.cue(version === 'switch' ? 'open' : 'enter');
