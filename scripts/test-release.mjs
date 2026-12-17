@@ -92,9 +92,15 @@ async function desktop(page, url) {
   await page.goto(url);
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
   await page.locator('body.webgl').waitFor();
-  await page.locator('#mac[data-wallpaper=ember] #mac-dock').waitFor();
-  assert.equal(await page.locator('.mc-launch [data-launch]:visible').count(), 4);
-  assert.equal(await page.locator('.mc-saver').evaluate((node) => getComputedStyle(node).opacity), '0');
+  await page.locator('#mac.mc-locked[data-wallpaper=ember] .ml-clock').waitFor();
+  assert.equal(await page.locator('.mc-launch [data-launch]:visible').count(), 0);
+  assert.equal(await page.locator('#mac-dock').isVisible(), false);
+  const note = page.locator('#desk-note');
+  await note.focus();
+  await note.press('Enter');
+  assert.equal(await note.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await note.getAttribute('aria-expanded'), 'false');
   await page.locator('#light').click();
   await page.locator('body.dusk #light[aria-pressed=true]').waitFor();
   await page.locator('#light').click();
@@ -115,6 +121,15 @@ async function desktop(page, url) {
   const changes = await sizes.evaluate((stop) => stop());
   await sizes.dispose();
   assert(changes > 0 && changes <= 2, `Desktop laid out ${changes} times during zoom`);
+  const guest = page.locator('#guest-code');
+  await guest.fill('1875');
+  await page.locator('#guest-hint').waitFor();
+  assert.equal(await guest.inputValue(), '');
+  assert.equal(await page.locator('#mac-dock').isVisible(), false);
+  assert.equal(await page.locator('#caption').isVisible(), false);
+  await guest.pressSequentially('1984');
+  await page.locator('#mac:not(.mc-locked) #mac-dock').waitFor();
+  assert.equal(await page.locator('.mc-launch [data-launch]:visible').count(), 4);
   assert.equal(await page.locator('[data-window]:visible').count(), 0);
   for (const key of ['education', 'experience', 'projects']) {
     const dockIcon = await page.locator(`[data-app="${key}"] img`).getAttribute('src');
@@ -220,8 +235,11 @@ async function mobile(page, url) {
     };
   });
   await page.goto(url);
+  await page.locator('#desk-note').tap();
+  await page.locator('#desk-note[aria-expanded=true]').waitFor();
   await page.locator('#listen').tap();
   await page.locator('#mac.mc-live').waitFor();
+  await page.locator('#guest-hint').tap();
   await page.locator('#speaker[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('body.webgl').count(), 0);
   await page.locator('[data-launch=experience]').tap();

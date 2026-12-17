@@ -201,6 +201,7 @@ export function createStudio(renderer, arrival, wood) {
     computer.screen.material.colorWrite = false;
   }
   const desktop = document.getElementById('mac');
+  const note = document.getElementById('note-plane');
   const projection = new T.Matrix4();
   const local = new T.Matrix4();
 
@@ -237,12 +238,14 @@ export function createStudio(renderer, arrival, wood) {
     const matrix = 'matrix3d(' + el.join(',') + ')';
     if (surfaceHeight !== sh) {
       surfaceHeight = sh;
-      for (const layer of [desktop, target]) {
+      for (const layer of [desktop, target, note]) {
+        if (!layer) continue;
         layer.style.width = sw + 'px';
         layer.style.height = sh + 'px';
       }
     }
     desktop.style.transform = matrix;
+    if (note && !note.hidden) note.style.transform = matrix;
     if (clock === 0) target.style.transform = matrix;
     // As the physical edges leave the frame, keep the Dock and icons
     // pinned to the visible edges without a layout or a texture resize.

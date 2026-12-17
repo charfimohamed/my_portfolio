@@ -1,0 +1,350 @@
+/* The note shares the panel's perspective but hangs outside its clipping edge. */
+#note-plane {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  container-type: size;
+  z-index: 1;
+}
+.ml-note {
+  display: block;
+  aspect-ratio: 1;
+  position: absolute;
+  background:
+    linear-gradient(103deg, #ffdb7620, transparent 50%, #fff1a111),
+    linear-gradient(177deg, #ffe478 0%, #ffed86 22%, #fff49b 32%, #fff7aa 76%, #ffeda0 99%);
+  box-shadow:
+    inset 0 1px #fffbc1,
+    inset 0 -1px #e4bf5799,
+    0.01em 0.04em 0.05em #22100b23,
+    0.04em 0.16em 0.16em -0.05em #17080845;
+  transform-origin: 50% 14%;
+  cursor: zoom-in;
+}
+.ml-note:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.7'/%3E%3C/svg%3E");
+}
+.ml-note svg,
+#mac .ml-note svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  pointer-events: none;
+}
+#desk-note {
+  pointer-events: auto;
+  top: 87.2%;
+  right: 6%;
+  font-size: 21cqh;
+  width: 1em;
+  transform: perspective(4em) rotate(6deg) rotateX(-9deg) skewX(-1deg);
+}
+body.dusk #desk-note {
+  background: linear-gradient(178deg, #ecb454, #f9d978 25%, #ffe18e 36%, #e8b762);
+}
+#desk-note[aria-expanded='true'] {
+  transform: translate(-43%, -120%) scale(2.72) rotate(-4deg);
+  cursor: zoom-out;
+  z-index: 5;
+}
+@media (hover: hover) {
+  #desk-note[aria-expanded='false']:hover {
+    transform: perspective(4em) rotate(4deg) rotateX(-18deg) scale(1.09);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #desk-note {
+    transition: transform 0.42s cubic-bezier(0.22, 0.83, 0.22, 1);
+  }
+  body[data-view='intro'] #note-plane {
+    opacity: 0;
+    transition: opacity 0.32s 1.12s;
+  }
+  body[data-view='intro'] #desk-note[aria-expanded='true'] {
+    transform: rotate(6deg);
+  }
+}
+@media (max-aspect-ratio: 95/100) {
+  #desk-note {
+    font-size: 25cqh;
+    right: 5%;
+  }
+  #desk-note[aria-expanded='true'] {
+    transform: translate(-53%, -116%) scale(2.48) rotate(-4deg);
+  }
+}
+
+/* Keep the surface and wallpaper mounted while the guest code is shown. */
+#mac.mc-locked > :not(.mc-paper, .mc-glare, .ml-lock) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.ml-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(to bottom, #10122261 0%, #28171f22 41%, #2a090c0a 53%, #25071461 100%);
+  container-type: size;
+  pointer-events: auto;
+}
+#mac:not(.mc-live) .ml-lock {
+  pointer-events: none;
+}
+.ml-status,
+.ml-back {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 16px;
+  width: 44px;
+}
+.ml-status {
+  right: max(12px, env(safe-area-inset-right));
+}
+.ml-back {
+  left: max(12px, env(safe-area-inset-left));
+}
+#mac:not(.mc-live) :is(.ml-back, .ml-status) {
+  visibility: hidden;
+}
+.ml-back svg {
+  width: 22px;
+  height: 22px;
+}
+#mac .ml-lock #speaker {
+  background: none;
+  border: none;
+  color: inherit;
+  box-shadow: none;
+}
+.ml-back:hover,
+.ml-status:hover {
+  background: #fff2;
+}
+.ml-clock,
+.ml-account {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-shadow: 0 2px 20px #10051120;
+}
+.ml-clock {
+  top: 12.7%;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #fffbf4;
+  font-size: min(3.6cqh, 5.8cqw);
+  font-weight: 560;
+}
+.ml-clock b {
+  font-size: min(18cqh, 28cqw);
+  line-height: 0.99;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.058em;
+  padding-right: 0.058em;
+  opacity: 0.93;
+  text-shadow: 0 0.05em 0.3em #27102112;
+}
+.ml-clock svg {
+  position: absolute;
+  bottom: calc(100% + 2.6cqh);
+  width: clamp(14px, 2.6cqh, 26px);
+  height: auto;
+  opacity: 0.95;
+}
+.ml-account {
+  bottom: max(8%, env(safe-area-inset-bottom));
+  gap: 0.62em;
+  font-size: clamp(16px, 2.05cqh, 21px);
+}
+.ml-avatar {
+  width: clamp(64px, 10cqh, 92px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: radial-gradient(circle at 48% 28%, #bdecff, #75a8d2 45%, #1664af 95%);
+  box-shadow:
+    inset 0 1px 2px #fffa,
+    0 3px 14px #21101730;
+  border-radius: 50%;
+}
+.ml-avatar svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.1em 0.1em #1020304f);
+}
+.ml-account strong {
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  text-shadow: 0 1px 6px #19060448;
+}
+.ml-entry {
+  position: relative;
+  width: clamp(188px, 23cqh, 226px);
+  border-radius: 36px;
+  box-shadow:
+    inset 0 1px 1px #fff5,
+    inset 0 -1px 1px #fff2,
+    0 3px 16px #1a080f12;
+  background: #fffbf435;
+}
+.ml-entry:focus-within {
+  box-shadow:
+    0 0 0 2.5px #ffffffa6,
+    0 2px 16px #33101a28;
+}
+#mac #guest-code {
+  cursor: text;
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 0 43px 0 16px;
+  height: clamp(36px, 4.45cqh, 43px);
+  border-radius: 40px;
+  color: #fff;
+  width: 100%;
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#guest-code::placeholder {
+  letter-spacing: 0;
+  color: #fff;
+  opacity: 0.95;
+  font-size: 14px;
+  font-weight: 480;
+}
+.ml-help {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  height: 44px;
+  width: 44px;
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+}
+.ml-help span {
+  display: grid;
+  place-items: center;
+  font:
+    600 12px/1 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.35px solid currentColor;
+}
+.ml-help:hover span,
+.ml-help[aria-expanded='true'] span {
+  background: white;
+  color: #813118;
+}
+.ml-account p {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+#guest-hint {
+  width: 1em;
+  font-size: min(22cqh, 21cqw, 190px);
+  left: calc(50% + max(14cqw, 144px));
+  bottom: 11%;
+  transform: rotate(6deg);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #guest-hint:not([hidden]) {
+    animation: pin-note 0.35s cubic-bezier(0.22, 0.82, 0.38, 1.18);
+  }
+  @keyframes pin-note {
+    from {
+      opacity: 0;
+      transform: translate(25%, -16%) rotate(18deg) scale(0.78);
+    }
+  }
+}
+@container (aspect-ratio < 1.2) {
+  .ml-account {
+    bottom: max(10%, env(safe-area-inset-bottom));
+  }
+  #guest-hint {
+    font-size: min(19cqh, 38cqw);
+    bottom: auto;
+    top: 39%;
+    left: calc(50% - 0.46em);
+  }
+  .ml-clock {
+    top: 14%;
+  }
+}
+@container (height < 590px) {
+  .ml-clock svg {
+    display: none;
+  }
+  .ml-account {
+    bottom: 7%;
+    gap: 0.4em;
+  }
+  .ml-avatar {
+    width: 54px;
+  }
+  .ml-clock {
+    top: 9%;
+  }
+}
+@container (height < 590px) and (aspect-ratio < 1.2) {
+  .ml-avatar {
+    display: none;
+  }
+  #guest-hint {
+    top: 35%;
+    font-size: min(27cqh, 34cqw);
+  }
+  .ml-clock {
+    top: 6%;
+    font-size: min(3.6cqh, 4.2cqw);
+  }
+  .ml-clock b {
+    font-size: 17cqh;
+  }
+}
+@container (height < 370px) {
+  .ml-avatar {
+    display: none;
+  }
+  .ml-clock {
+    top: 6%;
+  }
+}
+@container (height < 280px) {
+  .ml-clock {
+    display: none;
+  }
+  .ml-account {
+    bottom: 15%;
+  }
+}

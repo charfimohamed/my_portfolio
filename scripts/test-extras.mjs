@@ -47,6 +47,9 @@ export async function macInteractions(page, url) {
   const route = (hash) => page.waitForURL((target) => target.hash === hash);
   await page.goto(url + '#intro');
   await at('#loader').waitFor({ state: 'hidden', timeout: 18000 });
+  await click('.ml-help');
+  await click('#guest-hint');
+  await at('#mac:not(.mc-locked) #mac-dock').waitFor();
   const icon = at('[data-launch=projects]');
   const box = await icon.boundingBox();
   const x = box.x + box.width / 2,

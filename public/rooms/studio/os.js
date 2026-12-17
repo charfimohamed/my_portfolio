@@ -3,6 +3,8 @@ import { journey, shelves } from '/four/content.js';
 import { soundtrack } from '/four/audio.js';
 import { createDesktop } from './mac.js';
 import { welcome } from './welcome.js';
+import { guestLock } from './lock.js';
+import { mountStillScreen } from './still-screen.js';
 
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage'),
@@ -56,6 +58,18 @@ const desktop = createDesktop({
   explore: route,
 });
 const exhibit = showcase({ world, desktop, reduced, voice, route, record });
+const lock = guestLock(
+  screen,
+  reduced,
+  () => route('home'),
+  () => {
+    if (searchPending) {
+      searchPending = false;
+      desktop.search();
+    } else voice.start();
+  },
+);
+mountStillScreen();
 let current = 'home';
 const aliases = {
   gallery: 'intro',
@@ -136,6 +150,8 @@ function route(request, { history = false, sound, initial = false, search = fals
       return;
     }
   }
+  // A shared app or résumé link should open the requested content directly.
+  if (path !== 'home' && path !== 'intro') lock.release(false);
   record(path, legacy, history && !legacy);
   const wasInMac = inMac;
   inMac = path !== 'home';
@@ -153,6 +169,7 @@ function route(request, { history = false, sound, initial = false, search = fals
     if (!initial) $('main').focus({ preventScroll: true });
   }
   if (!inMac) {
+    lock.sync(false, false);
     voice.pause();
     voice.sound(false);
     screen.classList.remove('mc-live');
@@ -160,7 +177,7 @@ function route(request, { history = false, sound, initial = false, search = fals
   }
   if (!wasInMac) {
     if (sound !== undefined) voice.sound(sound);
-    if (!initial && !history && !search && key === 'intro') voice.start();
+    if (!initial && !history && !search && key === 'intro' && !lock.locked) voice.start();
     arrival = performance.now();
     settled = initial || history || reduced.matches || !world.enabled;
     if (settled && !initial) world.render(approach, arrival, 1.85, 0);
@@ -168,9 +185,10 @@ function route(request, { history = false, sound, initial = false, search = fals
     screen.inert = !settled;
   }
   destination = path;
+  lock.sync(true, settled);
   if (settled) {
-    desktop.show(destination);
-    if (searchPending) desktop.search();
+    if (!lock.locked) desktop.show(destination);
+    if (searchPending && !lock.locked) desktop.search();
   }
 }
 let lastDeskFrame = -Infinity;
@@ -207,12 +225,11 @@ function frame(now) {
     }
     world.render(approach, now, 1.85, 0);
     settled = true;
-    screen.classList.add('mc-live');
-    screen.inert = false;
+    lock.settle();
     if (destination !== 'intro') desktop.show(destination);
-    if (searchPending) desktop.search();
+    if (searchPending && !lock.locked) desktop.search();
   }
-  desktop.draw(now, energy, story);
+  if (!lock.locked) desktop.draw(now, energy, story);
 }
 const tools = document.createElement('div');
 tools.className = 'desk-tools';
@@ -257,6 +274,7 @@ document.addEventListener('keydown', (e) => {
     exhibit.keydown(e);
     return;
   }
+  if (lock.keydown(e)) return;
   if (
     !(inMac && (!settled || screen.classList.contains('ms-open'))) &&
     !e.repeat &&
