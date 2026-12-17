@@ -1,20 +1,20 @@
-// Mohamed’s AI voice clone. Cue times are in seconds, envelope samples every 50 ms.
+// Kokoro narrator. Cue times are in seconds, envelope samples every 50 ms.
 export const welcome = {
   src: '/rooms/studio/welcome.mp3',
-  duration: 11.644626,
+  duration: 12.208141,
   // Start in the pause before the last line if the introduction played at the desk.
-  handoff: 10.139,
+  handoff: 10.608,
   cues: [
-    [0.106, 'Hey, I’m Mohamed Charfi.'],
-    [1.81, 'Well… technically, I’m his AI voice.'],
-    [4.183, 'He has this habit of taking things apart'],
-    [6.242, 'just to see how they work.'],
-    [7.681, 'Then he builds his own version.'],
-    [9.284, 'Like this Mac.'],
-    [10.1, ''],
-    [10.422, 'I’ll let you explore.'],
-    [11.645, ''],
+    [0.13, 'Hey, I’m Mohamed Charfi.'],
+    [1.826, 'Well… technically, I’m his AI voice.'],
+    [4.076, 'He has this habit of taking things apart'],
+    [6.192, 'just to see how they work.'],
+    [7.805, 'Then he builds his own version.'],
+    [9.6, 'Like this Mac.'],
+    [10.553, ''],
+    [10.859, 'I’ll let you explore.'],
+    [12.208, ''],
   ],
   envelope:
-    '0014ffffa0afffffffffbfff97ff874200019ffffb75216fa7faeffff9bfffffcfffffcffffa942000033ffffdefc7efcffbbf87fddff9effdf9dfff76218bfd7dec9fffffeffefffc84210011cffffcffcbffeffffffffffe95100007ffd67ffafffea6410000014ffffcaefe9b49fff93111000',
+    '0007fffcfffffffffffbfdffd76da86100000ffff9bcfa5fc7ffdffffd7fffffffaefea8bb82000000efffcffeccfffdffa5bff6ffd4fffdfa79ffea54216ffe8ffddfffffffffffffd9254210003fffffbfffadfeccffff9fffccb9751000009fff9dffdffffd855310000008ffffdfff9f9affffeb852000000',
 };
