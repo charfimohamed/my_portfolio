@@ -43,7 +43,9 @@ Netlify builds the main branch using the settings in [netlify.toml](netlify.toml
 3. Run `npm run preview -- --port 4322` to [review the build](http://127.0.0.1:4322/). Check the opening with and without audio. Try the desktop on an actual phone before launch.
 4. Serve only the contents of `dist/` at the root of [mohamedcharfi.com](https://mohamedcharfi.com/) over HTTPS. Keep directory indexes enabled for old links and use `404.html` for missing pages. Hashed files under `/assets/` can use long-lived immutable caching. Revalidate HTML and stable filenames including the PDF. Publish new assets before the new homepage so existing tabs can finish loading modules.
 
-The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The introduction, clue, welcome and Developer Mode share a prerecorded Kokoro narrator. The voice blends Puck (39%), Fenrir (32%), Liam (19%) and Eric (10%). The website needs no speech service at runtime.
+The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The website plays prerecorded audio and needs no speech service at runtime.
+
+For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4** with 50% stability, 78% similarity and automatic language detection. Export MP3 at 44.1 kHz and 128 kbps. The current introduction, unlock line and Developer Mode each use the second take.
 
 ## Where to make updates
 
