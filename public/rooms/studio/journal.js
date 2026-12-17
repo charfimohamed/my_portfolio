@@ -3,8 +3,8 @@ import { journalSketch } from './journal-sketch.js';
 import { guestCode } from './lock.js';
 
 // The opening and clue share one recording so the pause between them is
-// independent of network speed. Seek into the silence before “I wrote…”.
-const clueAt = 11.985;
+// independent of network speed. Seek into the silence before “The code’s…”.
+const clueAt = 12.785;
 const copyLabel =
   '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg> Copy &amp; unlock';
 const hintIcon =

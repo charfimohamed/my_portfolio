@@ -45,7 +45,7 @@ Netlify builds the main branch using the settings in [netlify.toml](netlify.toml
 
 The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The website plays prerecorded audio and needs no speech service at runtime.
 
-For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4** with 50% stability, 78% similarity and automatic language detection. Export MP3 at 44.1 kHz and 128 kbps. The current introduction, unlock line and Developer Mode each use the second take.
+For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4**. Use 100% stability, 100% similarity and English as the language override. Export MP3 at 44.1 kHz and 128 kbps. The current introduction, unlock line and Developer Mode each use the second take.
 
 ## Where to make updates
 

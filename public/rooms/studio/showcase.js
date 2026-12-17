@@ -83,6 +83,8 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
     };
     const speak = () => {
       if (document.hidden || heard || aside || !voice.enabled || version !== token) return;
+      // The voice points to a control that's absent in the Terminal fallback.
+      if (!page.querySelector('#explode')) return;
       const clip = new Audio('/rooms/studio/inside.mp3');
       clip.volume = voice.volume;
       aside = clip;
@@ -103,7 +105,6 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
     };
     syncSound();
     root.insertBefore(audioButton, page);
-    if (voice.enabled) narrationTimer = setTimeout(speak, 730);
     root.focus({ preventScroll: true });
     if (!reduced.matches) root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
     function cue(dir = 1) {
@@ -123,6 +124,7 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
         cue,
         root,
       });
+      if (voice.enabled) narrationTimer = setTimeout(speak, 730);
     } catch (e) {
       console.warn('Unable to open this view.', e);
       page.innerHTML = '<button class="ex-retry">Try again</button>';
