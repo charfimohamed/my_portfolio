@@ -11,9 +11,11 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
     version = 0,
     origin,
     originalFocus,
+    narrationTimer,
     aside,
     heard = false;
   function stopAside() {
+    clearTimeout(narrationTimer);
     if (!aside) return;
     aside.pause();
     aside = null;
@@ -80,13 +82,18 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
       audioButton.setAttribute('aria-pressed', voice.enabled);
     };
     const speak = () => {
-      if (document.hidden || heard || !voice.enabled || version !== token) return;
+      if (document.hidden || heard || aside || !voice.enabled || version !== token) return;
       const clip = new Audio('/rooms/studio/inside.mp3');
+      clip.volume = voice.volume;
       aside = clip;
       clip
         .play()
-        .then(() => { heard = true; })
-        .catch(() => {});
+        .then(() => {
+          if (aside === clip) heard = true;
+        })
+        .catch(() => {
+          if (aside === clip) aside = null;
+        });
     };
     audioButton.onclick = () => {
       document.querySelector('#speaker').click();
@@ -96,7 +103,7 @@ export function showcase({ world, desktop, reduced, voice, route, record }) {
     };
     syncSound();
     root.insertBefore(audioButton, page);
-    if (voice.enabled) setTimeout(speak, 730);
+    if (voice.enabled) narrationTimer = setTimeout(speak, 730);
     root.focus({ preventScroll: true });
     if (!reduced.matches) root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
     function cue(dir = 1) {

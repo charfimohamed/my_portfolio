@@ -41,7 +41,7 @@ Netlify builds the main branch using the settings in [netlify.toml](netlify.toml
 3. Run `npm run preview -- --port 4322` to [review the build](http://127.0.0.1:4322/). Check the opening with and without audio. Try the desktop on an actual phone before launch.
 4. Serve only the contents of `dist/` at the root of [mohamedcharfi.com](https://mohamedcharfi.com/) over HTTPS. Keep directory indexes enabled for old links and use `404.html` for missing pages. Hashed files under `/assets/` can use long-lived immutable caching. Revalidate HTML and stable filenames including the PDF. Publish new assets before the new homepage so existing tabs can finish loading modules.
 
-The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The welcome uses a temporary synthetic voice. The website needs no speech service at runtime.
+The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The clue, welcome and Developer Mode use prerecorded narration made with Mohamed’s ElevenLabs voice clone. The website needs no speech service at runtime.
 
 ## Where to make updates
 
