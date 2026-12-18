@@ -26,13 +26,17 @@ export const shelves = {
       'aura',
       'Aura Home',
       'Smart home · 3D',
-      'I made a miniature of my apartment. Tapping a lamp in the model lets me switch on its real counterpart.',
+      'I built a 3D model of my apartment for a wall tablet and my iOS app. Tap a lamp in either one and the home server I set up switches it on.',
+      null,
+      'https://www.youtube.com/watch?v=J3q-MDLYxr0',
     ),
     entry(
       'bot',
       'Aura Bot',
       'Desktop & mobile',
       'An assistant I can use at my desk or on my phone. It brings conversations, voice calls and recurring tasks into one workspace.',
+      null,
+      'https://www.youtube.com/watch?v=l80bxRxM4zA',
     ),
     entry(
       'editor',

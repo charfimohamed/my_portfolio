@@ -21,12 +21,14 @@ export async function extras(page, url) {
   const projects = find('[data-window=projects]');
   const title = projects.locator('.sf-detail h2');
   assert.equal(await title.innerText(), 'Frame by frame');
+  assert.equal(await projects.locator('.sf-detail .sf-links a, .sf-detail .sf-play').count(), 0);
 
   await projects.locator('[data-sf=home]').click();
   await projects.locator('[data-project=aura]').click();
   await route('#projects/aura');
   assert.equal(await title.innerText(), 'Aura Home');
-  assert.equal(await projects.locator('.sf-detail .sf-links a, .sf-detail .sf-play').count(), 0);
+  assert.equal(await projects.locator('.sf-detail .sf-links a').innerText(), 'YouTube');
+  assert.equal(await projects.locator('.sf-detail [data-play=aura]').isVisible(), true);
 
   await find('.mc-bar [data-action=developer]').click();
   await route('#developer');

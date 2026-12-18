@@ -506,6 +506,8 @@ body.dusk [data-window='projects'] {
   background: linear-gradient(0deg, #0007, transparent 45%);
 }
 .sf-art .sf-play {
+  /* The draggable model canvas is mounted after this button. */
+  z-index: 1;
   margin-bottom: clamp(16px, 2.7cqw, 44px);
 }
 .sf-links:not(:empty) {

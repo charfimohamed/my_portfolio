@@ -105,7 +105,7 @@ async function checkProjects(page) {
     await home.click();
     await route(page, '#projects');
   }
-  assert.deepEqual({ repos, videos, websites }, { repos: 13, videos: 5, websites: 3 });
+  assert.deepEqual({ repos, videos, websites }, { repos: 13, videos: 7, websites: 3 });
   console.log(
     `Checked ${ids.length} project routes, descriptions, covers and ${destinations.size} external links`,
   );
@@ -186,7 +186,7 @@ async function projectBrowser(page, url) {
   await tool('home').click();
   const cards = projects.locator('.sf-library [data-project]');
   for (const [name, count] of [
-    ['Videos', 5],
+    ['Videos', 7],
     ['GitHub', 13],
     ['Live demos', 2],
     ['All', 25],
@@ -211,12 +211,27 @@ async function projectBrowser(page, url) {
     'Preserve scroll across tabs',
   );
   await tool('home').click();
+  const auraDemos = { aura: 'J3q-MDLYxr0', bot: 'l80bxRxM4zA' };
   await projects.locator('.sf-banner .sf-play').click();
   await frame.contentFrame().getByText('Demo loaded').waitFor();
-  assert.equal(requests.at(-1).pathname, '/embed/Mg1aony7VM0');
+  assert.equal(requests.at(-1).pathname, '/embed/' + auraDemos.aura);
   await tool('back').click();
   await stopped();
-  await route(page, '#projects/journey-planner');
+  await route(page, '#projects/aura');
+
+  // A mounted 3D canvas must leave the play button clickable.
+  for (const [id, videoId] of Object.entries(auraDemos)) {
+    await tool('home').click();
+    await projects.locator(`[data-project="${id}"]`).click();
+    await route(page, '#projects/' + id);
+    await projects.locator('.sf-art canvas').waitFor();
+    assert.equal(await link.getAttribute('href'), 'https://www.youtube.com/watch?v=' + videoId);
+    const embed = await play();
+    assert.equal(embed.origin, 'https://www.youtube-nocookie.com');
+    assert.equal(embed.pathname, '/embed/' + videoId);
+    await tool('done').click();
+    await stopped();
+  }
 }
 
 async function desktop(page, url) {
@@ -549,7 +564,9 @@ async function landscape(page, url) {
   await page.goto(url + '#projects/aura/lamp');
   await route(page, '#projects/aura');
   assert.equal(await detail.locator('h2').innerText(), 'Aura Home');
-  assert.equal(await detail.locator('.sf-links a, .sf-play').count(), 0);
+  assert.equal(await detail.locator('.sf-links a').innerText(), 'YouTube');
+  assert.equal(await detail.locator('[data-play=aura]').isVisible(), true);
+  assert.equal(await projects.locator('iframe').count(), 0);
 }
 
 async function run(browser, url, test, options) {
