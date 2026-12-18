@@ -1,0 +1,86 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:03.485
+This is tCHu, a two-player
+railway game I built with
+
+2
+00:00:03.505 --> 00:00:06.020
+Omar in our first year at EPFL.
+
+3
+00:00:07.412 --> 00:00:09.792
+We wrote it in Java so we
+could play each other from
+
+4
+00:00:09.812 --> 00:00:11.607
+two different computers.
+
+5
+00:00:12.718 --> 00:00:15.778
+The idea is to build a
+railway across Switzerland.
+
+6
+00:00:15.798 --> 00:00:19.513
+Each player gets secret tickets
+with cities they need to connect.
+
+7
+00:00:20.665 --> 00:00:23.605
+You collect coloured cards,
+then spend them to claim a stretch of
+
+8
+00:00:23.625 --> 00:00:27.500
+track. Both players see the
+trains appear on their map.
+
+9
+00:00:28.652 --> 00:00:31.832
+Once you have a few tickets,
+it gets surprisingly hard to tell which
+
+10
+00:00:31.852 --> 00:00:34.767
+journeys you've finished.
+So we added a little check.
+
+11
+00:00:36.398 --> 00:00:38.593
+Take this one. Geneva to Bern.
+
+12
+00:00:38.798 --> 00:00:42.753
+It's worth eight points if I connect
+them. If I don't, I lose eight.
+
+13
+00:00:44.305 --> 00:00:47.620
+I've already got Geneva to
+Lausanne, and Fribourg to Bern.
+
+14
+00:00:47.825 --> 00:00:49.300
+See the gap in the middle?
+
+15
+00:00:50.452 --> 00:00:53.207
+Three red cards will do it.
+Watch the ticket.
+
+16
+00:00:54.862 --> 00:00:58.817
+Our code follows the tracks I own,
+all the way from Geneva to Bern.
+
+17
+00:00:59.022 --> 00:01:00.577
+And there it is. Fini!
+
+18
+00:01:02.412 --> 00:01:05.647
+Now I can focus on where Omar's
+about to put his next train.

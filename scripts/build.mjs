@@ -61,7 +61,7 @@ include('rooms/studio', [
 for (const [id, [url]] of Object.entries(films)) {
   if (!/^[a-z0-9-]+$/.test(id) || url !== `/rooms/studio/films/${id}.mp4`)
     throw new Error('Invalid movie path for ' + id);
-  include('rooms/studio/films', [id + '.mp4']);
+  include('rooms/studio/films', [id + '.mp4', id + '.vtt']);
 }
 include('vendor/three180', ['LICENSE']);
 include('fonts', [

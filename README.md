@@ -24,7 +24,7 @@ In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or dra
 
 **Watch demo** starts playback inside the window. **Done** returns to the project. The player loads only after a click and stops when the window closes or changes tabs. [MAYA](http://127.0.0.1:4321/#projects/category/maya) has five short descriptions without demos, screenshots or external links. The [EPFL collection](http://127.0.0.1:4321/#projects/category/epfl) includes seven student projects. You can rotate the objects on Aura Home and Aura Bot. For more shortcuts, open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
 
-To use a self-hosted video, place an MP4 at `public/rooms/studio/films/<project-id>.mp4` and add its site path and runtime to [films.js](public/rooms/studio/films.js). The build includes only listed films. A listed video replaces the YouTube player for that project.
+To use a self-hosted video, place the MP4 and its matching English WebVTT file at `public/rooms/studio/films/<project-id>.mp4` and `public/rooms/studio/films/<project-id>.vtt` and add its site path and runtime to [films.js](public/rooms/studio/films.js). The build includes only listed films. A listed video replaces the YouTube player for that project.
 
 ## Using the desktop
 

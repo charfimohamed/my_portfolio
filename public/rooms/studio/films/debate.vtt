@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:02.740
+I built ArgueMate at EPFL.
+
+2
+00:00:03.025 --> 00:00:05.965
+It's a web app where students
+learn to defend an opinion by
+
+3
+00:00:05.985 --> 00:00:07.620
+debating an AI.
+
+4
+00:00:08.425 --> 00:00:12.405
+In a classroom, you'd normally have
+to find two students who disagree.
+
+5
+00:00:12.425 --> 00:00:15.085
+I wanted every student
+to have a debate partner,
+
+6
+00:00:15.105 --> 00:00:16.780
+whatever answer they picked.
+
+7
+00:00:17.345 --> 00:00:21.885
+You start with a quiz, explain
+your choice, then the chat opens.
+
+8
+00:00:21.905 --> 00:00:25.460
+After the debate, you get to
+answer the same question again.
+
+9
+00:00:25.985 --> 00:00:29.392
+I wanted to see how the way
+we disagree affects learning.
+
+10
+00:00:29.412 --> 00:00:32.032
+So I gave the AI two
+different styles.
+
+11
+00:00:32.052 --> 00:00:34.298
+In one, it looks for common ground.
+
+12
+00:00:34.318 --> 00:00:36.940
+In the other, it tries
+to change your mind.
+
+13
+00:00:37.905 --> 00:00:39.165
+Let me show you.
+
+14
+00:00:39.185 --> 00:00:42.618
+Imagine you're a teacher putting
+together teams for a class project.
+
+15
+00:00:42.638 --> 00:00:46.007
+I'd pick pairs.
+It's harder for anyone to coast.
+
+16
+00:00:46.838 --> 00:00:48.765
+A collaborative partner might ask,
+
+17
+00:00:48.785 --> 00:00:52.687
+could we give everyone a specific
+job, even on a team of three?
+
+18
+00:00:53.618 --> 00:00:55.705
+A competitive one pushes back.
+
+19
+00:00:55.725 --> 00:00:58.505
+If you and your partner disagree
+the night before the deadline,
+
+20
+00:00:58.525 --> 00:01:00.213
+who breaks the tie?
+
+21
+00:01:01.072 --> 00:01:03.345
+That actually makes
+me rethink my answer.
+
+22
+00:01:03.365 --> 00:01:07.280
+I'd go with three, and ask the
+third person to test both ideas.
+
+23
+00:01:08.525 --> 00:01:10.025
+Here's what surprised me.
+
+24
+00:01:10.045 --> 00:01:14.078
+In our study, students spent
+longer debating the competitive AI.
+
+25
+00:01:14.098 --> 00:01:16.385
+But they felt a little more
+confident after talking to
+
+26
+00:01:16.405 --> 00:01:17.680
+the collaborative one.

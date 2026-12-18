@@ -1,0 +1,91 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:03.485
+In my first year at EPFL,
+I built a Java library
+
+2
+00:00:03.505 --> 00:00:04.900
+for encoding messages.
+
+3
+00:00:05.265 --> 00:00:08.525
+It was one of my first chances to
+turn something I'd learned on paper
+
+4
+00:00:08.545 --> 00:00:09.940
+into working code.
+
+5
+00:00:11.294 --> 00:00:14.114
+You give it a message,
+choose a method and a key,
+
+6
+00:00:14.134 --> 00:00:16.409
+and it gives you back
+the encoded text.
+
+7
+00:00:17.482 --> 00:00:19.717
+Here's a note I could've
+sent a classmate.
+
+8
+00:00:19.802 --> 00:00:24.077
+Meet me at EPFL for lunch. Let's
+run it through my original code.
+
+9
+00:00:25.351 --> 00:00:28.346
+I'll start with a Caesar cipher
+and set the key to three.
+
+10
+00:00:28.711 --> 00:00:33.226
+Watch the first letter on the wheel.
+‘m’ moves three places to ‘p’.
+
+11
+00:00:34.339 --> 00:00:36.614
+In Java, I'm actually adding numbers.
+
+12
+00:00:36.819 --> 00:00:40.694
+The lowercase ‘m’ is stored as a byte
+with the value one hundred and nine.
+
+13
+00:00:40.979 --> 00:00:43.814
+Add three, and you get
+one hundred and twelve.
+
+14
+00:00:44.688 --> 00:00:48.403
+See those two e’s in ‘meet’?
+They both became h’s.
+
+15
+00:00:48.608 --> 00:00:51.803
+That's what happens when every
+letter moves the same distance.
+
+16
+00:00:52.876 --> 00:00:54.871
+So I tried a repeating key.
+
+17
+00:00:54.956 --> 00:00:57.471
+One, two, three, then back to one.
+
+18
+00:00:57.836 --> 00:01:00.751
+Now the same two e’s
+give me a ‘g’ and an ‘h’.
+
+19
+00:01:01.945 --> 00:01:05.180
+And when I reverse those shifts,
+I get my lunch plans back.

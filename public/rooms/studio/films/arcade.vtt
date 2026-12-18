@@ -1,0 +1,103 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:04.420
+In my first semester at EPFL,
+I worked on Super Pac-Man.
+
+2
+00:00:04.465 --> 00:00:07.220
+It's a three-level maze
+game we built in Java.
+
+3
+00:00:07.945 --> 00:00:10.060
+We started with the
+school's game engine.
+
+4
+00:00:10.105 --> 00:00:12.405
+Our job was to make
+the maze playable,
+
+5
+00:00:12.425 --> 00:00:15.420
+from the way you turn a corner
+to how the ghosts chase you.
+
+6
+00:00:16.385 --> 00:00:19.220
+Here's a tiny detail that
+made a big difference.
+
+7
+00:00:19.265 --> 00:00:22.660
+What happens if I press the
+up arrow a little too early?
+
+8
+00:00:23.905 --> 00:00:27.285
+There's still a wall above me.
+If the game just ignores that key,
+
+9
+00:00:27.305 --> 00:00:28.340
+I'll miss the turn.
+
+10
+00:00:29.305 --> 00:00:31.420
+So we keep the direction I asked for.
+
+11
+00:00:31.545 --> 00:00:33.445
+You can see it right
+here in the code.
+
+12
+00:00:33.465 --> 00:00:36.180
+As soon as that path
+opens up, I turn.
+
+13
+00:00:36.945 --> 00:00:39.565
+We also gave the ghosts
+different ways to move.
+
+14
+00:00:39.585 --> 00:00:43.380
+Some wander around. Others follow
+me as soon as they spot me.
+
+15
+00:00:44.105 --> 00:00:47.820
+Then I pick up a coin. For ten
+seconds, I get to chase them.
+
+16
+00:00:49.355 --> 00:00:53.310
+We added a few surprises of our
+own, too. Water slows me down.
+
+17
+00:00:53.355 --> 00:00:56.430
+Fire costs me a life,
+even when I have that power.
+
+18
+00:00:57.155 --> 00:00:59.030
+And here's the end
+of my original run.
+
+19
+00:00:59.235 --> 00:01:02.990
+Three levels, twenty-one thousand
+four hundred and fifty points.
+
+20
+00:01:03.675 --> 00:01:07.135
+I still love that you can press a
+key a fraction of a second early,
+
+21
+00:01:07.155 --> 00:01:08.910
+and it just feels right.

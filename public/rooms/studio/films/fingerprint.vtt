@@ -1,0 +1,102 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:02.285
+This was my first Android app.
+
+2
+00:00:02.305 --> 00:00:04.645
+I built it during an
+internship in Tunis,
+
+3
+00:00:04.665 --> 00:00:08.540
+to help staff register customers
+without adding the same person twice.
+
+4
+00:00:09.305 --> 00:00:13.165
+There was a catch. You could type
+somebody's name two different ways.
+
+5
+00:00:13.185 --> 00:00:15.980
+So how would you know they
+were already on the list?
+
+6
+00:00:16.545 --> 00:00:18.965
+I connected the app to
+a fingerprint reader.
+
+7
+00:00:18.985 --> 00:00:22.100
+And I built the server that
+kept track of the registrations.
+
+8
+00:00:22.625 --> 00:00:24.885
+Let me show you how those
+pieces fit together.
+
+9
+00:00:24.905 --> 00:00:27.565
+I recreated the app on
+an Android emulator.
+
+10
+00:00:27.585 --> 00:00:31.420
+The scanner is simulated, and all
+the information here is made up.
+
+11
+00:00:32.715 --> 00:00:34.655
+I'll register Alex Demo.
+
+12
+00:00:34.675 --> 00:00:38.710
+I fill in the form, tap Add
+Fingerprint, and scan a finger.
+
+13
+00:00:39.235 --> 00:00:43.055
+The reader turns that scan into a
+set of features called a template.
+
+14
+00:00:43.075 --> 00:00:45.910
+The app checks it against
+the ones already on file.
+
+15
+00:00:46.675 --> 00:00:51.510
+No match. So I tap Add Customer,
+and the server saves Alex's record.
+
+16
+00:00:51.555 --> 00:00:52.310
+There he is.
+
+17
+00:00:54.145 --> 00:00:58.740
+Now I'll start again. This time,
+just the initial A, followed by Demo.
+
+18
+00:00:58.785 --> 00:00:59.780
+Same finger, though.
+
+19
+00:01:00.665 --> 00:01:05.260
+Watch what happens before I can even
+save. Fingerprint already registered.
+
+20
+00:01:06.225 --> 00:01:08.980
+Back on the list,
+there's still just one Alex.
+
+21
+00:01:09.105 --> 00:01:11.540
+That was the part I really
+wanted to get right.

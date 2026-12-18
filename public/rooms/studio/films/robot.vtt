@@ -1,0 +1,95 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:01.940
+This is Cellulo Pong.
+
+2
+00:00:02.145 --> 00:00:05.165
+It's a game we built at EPFL
+to turn a repetitive arm
+
+3
+00:00:05.185 --> 00:00:07.620
+exercise into a match
+between two people.
+
+4
+00:00:09.335 --> 00:00:12.475
+What I liked about Pong was that
+every time the ball came back,
+
+5
+00:00:12.495 --> 00:00:14.730
+you had a reason to
+reach one more time.
+
+6
+00:00:16.575 --> 00:00:19.890
+So we put three little robots
+on a table. You hold one.
+
+7
+00:00:20.015 --> 00:00:22.930
+I hold another. The third
+one? That's the ball.
+
+8
+00:00:24.565 --> 00:00:27.080
+We connected them to a
+game we built in Unity.
+
+9
+00:00:27.125 --> 00:00:31.080
+Watch the red player slide his robot
+forward. His paddle moves with him.
+
+10
+00:00:33.585 --> 00:00:34.845
+Here comes the return.
+
+11
+00:00:34.865 --> 00:00:37.805
+You can actually hear the little
+motors as the ball travels back
+
+12
+00:00:37.825 --> 00:00:39.100
+across the table.
+
+13
+00:00:39.200 --> 00:00:42.000
+[Robot motors whir]
+
+14
+00:00:42.675 --> 00:00:45.510
+One detail I love is how
+we programmed the bounce.
+
+15
+00:00:45.715 --> 00:00:49.110
+Move your paddle as you hit the ball,
+and you change the angle of the shot.
+
+16
+00:00:51.665 --> 00:00:53.325
+We also made a second mode.
+
+17
+00:00:53.345 --> 00:00:55.445
+Now the paddles move
+from side to side,
+
+18
+00:00:55.465 --> 00:00:57.380
+so you practise a different movement.
+
+19
+00:00:59.575 --> 00:01:01.315
+And the longer you
+keep the rally going,
+
+20
+00:01:01.335 --> 00:01:03.250
+the more times you
+get to practise it.

@@ -21,6 +21,7 @@ const mime = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".mp4": "video/mp4",
+  ".vtt": "text/vtt; charset=utf-8",
   ".mp3": "audio/mpeg",
   ".pdf": "application/pdf",
   ".bin": "application/octet-stream",

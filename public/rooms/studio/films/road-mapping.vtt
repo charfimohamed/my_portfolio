@@ -1,0 +1,92 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:03.365
+At EPFL, two classmates and I built
+
+2
+00:00:03.385 --> 00:00:06.060
+a tool that finds roads
+in satellite images.
+
+3
+00:00:07.220 --> 00:00:10.615
+The idea was to give someone
+updating a map a head start.
+
+4
+00:00:10.660 --> 00:00:13.040
+Instead of tracing
+every street by hand,
+
+5
+00:00:13.060 --> 00:00:15.800
+they could check the roads
+our software picked out.
+
+6
+00:00:16.615 --> 00:00:19.875
+We trained three different
+models on the same set of images.
+
+7
+00:00:19.895 --> 00:00:23.130
+For every pixel, each model
+had to answer one question.
+
+8
+00:00:23.415 --> 00:00:24.650
+Is this part of a road?
+
+9
+00:00:26.090 --> 00:00:29.725
+Here's my favorite example from our tests.
+Take a look at this street.
+
+10
+00:00:29.930 --> 00:00:32.125
+Now follow it up to the parked cars.
+
+11
+00:00:33.485 --> 00:00:35.600
+See that strip of
+pavement between the rows?
+
+12
+00:00:35.885 --> 00:00:38.800
+Two of our models drew a road
+right through the parking lot.
+
+13
+00:00:40.080 --> 00:00:43.540
+So we tried something simple.
+We averaged the three predictions,
+
+14
+00:00:43.560 --> 00:00:44.595
+pixel by pixel.
+
+15
+00:00:46.130 --> 00:00:50.245
+Watch that extra road disappear.
+The street beside it is still there.
+
+16
+00:00:51.470 --> 00:00:53.745
+You'd think we'd use that
+combination everywhere.
+
+17
+00:00:53.870 --> 00:00:57.450
+But when we compared the results
+across all fifty test images,
+
+18
+00:00:57.470 --> 00:00:59.745
+one model actually
+did better on its own.
+
+19
+00:01:01.105 --> 00:01:05.380
+LinkNet. And the funny thing is,
+it was also the smallest of the three.

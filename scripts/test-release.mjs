@@ -124,6 +124,20 @@ async function checkProjects(page) {
       const seconds = films[id][1].split(':').reduce((time, part) => 60 * time + Number(part), 0);
       assert(Math.abs((await player.evaluate((el) => el.duration)) - seconds) < 1, id);
       await player.evaluate((el) => {
+        el.textTracks[0].mode = 'showing';
+      });
+      await page.waitForFunction(() => {
+        const track = document.querySelector('.sf-player video track');
+        return track?.readyState >= 2;
+      });
+      const cues = await player.evaluate((el) =>
+        Array.from(el.textTracks[0].cues, (cue) => [cue.startTime, cue.endTime]),
+      );
+      assert(cues.length && cues.at(-1)[1] <= seconds, id + ' captions');
+      for (const [i, [start, end]] of cues.entries()) {
+        assert(start < end && (!i || cues[i - 1][1] <= start), id + ' caption timing');
+      }
+      await player.evaluate((el) => {
         el.currentTime = el.duration / 2;
       });
       await page.waitForFunction(() => !document.querySelector('.sf-player video')?.seeking);

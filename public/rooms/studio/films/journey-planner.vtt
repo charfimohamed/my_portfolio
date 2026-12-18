@@ -1,0 +1,88 @@
+WEBVTT
+
+1
+00:00:00.305 --> 00:00:03.485
+At EPFL, my team and I
+built a journey planner for
+
+2
+00:00:03.505 --> 00:00:06.500
+people taking public
+transport around Lausanne.
+
+3
+00:00:07.775 --> 00:00:10.515
+I wanted to know how much
+I could trust a connection.
+
+4
+00:00:10.535 --> 00:00:12.675
+Because a trip can
+look great on paper,
+
+5
+00:00:12.695 --> 00:00:14.330
+right up until you miss your train.
+
+6
+00:00:16.045 --> 00:00:18.825
+Here's how it works.
+I enter where I'm starting,
+
+7
+00:00:18.845 --> 00:00:21.120
+where I'm going,
+and when I need to be there.
+
+8
+00:00:22.755 --> 00:00:26.015
+Let's say I need to get to
+Lausanne-Flon by nine twenty-seven.
+
+9
+00:00:26.035 --> 00:00:29.150
+Our planner works backwards to
+find the latest I can leave.
+
+10
+00:00:30.585 --> 00:00:33.085
+Here's one route it found.
+At nine oh one,
+
+11
+00:00:33.105 --> 00:00:37.300
+I take the bus from Saint-Sulpice.
+I change to the metro at Bourdonnette.
+
+12
+00:00:38.735 --> 00:00:42.115
+Now watch the times.
+My bus gets in at nine twelve.
+
+13
+00:00:42.135 --> 00:00:44.370
+The metro leaves at nine fourteen.
+
+14
+00:00:45.405 --> 00:00:48.960
+If the bus is three minutes
+late… there goes my metro.
+
+15
+00:00:50.735 --> 00:00:54.355
+So we took over two and a half
+million records of past delays.
+
+16
+00:00:54.375 --> 00:00:58.290
+We used that history to estimate my
+chances of making each connection.
+
+17
+00:00:59.605 --> 00:01:02.745
+That's the part I care about.
+If I've got an exam that morning,
+
+18
+00:01:02.765 --> 00:01:04.760
+I might just take the earlier bus.

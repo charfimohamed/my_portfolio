@@ -295,6 +295,12 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
       embed.playsInline = true;
       embed.autoplay = true;
       embed.src = url.href;
+      const captions = document.createElement('track');
+      captions.kind = 'captions';
+      captions.label = 'English';
+      captions.srclang = 'en';
+      captions.src = url.pathname.replace(/\.mp4$/, '.vtt');
+      embed.append(captions);
     } else if (url.origin === 'https://www.youtube.com') {
       const id = url.searchParams.get('v');
       if (!/^[\w-]{11}$/.test(id)) return;
