@@ -24,8 +24,8 @@ const tool = (name, label, symbol = name) =>
   `<button data-sf="${name}" aria-label="${label}" title="${label}">${glyph(symbol)}</button>`;
 
 const duration = {
-  aura: '0:41',
-  bot: '1:13',
+  aura: '1:07',
+  bot: '1:25',
   'journey-planner': '6:42',
   robot: '1:23',
   tchu: '2:28',

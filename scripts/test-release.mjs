@@ -211,7 +211,7 @@ async function projectBrowser(page, url) {
     'Preserve scroll across tabs',
   );
   await tool('home').click();
-  const auraDemos = { aura: 'J3q-MDLYxr0', bot: 'GF5AN3qL0gY' };
+  const auraDemos = { aura: '-hBR72Wn830', bot: 'PKd_hJWxLY0' };
   await projects.locator('.sf-banner .sf-play').click();
   await frame.contentFrame().getByText('Demo loaded').waitFor();
   assert.equal(requests.at(-1).pathname, '/embed/' + auraDemos.aura);

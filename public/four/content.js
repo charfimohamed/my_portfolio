@@ -28,7 +28,7 @@ export const shelves = {
       'Smart home · 3D',
       'I built a 3D model of my apartment for a wall tablet and my iOS app. Tap a lamp in either one and the home server I set up switches it on.',
       null,
-      'https://www.youtube.com/watch?v=J3q-MDLYxr0',
+      'https://www.youtube.com/watch?v=-hBR72Wn830',
     ),
     entry(
       'bot',
@@ -36,7 +36,7 @@ export const shelves = {
       'Desktop & mobile',
       'An assistant I can use at my desk or on my phone. It brings conversations, voice calls and recurring tasks into one workspace.',
       null,
-      'https://www.youtube.com/watch?v=GF5AN3qL0gY',
+      'https://www.youtube.com/watch?v=PKd_hJWxLY0',
     ),
     entry(
       'editor',
