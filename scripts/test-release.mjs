@@ -1,3 +1,4 @@
+import { films } from '../public/rooms/studio/films.js';
 // Run against the finished static build, with an isolated Chrome profile.
 import { extras, macInteractions } from './test-extras.mjs';
 import { deskBudget } from '../public/rooms/studio/desk-budget.js';
@@ -10,6 +11,17 @@ import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
 
 const root = new URL('../', import.meta.url);
+const maya = ['investor-platform', 'data-room', 'reporting', 'crm', 'website'];
+const epfl = ['cipher', 'arcade', 'tchu', 'robot', 'road-mapping', 'journey-planner', 'debate'];
+const shortlist = ['aura', 'bot', ...maya, ...epfl, 'fingerprint'];
+const repos = [...epfl.filter((id) => id !== 'debate'), 'fingerprint'];
+const auraDemos = { aura: '-hBR72Wn830', bot: 'PKd_hJWxLY0' };
+const youtube = [...Object.keys(auraDemos), 'arcade', 'tchu', 'robot', 'journey-planner'].filter(
+  (id) => !films[id],
+);
+const videos = shortlist.filter((id) => films[id] || youtube.includes(id));
+const filters = { Videos: videos, GitHub: repos, MAYA: maya, EPFL: epfl, All: shortlist };
+for (const id of Object.keys(films)) assert(epfl.includes(id) || id === 'fingerprint', id);
 const app = (page, name) => page.locator(`[data-window="${name}"]`);
 const route = (page, hash) => page.waitForURL((url) => url.hash === hash);
 
@@ -58,12 +70,8 @@ async function checkProjects(page) {
   await cards.first().waitFor();
   // Take a snapshot of the IDs. Each navigation replaces the library.
   const ids = await cards.evaluateAll((items) => items.map((card) => card.dataset.project));
-  assert.equal(ids.length, 25, 'Expected the complete project collection');
-  assert.equal(new Set(ids).size, ids.length, 'Duplicate project cards');
+  assert.deepEqual(ids, shortlist, 'Expected the approved projects in shelf order');
   const destinations = new Set();
-  let repos = 0,
-    videos = 0,
-    websites = 0;
   for (const id of ids) {
     const card = projects.locator(`.sf-library button[data-project="${id}"]`);
     const title = await card.getAttribute('aria-label');
@@ -74,10 +82,17 @@ async function checkProjects(page) {
     await route(page, '#projects/' + id);
     assert.equal(await detail.locator('h2').textContent(), title, id);
     assert((await detail.locator('p').first().textContent()).trim(), `Missing description for ${id}`);
-    assert.equal(await projects.locator('iframe').count(), 0, `Demo loaded without a click for ${id}`);
+    assert.equal(await projects.locator('iframe, video').count(), 0, `Demo loaded without a click for ${id}`);
     const links = await detail.locator('.sf-links a').all();
-    assert(links.length <= 2, id);
-    let playable = false;
+    const expected = [];
+    if (repos.includes(id)) expected.push('GitHub');
+    if (youtube.includes(id)) expected.push('YouTube');
+    const labels = await detail.locator('.sf-links a').allTextContents();
+    assert.deepEqual(
+      labels.map((label) => label.trim()),
+      expected,
+      id,
+    );
     for (const link of links) {
       const target = new URL(await link.getAttribute('href'));
       assert.equal(target.protocol, 'https:', id);
@@ -88,24 +103,46 @@ async function checkProjects(page) {
       const label = (await link.textContent()).trim();
       if (target.hostname === 'github.com') {
         assert.equal(label, 'GitHub');
-        repos++;
+        assert(target.pathname.startsWith('/charfimohamed/'), id);
       } else if (target.hostname === 'www.youtube.com') {
         assert.equal(label, 'YouTube');
         assert(target.searchParams.has('v'), id);
-        playable = true;
-        videos++;
-      } else {
-        assert(['charfimohamed.github.io', 'maya-pci.com'].includes(target.hostname), id);
-        playable = target.hostname === 'charfimohamed.github.io';
-        assert.equal(label, playable ? 'Live demo' : 'Visit site');
-        websites++;
-      }
+      } else assert.fail('Unexpected project link for ' + id);
     }
-    assert.equal(await detail.locator('.sf-play:visible').count(), playable ? 1 : 0, id);
+    assert.equal(await detail.locator('.sf-play:visible').count(), Number(videos.includes(id)), id);
+    if (maya.includes(id)) {
+      assert.equal(await detail.locator('.sf-article a, .sf-article button, canvas').count(), 0, id);
+    }
+    if (films[id]) {
+      await detail.locator('.sf-play').click();
+      const player = projects.locator('video');
+      await player.waitFor();
+      await page.waitForFunction(() => {
+        const film = document.querySelector('.sf-player video');
+        return film?.videoWidth > 0 && film.currentTime > 0;
+      });
+      const seconds = films[id][1].split(':').reduce((time, part) => 60 * time + Number(part), 0);
+      assert(Math.abs((await player.evaluate((el) => el.duration)) - seconds) < 1, id);
+      await player.evaluate((el) => {
+        el.currentTime = el.duration / 2;
+      });
+      await page.waitForFunction(() => !document.querySelector('.sf-player video')?.seeking);
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-window="projects"] video');
+        return el?.readyState >= 2 || Boolean(el?.error);
+      });
+      const media = await player.evaluate((el) => ({
+        error: el.error?.message,
+        path: new URL(el.currentSrc || el.src, location.href).pathname,
+      }));
+      assert.equal(media.error, undefined, id + ' failed to decode');
+      assert.equal(media.path, films[id][0]);
+      await projects.locator('[data-sf=done]').click();
+      await player.waitFor({ state: 'detached' });
+    }
     await home.click();
     await route(page, '#projects');
   }
-  assert.deepEqual({ repos, videos, websites }, { repos: 13, videos: 7, websites: 3 });
   console.log(
     `Checked ${ids.length} project routes, descriptions, covers and ${destinations.size} external links`,
   );
@@ -114,7 +151,7 @@ async function checkProjects(page) {
 async function projectBrowser(page, url) {
   // Exercise the cross-origin frame lifecycle without relying on third-party servers.
   const requests = [];
-  await page.route(/^https:\/\/(?:www\.youtube-nocookie\.com|charfimohamed\.github\.io)\//, (intercept) => {
+  await page.route(/^https:\/\/www\.youtube-nocookie\.com\//, (intercept) => {
     requests.push(new URL(intercept.request().url()));
     return intercept.fulfill({ contentType: 'text/html', body: '<main>Demo loaded</main>' });
   });
@@ -131,21 +168,18 @@ async function projectBrowser(page, url) {
     return requests.at(-1);
   }
 
-  await page.goto(url + '#projects/journey-planner');
+  await page.goto(url + '#projects/aura');
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
   await projects.locator('.sf-detail h2').waitFor();
   assert.deepEqual(requests, [], 'Opening a project should not contact the player');
-  // Keep the original timestamp on the outbound link only. Seeking to it
-  // during startup stalls this video in the embedded player.
   const link = projects.locator('.sf-links a[href^="https://www.youtube.com/"]');
-  assert.equal(new URL(await link.getAttribute('href')).searchParams.get('t'), '122s');
   const video = await play();
   assert.equal(video.origin, 'https://www.youtube-nocookie.com');
-  assert.equal(video.pathname, '/embed/Mg1aony7VM0');
+  assert.equal(video.pathname, '/embed/' + auraDemos.aura);
   assert.equal(video.searchParams.has('start'), false);
   await tool('done').click();
   await stopped();
-  await route(page, '#projects/journey-planner');
+  await route(page, '#projects/aura');
 
   await play();
   await tool('new').click();
@@ -153,20 +187,19 @@ async function projectBrowser(page, url) {
   await stopped();
   const tabs = projects.locator('.sf-tab');
   assert.equal(await tabs.count(), 2);
-  await projects.locator('[data-project=movies]').click();
-  await route(page, '#projects/movies');
-  const site = await play();
-  assert.equal(site.href, 'https://charfimohamed.github.io/IMDb_ratings_analysis/');
+  await projects.locator('[data-project=bot]').click();
+  await route(page, '#projects/bot');
+  assert.equal((await play()).pathname, '/embed/' + auraDemos.bot);
   await tabs.first().click();
-  await route(page, '#projects/journey-planner');
+  await route(page, '#projects/aura');
   await stopped();
   await tabs.last().click();
-  await route(page, '#projects/movies');
+  await route(page, '#projects/bot');
   await stopped();
   await tool('back').click();
   await route(page, '#projects');
   await tool('forward').click();
-  await route(page, '#projects/movies');
+  await route(page, '#projects/bot');
   await stopped();
 
   await play();
@@ -174,7 +207,7 @@ async function projectBrowser(page, url) {
   await stopped();
   await projects.waitFor({ state: 'hidden' });
   await page.locator('[data-app=projects]').click();
-  await route(page, '#projects/movies');
+  await route(page, '#projects/bot');
   await projects.locator('.sf-detail h2').waitFor();
   await stopped();
   await play();
@@ -185,14 +218,18 @@ async function projectBrowser(page, url) {
   await page.locator('[data-app=projects]').click();
   await tool('home').click();
   const cards = projects.locator('.sf-library [data-project]');
-  for (const [name, count] of [
-    ['Videos', 7],
-    ['GitHub', 13],
-    ['Live demos', 2],
-    ['All', 25],
-  ]) {
+  for (const [name, expected] of Object.entries(filters)) {
     await projects.locator(`[data-filter="${name}"]`).click();
-    assert.equal(await cards.count(), count, name);
+    await route(
+      page,
+      ['MAYA', 'EPFL'].includes(name) ? '#projects/category/' + name.toLowerCase() : '#projects',
+    );
+    assert.deepEqual(
+      await cards.evaluateAll((items) => items.map((el) => el.dataset.project)),
+      expected,
+      name,
+    );
+    assert.equal(await projects.locator('.sf-section h3 span').innerText(), String(expected.length));
   }
   await projects.locator('[data-project=robot]').click({ button: 'right' });
   await page.locator('.mc-menu [data-action=sf-separate]').click();
@@ -211,7 +248,6 @@ async function projectBrowser(page, url) {
     'Preserve scroll across tabs',
   );
   await tool('home').click();
-  const auraDemos = { aura: '-hBR72Wn830', bot: 'PKd_hJWxLY0' };
   await projects.locator('.sf-banner .sf-play').click();
   await frame.contentFrame().getByText('Demo loaded').waitFor();
   assert.equal(requests.at(-1).pathname, '/embed/' + auraDemos.aura);
@@ -326,11 +362,13 @@ async function desktop(page, url) {
   await school.locator('.sc-flying').waitFor();
   await school.locator('.sc-flying').waitFor({ state: 'hidden', timeout: 14000 });
   assert.equal(await school.locator('h2').innerText(), 'Exchange in Denmark');
+  assert.equal(await school.locator('.sc-links a').count(), 0);
   await school.locator('[data-file="3"]').click();
   await school.locator('.sc-flying').waitFor();
   await page.keyboard.press('Escape');
   await school.locator('.sc-flying').waitFor({ state: 'hidden' });
   assert.equal(await school.locator('h2').innerText(), 'Communication Systems');
+  assert.equal(await school.locator('.sc-links a').getAttribute('href'), '#projects/category/epfl');
   await school.locator('[data-action=close]').click();
   await dock('finder');
   const finder = app(page, 'finder');
@@ -348,11 +386,16 @@ async function desktop(page, url) {
   const box = await work.locator('.sc-world').boundingBox();
   await page.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.45);
   await work.locator('.sc-flip[aria-pressed=true]').waitFor();
-  assert.match(await work.locator('p').innerText(), /publishing/);
+  assert.match(await work.locator('p').innerText(), /EPFL master’s thesis/);
   await work.locator('.sc-flip').click();
   await work.locator('.sc-flip[aria-pressed=false]').waitFor();
   await work.locator('a[href^="#projects/"]').first().click();
+  await route(page, '#projects/category/maya');
   const active = app(page, 'projects');
+  await active.locator('[data-filter=MAYA][aria-pressed=true]').waitFor();
+  assert.equal(await active.locator('.sf-library [data-project]').count(), maya.length);
+  await active.locator('[data-project=investor-platform]').click();
+  await route(page, '#projects/investor-platform');
   const heading = active.locator('.sf-detail h2');
   await heading.waitFor();
   const project = page.url();
@@ -365,14 +408,14 @@ async function desktop(page, url) {
   assert.notEqual(page.url(), project, 'After a Dock launch the arrow keys should navigate the app');
   await checkProjects(page);
   const search = active.locator('.mx-title input[type=search]');
-  await search.fill('Mistral');
+  await search.fill('ArgueMate');
   const match = active.locator('.sf-library [data-project]:visible');
   await match.nth(1).waitFor({ state: 'hidden' });
-  assert.equal(await match.getAttribute('data-project'), 'course');
+  assert.equal(await match.getAttribute('data-project'), 'debate');
   await search.press('Enter');
-  await route(page, '#projects/course');
+  await route(page, '#projects/debate');
   await active.locator('.sf-library').waitFor({ state: 'hidden' });
-  assert.equal(await heading.innerText(), 'Mistral Mind');
+  assert.equal(await heading.innerText(), 'ArgueMate');
   await page.locator('[data-menu=Window]').click();
   await page.locator('.mc-menu [data-action=left]').click();
   await page.locator('[data-window=projects][data-tile=left]').waitFor();
@@ -409,13 +452,13 @@ async function desktop(page, url) {
   ]);
   assert.deepEqual(await readFile(await download.path()), await readFile(new URL('dist/resume.pdf', root)));
   await page.locator('.mc-bar [data-action=search]').click();
-  await page.locator('.mc-search input').fill('Mistral');
+  await page.locator('.mc-search input').fill('ArgueMate');
   await page.keyboard.press('Enter');
-  await route(page, '#projects/course');
+  await route(page, '#projects/debate');
   await page.goBack();
   await route(page, '#resume');
   await page.goForward();
-  await route(page, '#projects/course');
+  await route(page, '#projects/debate');
   await heading.waitFor();
   await dock('settings');
   const wallpaper = app(page, 'settings').locator('[data-wallpaper][aria-pressed=false]').first();
@@ -508,7 +551,7 @@ async function mobile(page, url) {
   const projects = app(page, 'projects');
   const cards = projects.locator('.sf-library button[data-project]:visible');
   await cards.first().waitFor();
-  assert.equal(await cards.count(), 25);
+  assert.equal(await cards.count(), shortlist.length);
   const fits = await cards.evaluateAll((items) =>
     items.every((item) => {
       const rect = item.getBoundingClientRect();
@@ -542,8 +585,11 @@ async function mobile(page, url) {
 async function landscape(page, url) {
   await page.goto(url + '#projects/movies/demo');
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
-  await route(page, '#projects/movies');
+  await route(page, '#projects');
   const projects = app(page, 'projects');
+  await projects.locator('.sf-library').waitFor();
+  await page.goto(url + '#projects/bot/demo');
+  await route(page, '#projects/bot');
   const detail = projects.locator('.sf-detail');
   await detail.locator('.sf-links a').last().waitFor();
   for (const [width, height] of [
@@ -552,21 +598,28 @@ async function landscape(page, url) {
   ]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction((w) => innerWidth === w, width);
-    assert.equal(await detail.locator('.sf-links a:visible').count(), 2);
+    assert.equal(await detail.locator('.sf-links a:visible').count(), 1);
     assert.equal(await detail.locator('.sf-play').isVisible(), true);
     await projects.locator('[data-sf=home]').tap();
-    await projects.locator('[data-project=football]').tap();
-    await route(page, '#projects/football');
+    await projects.locator('[data-project=fingerprint]').tap();
+    await route(page, '#projects/fingerprint');
+    if (films.fingerprint) {
+      await detail.locator('.sf-play').tap();
+      await page.waitForFunction(() => document.querySelector('.sf-player video')?.currentTime > 0);
+      const box = await projects.locator('.sf-player video').boundingBox();
+      assert(box.width > 240 && box.height > 90 && box.y + box.height <= height + 1);
+      await projects.locator('[data-sf=done]').tap();
+    }
     await projects.locator('[data-sf=home]').tap();
-    await projects.locator('[data-project=movies]').tap();
-    await route(page, '#projects/movies');
+    await projects.locator('[data-project=bot]').tap();
+    await route(page, '#projects/bot');
   }
   await page.goto(url + '#projects/aura/lamp');
   await route(page, '#projects/aura');
   assert.equal(await detail.locator('h2').innerText(), 'Aura Home');
   assert.equal(await detail.locator('.sf-links a').innerText(), 'YouTube');
   assert.equal(await detail.locator('[data-play=aura]').isVisible(), true);
-  assert.equal(await projects.locator('iframe').count(), 0);
+  assert.equal(await projects.locator('iframe, video').count(), 0);
 }
 
 async function run(browser, url, test, options) {

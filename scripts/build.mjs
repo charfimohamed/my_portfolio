@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { films } from '../public/rooms/studio/films.js';
 import {
   chmodSync,
   existsSync,
@@ -50,7 +51,6 @@ include('rooms/studio', [
   'education-2-phone.jpg',
   'education-3-phone.jpg',
   // Also used by Finder previews and Spotlight.
-  'projects.jpg',
   'experience.jpg',
   'experience-2.jpg',
   'experience-3.jpg',
@@ -58,6 +58,11 @@ include('rooms/studio', [
   'experience-5.jpg',
   'experience-6.jpg',
 ]);
+for (const [id, [url]] of Object.entries(films)) {
+  if (!/^[a-z0-9-]+$/.test(id) || url !== `/rooms/studio/films/${id}.mp4`)
+    throw new Error('Invalid movie path for ' + id);
+  include('rooms/studio/films', [id + '.mp4']);
+}
 include('vendor/three180', ['LICENSE']);
 include('fonts', [
   'instrument-serif-LICENSE.txt',

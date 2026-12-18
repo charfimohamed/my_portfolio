@@ -13,14 +13,14 @@ export async function extras(page, url) {
   await find('.term-log').getByText('Aura Home', { exact: true }).waitFor();
   await prompt.press('ArrowUp');
   assert.equal(await prompt.inputValue(), 'cat aura');
-  await prompt.fill('open fil');
+  await prompt.fill('open inv');
   await prompt.press('Tab');
-  assert.equal((await prompt.inputValue()).trim(), 'open films');
+  assert.equal((await prompt.inputValue()).trim(), 'open investor-platform');
   await prompt.press('Enter');
-  await route('#projects/films');
+  await route('#projects/investor-platform');
   const projects = find('[data-window=projects]');
   const title = projects.locator('.sf-detail h2');
-  assert.equal(await title.innerText(), 'Frame by frame');
+  assert.equal(await title.innerText(), 'Investor platform');
   assert.equal(await projects.locator('.sf-detail .sf-links a, .sf-detail .sf-play').count(), 0);
 
   await projects.locator('[data-sf=home]').click();
@@ -95,7 +95,7 @@ export async function macInteractions(page, url) {
   await keys.press('Escape');
   await click('[data-app=finder]');
   await click('[data-location=documents]');
-  assert.equal(await at('.mc-item').count(), 26);
+  assert.equal(await at('.mc-item').count(), 16);
   await click('[data-visit=back]');
   assert.equal(await at('.mc-item').count(), 3);
   await click('[data-visit=forward]');
@@ -132,8 +132,8 @@ export async function macInteractions(page, url) {
   await keys.press('Alt+Shift+ArrowDown');
   await at('[data-window=contact]:not([data-tile])').waitFor();
   await click('.mc-bar [data-action=search]');
-  await at('.mc-search input').fill('Mistral');
-  await at('.ms-inspector strong').filter({ hasText: 'Mistral' }).waitFor();
+  await at('.mc-search input').fill('ArgueMate');
+  await at('.ms-inspector strong').filter({ hasText: 'ArgueMate' }).waitFor();
   await keys.press('Enter');
-  await route('#projects/course');
+  await route('#projects/debate');
 }

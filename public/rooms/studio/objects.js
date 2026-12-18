@@ -1,16 +1,12 @@
 import * as T from '/vendor/three180/three.module.min.js';
 import { makeLamp } from '/four/house/lamp.js';
-import { cover } from '../covers.js';
-import { objectModels, objectFinishes } from './table-objects.js';
+import { robot, objectFinishes } from './table-objects.js';
 
 // Colours from each cover. The footprint is the half-width, half-depth,
 // corner radius and horizontal offset of the base, in centimetres.
 const studies = {
   aura: { paper: 0x3c1719, light: 0x9a4224, base: [10, 10, 10, 0], height: 61, yaw: 0 },
   bot: { paper: 0x0b192c, light: 0x297094, base: [10, 7.5, 1, 0], height: 60, yaw: -0.39 },
-  editor: { paper: 0x102b26, light: 0x51997c, base: [14, 8.5, 1, 0], height: 53, yaw: 0.45 },
-  films: { paper: 0x311822, light: 0xac5032, base: [17.5, 8.5, 3, -2], height: 62, yaw: -0.64 },
-  portfolio: { paper: 0x102936, light: 0x539396, base: [14, 11, 1, 0], height: 63, yaw: -0.5 },
 };
 
 // Project the contact shadow onto the floor in the same pass as the backdrop.
@@ -115,7 +111,7 @@ function reflections(shader) {
   );
 }
 
-function build(scene, model, item, request, signal) {
+function build(scene, model, item) {
   const key = new T.DirectionalLight(0xffebd1, 2.2);
   const rim = new T.DirectionalLight(0xffe8c4, 3.6);
   key.position.set(-4, 5, 3);
@@ -147,32 +143,11 @@ function build(scene, model, item, request, signal) {
     model.add(pull);
     return (_, power) => lamp(power, 0, 0);
   }
-  let screen;
-  if (item.id === 'portfolio' || item.id === 'editor') {
-    const panel = document.createElement('canvas');
-    panel.width = 768;
-    panel.height = 444;
-    const map = new T.CanvasTexture(panel);
-    map.colorSpace = T.SRGBColorSpace;
-    screen = new T.MeshBasicMaterial({ map });
-    const image = new Image();
-    image.addEventListener(
-      'load',
-      () => {
-        const crop = item.id === 'portfolio' ? [403, 46, 157, 60] : [307, 0, 312, 180];
-        panel.getContext('2d').drawImage(image, ...crop, 0, 0, panel.width, panel.height);
-        map.needsUpdate = true;
-        request();
-      },
-      { signal },
-    );
-    image.src = cover(item);
-  }
-  const finishes = objectFinishes(screen);
+  const finishes = objectFinishes();
   for (const material of Object.values(finishes)) {
     if (material?.isMeshStandardMaterial) material.onBeforeCompile = reflections;
   }
-  return objectModels[item.id](model, finishes);
+  return robot(model, finishes);
 }
 
 let renderer, unmount;
@@ -207,7 +182,7 @@ export function mountObject(host, item, reduced) {
   scene.add(sweep, model);
   const controller = new AbortController();
   const { signal } = controller;
-  const animate = build(scene, model, item, request, signal);
+  const animate = build(scene, model, item);
   let frame,
     wake,
     last = 0,

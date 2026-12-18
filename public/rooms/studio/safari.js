@@ -1,3 +1,4 @@
+import { films } from './films.js';
 import { shelves } from '/four/content.js';
 import { cover } from '../covers.js';
 
@@ -12,11 +13,8 @@ const artwork = {
   new: 'M12 3v18M3 12h18',
   close: 'm6 6 12 12M18 6 6 18',
   video: 'M6 4Q6 2 8 3l13 8q1.6 1 0 2L8 21q-2 1-2-1Z',
-  live: 'M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0ZM12 2q-9 10 0 20 9-10 0-20ZM2 12h20',
   external: 'M5 19 19 5M5 5h14v14',
   check: 'M4 12l5.5 5.5L20 6',
-  zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M7 10h6m-3-3v6',
-  fit: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
 };
 const glyph = (name) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="${name === 'video' ? 'currentColor' : 'none'}" d="${artwork[name]}"/></svg>`;
@@ -30,25 +28,27 @@ const duration = {
   robot: '1:23',
   tchu: '2:28',
   arcade: '3:35',
-  fingerprint: '1:14',
 };
 const related = {
   Personal: 'More personal projects',
   MAYA: 'More at MAYA',
-  Data: 'More data projects',
-  Play: 'Games & music',
-  Research: 'More research',
+  EPFL: 'More from EPFL',
+  Internship: 'Other early projects',
 };
 const groups = Object.keys(shelves);
 const projects = Object.values(shelves).flat();
+const media = (item) => (films[item.id] ? ['Open video', films[item.id][0]] : item.site);
+const runtime = (item) => films[item.id]?.[1] ?? duration[item.id];
 const groupOf = (item) => groups.find((key) => shelves[key].includes(item));
 const project = (id) => projects.find((item) => item.id === id);
 const pathFor = (item) => 'projects/' + item.id;
-const videos = projects.filter((item) => duration[item.id]);
+const videos = projects.filter((item) => media(item) && runtime(item));
+const featured = videos.filter((item) => shelves.Personal.includes(item));
 const filters = {
   All: () => true,
   Videos: (item) => videos.includes(item),
-  'Live demos': (item) => item.site?.[0] === 'Live demo',
+  MAYA: (item) => shelves.MAYA.includes(item),
+  EPFL: (item) => shelves.EPFL.includes(item),
   GitHub: (item) => item.link?.[0] === 'GitHub',
 };
 const image = (item) => `<img draggable="false" alt="" src="${cover(item)}">`;
@@ -56,20 +56,18 @@ const outbound = ([label, url]) =>
   `<a href="${url}" target="_blank" rel="noopener noreferrer">${label === 'Watch demo' ? 'YouTube' : label}${glyph('external')}</a>`;
 
 function card(item) {
-  const time = duration[item.id];
-  const badge = item.site
-    ? `<span class="sf-badge">${time ? glyph('video') + time : glyph('live') + 'Live'}</span>`
-    : '';
+  const time = runtime(item);
+  const badge = media(item) ? `<span class="sf-badge">${glyph('video') + time}</span>` : '';
   return `<button class="sf-card" data-project="${item.id}" aria-label="${item.title}">
     <span class="sf-cover">${image(item)}${badge}</span><strong>${item.title}</strong><small>${item.company}</small>
   </button>`;
 }
 function playButton(item) {
-  const time = duration[item.id];
-  return `<button class="sf-play" data-play="${item.id}">${time ? glyph('video') + 'Watch demo' : glyph('live') + 'Open live demo'}${time ? `<small>${time}</small>` : ''}</button>`;
+  const time = runtime(item);
+  return `<button class="sf-play" data-play="${item.id}">${glyph('video')}Watch demo<small>${time}</small></button>`;
 }
 function feature(index) {
-  const item = videos[index];
+  const item = featured[index];
   return `<div class="sf-banner">
     ${image(item)}
     <div class="sf-heading">
@@ -78,7 +76,7 @@ function feature(index) {
       ${playButton(item)}
     </div>
     <div class="sf-pager">${tool('prev', 'Previous video', 'back')}
-      ${videos.map((p, i) => `<button data-feature="${i}" aria-label="Feature ${p.title}" aria-pressed="${i === index}"></button>`).join('')}
+      ${featured.map((p, i) => `<button data-feature="${i}" aria-label="Feature ${p.title}" aria-pressed="${i === index}"></button>`).join('')}
       ${tool('next', 'Next video', 'forward')}
     </div>
   </div>`;
@@ -88,7 +86,7 @@ function library(page) {
   const items = projects.filter(
     (item) =>
       filters[page.filter](item) &&
-      [item.title, item.company, item.note, groupOf(item), item.link?.[0], item.site?.[0]]
+      [item.title, item.company, item.note, groupOf(item), item.link?.[0], media(item)?.[0]]
         .join(' ')
         .toLowerCase()
         .includes(query),
@@ -112,18 +110,19 @@ function library(page) {
 }
 function detail(item) {
   const group = groupOf(item);
+  const others = group === 'Internship' ? shelves.EPFL.slice(0, 3) : shelves[group];
   return `<div class="sf-detail">
     <div class="sf-article">
-      <div class="sf-art">${image(item)}${item.site ? playButton(item) : ''}</div>
+      <div class="sf-art">${image(item)}${media(item) ? playButton(item) : ''}</div>
       <div class="sf-info">
         <span>${item.company}</span>
         <h2>${item.title}</h2>
         <p>${item.note}</p>
-        <div class="sf-links">${[item.link, item.site].filter(Boolean).map(outbound).join('')}</div>
+        <div class="sf-links">${[item.link, !films[item.id] && item.site].filter(Boolean).map(outbound).join('')}</div>
       </div>
     </div>
     <div class="sf-section"><h3>${related[group]}</h3></div>
-    <div class="sf-grid">${shelves[group]
+    <div class="sf-grid">${others
       .filter((other) => other !== item)
       .map(card)
       .join('')}</div>
@@ -134,8 +133,8 @@ function detail(item) {
 // objects belong to the visible page and never keep running in another tab.
 function entry(path) {
   const [, id, category] = path.split('/');
-  const group = id === 'category' && groups.find((key) => key.toLowerCase() === category);
-  return { path, item: project(id), query: group || '', filter: 'All', feature: 0, scroll: 0 };
+  const group = id === 'category' && groups.find((key) => key.toLowerCase() === category && filters[key]);
+  return { path, item: project(id), query: '', filter: group || 'All', feature: 0, scroll: 0 };
 }
 const tabFor = (path = 'projects') => ({ entries: [entry(path)], index: 0 });
 const current = (tab) => tab.entries[tab.index];
@@ -178,7 +177,7 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
       document.activeElement === search || overview
         ? 'Search projects'
         : !player.hidden
-          ? new URL(page().item.site[1]).hostname.replace('www.', '')
+          ? new URL(media(page().item)[1], location.href).hostname.replace('www.', '')
           : page().item?.title || 'Search projects';
     const query = overview ? '' : page().query;
     if (search.value !== query) search.value = query;
@@ -189,7 +188,7 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
       .map((t, i) => {
         const item = current(t).item;
         return `<div class="sf-slot">
-        <button class="sf-tab" data-tab="${i}" aria-pressed="${t === tab}">${item ? image(item) : overview ? image(videos[current(t).feature]) : glyph('home')}
+        <button class="sf-tab" data-tab="${i}" aria-pressed="${t === tab}">${item ? image(item) : overview ? image(featured[current(t).feature]) : glyph('home')}
           <span>${item?.title || 'Start Page'}</span></button>
         ${tabs.length > 1 ? `<button data-close="${i}" aria-label="Close tab ${i + 1}">${glyph('close')}</button>` : ''}
       </div>`;
@@ -284,66 +283,50 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
     render();
   }
 
-  // The original dashboards have fixed-width charts. Scale the entire site
-  // to fit, with an actual-size option for reading labels on small screens.
-  const resize = new ResizeObserver(fitSite);
-  function fitSite() {
-    const site = player.querySelector('.sf-site');
-    if (!site || !site.clientWidth) return;
-    const zoom = player.querySelector('[data-sf=zoom]');
-    const actual = site.classList.contains('sf-actual');
-    const scale = Math.min(1, site.clientWidth / Number(site.dataset.width));
-    zoom.hidden = scale === 1;
-    zoom.title = actual ? 'Fit to window' : 'Actual size';
-    zoom.setAttribute('aria-label', zoom.title);
-    zoom.innerHTML = glyph(actual ? 'fit' : 'zoom');
-    site.style.setProperty('--fit', actual ? '1' : String(scale));
-  }
-  // Use only the published demo hosts from the project catalog. Keep an
-  // independent outbound link available even when a player is blocked.
   function play(item) {
-    if (!item.site) return;
+    if (!videos.includes(item)) return;
     if (page().item !== item) visit(pathFor(item));
-    const url = new URL(item.site[1]);
-    let src;
-    if (url.origin === 'https://www.youtube.com') {
+    const target = media(item);
+    const url = new URL(target[1], location.href);
+    let embed;
+    if (films[item.id] && url.origin === location.origin) {
+      embed = document.createElement('video');
+      embed.controls = true;
+      embed.playsInline = true;
+      embed.autoplay = true;
+      embed.src = url.href;
+    } else if (url.origin === 'https://www.youtube.com') {
       const id = url.searchParams.get('v');
       if (!/^[\w-]{11}$/.test(id)) return;
-      src = 'https://www.youtube-nocookie.com/embed/' + id + '?playsinline=1&autoplay=1';
-    } else if (url.origin === 'https://charfimohamed.github.io') src = url.href;
-    else return;
-    save();
-    const embed = document.createElement('iframe');
+      embed = document.createElement('iframe');
+      embed.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      embed.allowFullscreen = true;
+      embed.referrerPolicy = 'strict-origin-when-cross-origin';
+      embed.setAttribute(
+        'sandbox',
+        'allow-scripts allow-forms allow-same-origin allow-presentation allow-popups',
+      );
+      embed.src = 'https://www.youtube-nocookie.com/embed/' + id + '?playsinline=1&autoplay=1';
+      const offset = /^(\d+)s?$/.exec(url.searchParams.get('t'));
+      if (offset) embed.src += '&start=' + offset[1];
+    } else return;
     embed.title = item.title + ' demo';
-    embed.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    embed.allowFullscreen = true;
-    embed.referrerPolicy = 'strict-origin-when-cross-origin';
-    embed.setAttribute(
-      'sandbox',
-      'allow-scripts allow-forms allow-same-origin allow-presentation allow-popups',
-    );
-    embed.src = src;
-    const video = videos.includes(item);
-    player.toggleAttribute('data-video', video);
-    player.innerHTML = `<div class="sf-player-bar"><button data-sf="done">${glyph('back')} Done</button><strong>${item.title}</strong>${video ? '' : tool('zoom', 'Actual size')}${outbound(item.site)}</div>`;
+    save();
+    player.innerHTML = `<div class="sf-player-bar"><button data-sf="done">${glyph('back')} Done</button><strong>${item.title}</strong>${outbound(target)}</div>`;
     player.hidden = false;
     viewport.scrollTop = 0;
-    if (video) player.append(embed);
-    else {
-      const site = document.createElement('div');
-      site.className = 'sf-site';
-      site.dataset.width = item.id === 'football' ? '1400' : '860';
-      player.append(site);
-      fitSite();
-      site.append(embed);
-      resize.observe(site);
-    }
+    player.append(embed);
     toolbar();
     player.querySelector('button').focus({ preventScroll: true });
   }
   function stop() {
     if (player.hidden) return;
-    resize.disconnect();
+    const video = player.querySelector('video');
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
     player.replaceChildren();
     player.hidden = true;
     viewport.scrollTop = page().scroll;
@@ -381,7 +364,11 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
     }
   }
   function filter(value) {
-    if (overview || page().item || page().path !== 'projects') {
+    if (
+      overview ||
+      page().item ||
+      (page().path !== 'projects' && !page().path.startsWith('projects/category/'))
+    ) {
       push('projects');
       overview = false;
       navigate('projects');
@@ -415,7 +402,7 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
   function changeFeature(index) {
     const banner = viewport.querySelector('.sf-banner');
     const focused = document.activeElement.dataset.sf;
-    page().feature = (index + videos.length) % videos.length;
+    page().feature = (index + featured.length) % featured.length;
     banner.outerHTML = feature(page().feature);
     const selector = ['next', 'prev'].includes(focused)
       ? '[data-sf=' + focused + ']'
@@ -435,10 +422,6 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
     tabs: showTabs,
     share: copy,
     done,
-    zoom: () => {
-      player.querySelector('.sf-site').classList.toggle('sf-actual');
-      fitSite();
-    },
     prev: () => changeFeature(page().feature - 1),
     next: () => changeFeature(page().feature + 1),
   };
@@ -452,6 +435,15 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
     else if (data.play) play(project(data.play));
     else if (data.feature) changeFeature(Number(data.feature));
     else if (data.filter) {
+      const path = ['MAYA', 'EPFL'].includes(data.filter)
+        ? 'projects/category/' + data.filter.toLowerCase()
+        : 'projects';
+      if (page().path !== path) {
+        const query = page().query;
+        push(path);
+        page().query = query;
+        navigate(path);
+      }
       page().filter = data.filter;
       page().scroll = 0;
       render();
@@ -520,9 +512,7 @@ export function projectBrowser({ frame, navigate, reduced, world }) {
     return [
       ['Open', 'sf-open'],
       ['Open in New Tab', 'sf-separate'],
-      ...(selected.site
-        ? [[selected.site[0] === 'Live demo' ? 'Open Live Demo' : 'Watch Demo', 'sf-play']]
-        : []),
+      ...(media(selected) ? [['Watch Demo', 'sf-play']] : []),
       [],
       ['Copy Link', 'sf-link'],
     ];

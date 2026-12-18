@@ -6,9 +6,8 @@ export const roles = [
     tint: '#bd945b',
     paper: '#faf6eb',
     period: 'Sep 2025 – Present',
-    fields: ['Investor platform', 'Data room', 'AI reporting tools'],
-    detail: 'I built MAYA’s publishing tools and helped the team track deals and prepare reports.',
-    more: ['All MAYA projects', '#projects/category/maya'],
+    fields: ['Product engineering', 'Web and mobile', 'Applied AI'],
+    detail: 'My work spans web and mobile development. I also completed my EPFL master’s thesis here.',
   },
   {
     name: 'AMLD Africa',

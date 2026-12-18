@@ -12,9 +12,11 @@ Mohamed joined MAYA Private Capital Investments in Geneva in September 2025. He 
 
 ## [Projects](https://mohamedcharfi.com/#projects)
 
-At EPFL, Mohamed estimated the reliability of [Swiss train connections](https://mohamedcharfi.com/#projects/journey-planner) and compared methods for [mapping roads from satellite images](https://mohamedcharfi.com/#projects/road-mapping).
+Mohamed’s [EPFL projects](https://mohamedcharfi.com/#projects/category/epfl) include estimating the reliability of [Swiss public transport connections](https://mohamedcharfi.com/#projects/journey-planner) and comparing methods for [mapping roads from satellite images](https://mohamedcharfi.com/#projects/road-mapping).
 
-At MAYA, Mohamed built the investor platform, the investment data room and the public website. He also developed CRM features and tools for generating reports and documents with an AI assistant.
+His first Android app, [Fingerprint verification](https://mohamedcharfi.com/#projects/fingerprint), checked for duplicate registrations during his internship.
+
+His [work at MAYA](https://mohamedcharfi.com/#projects/category/maya) covers web and mobile development and applied AI.
 
 ## [Contact](https://mohamedcharfi.com/#contact)
 

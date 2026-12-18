@@ -159,12 +159,15 @@ function route(request, { history = false, sound, initial = false, search = fals
       : original.replace(/^rooms\//, '').replace(/^(projects\/[^/]+)\/(?:demo|lamp)\/?$/, '$1');
   const [name, ...parts] = normalized.split('/');
   const key = Object.hasOwn(aliases, name) ? aliases[name] : name;
-  const path = !Object.hasOwn(titles, key)
+  const retired = key === 'projects' && parts.length > 0 &&
+    !(parts[0] === 'category' && ['maya', 'epfl'].includes(parts[1])) &&
+    !collections.projects.some(item => item.id === parts[0]);
+  const path = retired ? 'projects' : !Object.hasOwn(titles, key)
     ? 'home'
     : Object.hasOwn(collections, key)
       ? [key, ...parts].join('/')
       : key;
-  const legacy = name === 'rooms' || name === 'gallery' || normalized !== original;
+  const legacy = retired || name === 'rooms' || name === 'gallery' || normalized !== original;
   if (key === 'developer') {
     if (initial) route('intro', { initial: true, history: true });
     record(path, legacy, history);

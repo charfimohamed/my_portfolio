@@ -17,7 +17,13 @@ const symbols = {
   pane: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M14 4v16"/>',
 };
 const picture = (id, item) =>
-  item.project ? cover(item.project) : id === 'resume' ? item.icon : '/rooms/studio/' + id + '.jpg';
+  item.project
+    ? cover(item.project)
+    : id === 'projects'
+      ? cover({ id: 'aura' })
+      : id === 'resume'
+        ? item.icon
+        : '/rooms/studio/' + id + '.jpg';
 const symbol = (name) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + symbols[name] + '</svg>';
 const fold = (s) =>
   s

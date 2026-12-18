@@ -104,8 +104,8 @@ export function mountTerminal(host, navigate) {
           ['ls', 'list apps'],
           ['ls projects', 'browse work'],
           ['open aura', 'open an app or project'],
-          ['cat films', 'read a project note'],
-          ['find java', 'search the collection'],
+          ['cat tchu', 'read a project note'],
+          ['find epfl', 'search the collection'],
           ['random', 'pick a project'],
           ['dev', 'inspect the desk'],
           ['history', 'recent commands'],
@@ -154,7 +154,7 @@ export function mountTerminal(host, navigate) {
           (p) => arg && [p.id, p.company, p.note, p.title].join(' ').toLowerCase().includes(arg),
         );
         if (hits.length) links(hits.map((p) => p.id));
-        else line(arg ? 'No projects found.' : 'Try find java', 'term-warn');
+        else line(arg ? 'No projects found.' : 'Try find epfl', 'term-warn');
         break;
       }
       case 'cat':

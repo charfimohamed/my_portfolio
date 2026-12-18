@@ -44,19 +44,14 @@ const notes = [
     links: [['Open Aura Home', 'projects/aura']],
   },
   {
-    name: 'Film edits',
-    preview: 'Frame by frame',
-    title: 'Frame by frame',
+    name: 'Back at EPFL',
+    preview: 'From Java to robotics',
+    title: 'My first year at EPFL',
     paragraphs: [
-      'How long does a shot last before the next cut?',
-      'I studied the timing of individual cuts in product films. Then I tried editing my own sequences to music.',
+      'In my first semester I wrote a Java library for secret messages. A few months later, I was laying railway tracks across Switzerland in a two-player game.',
+      'By my second year, I was playing Pong with a real robot as my paddle.',
     ],
-    illustration: `<svg class="mc-note-sketch" viewBox="0 0 172 76" aria-hidden="true">
-      <path fill="#ffe48a" d="M56 10q30 1 56-1l-1 31-54-1Z"/>
-      <path d="M5 11l47-1v30L6 41Zm111-1 50 1 1 29h-51ZM16 30l11-11 8 10 6-5 7 8M65 33l17-19 21 20M120 30l8-8 7 6 13-13 16 18"/>
-      <path d="M5 56h9l3-5 3 11 5-16 4 20 5-15 4 5h12l4-8 4 14 4-7 2 1h9l4-6 5 16 4-19 4 12 2-3h10l4-4 5 9 4-14 5 19 5-14 4 4h8l3-5 3 10 4-13 4 15 4-7h11"/>
-    </svg>`,
-    links: [['Open Frame by frame', 'projects/films']],
+    links: [['See my EPFL projects', 'projects/category/epfl']],
   },
 ];
 
@@ -96,7 +91,7 @@ export function mountNotes(host, navigate) {
         ${i === 1 ? '<div class="mc-note-group">Notes</div>' : ''}
         <button type="button" aria-controls="mc-note-page">
           <span class="mc-note-name"><b>${note.name}</b><span>${note.preview}</span></span>
-          ${i ? `<span class="mc-note-thumbnail" aria-hidden="true">${note.illustration}</span>` : ''}
+          ${i ? `<span class="mc-note-thumbnail" aria-hidden="true">${note.illustration || ''}</span>` : ''}
         </button>`,
         )
         .join('')}
@@ -128,7 +123,7 @@ export function mountNotes(host, navigate) {
       <div class="mc-note-place">Lausanne, Switzerland</div>
       <h2>${note.title}</h2>
       ${note.paragraphs.map((text) => `<p>${text}</p>`).join('')}
-      ${note.illustration}
+      ${note.illustration || ''}
       <div class="mc-note-links">
         ${note.links.map(([label, id]) => `<button type="button">${icons[id.split('/')[0]]}${label}</button>`).join('')}
       </div>

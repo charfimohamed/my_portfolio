@@ -20,6 +20,7 @@ const mime = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
+  ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".pdf": "application/pdf",
   ".bin": "application/octet-stream",
@@ -63,7 +64,7 @@ async function serve(req, res) {
     "Cache-Control": values.dist && pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
   };
   let range;
-  if (extension === ".mp3" || extension === ".pdf") {
+  if ([".mp3", ".mp4", ".pdf"].includes(extension)) {
     headers["Accept-Ranges"] = "bytes";
     // Unsupported range sets and requests with an unverifiable If-Range use the full file.
     const match = !req.headers["if-range"] && /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range?.trim() ?? "");

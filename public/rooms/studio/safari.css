@@ -531,7 +531,7 @@ body.dusk [data-window='projects'] {
   background: #080809;
   color: white;
 }
-.sf-player iframe {
+.sf-player :is(iframe, video) {
   width: 100%;
   flex: 1;
   min-height: 0;
@@ -561,44 +561,28 @@ body.dusk [data-window='projects'] {
   flex: 1;
   text-align: center;
 }
-.sf-player-bar [data-sf='zoom'] {
-  font-size: 17px;
-  padding-inline: 5px;
-}
 .sf-player:not([hidden]) + .sf-content {
   display: none;
 }
-.sf-site {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  min-height: 0;
-}
-.sf-site iframe {
-  width: calc(100% / var(--fit));
-  height: calc(100% / var(--fit));
-  transform: scale(var(--fit));
-  transform-origin: top left;
-}
 @container (aspect-ratio<1.18) {
-  .sf-player[data-video]:not([hidden]) {
+  .sf-player:not([hidden]) {
     flex: none;
   }
-  .sf-player[data-video] > iframe {
+  .sf-player > :is(iframe, video) {
     height: max(200px, 56.25cqw);
     flex: none;
   }
-  .sf-player[data-video]:not([hidden]) + .sf-content {
+  .sf-player:not([hidden]) + .sf-content {
     display: block;
     padding-top: 0;
   }
-  .sf-player[data-video]:not([hidden]) + .sf-content .sf-article {
+  .sf-player:not([hidden]) + .sf-content .sf-article {
     display: block;
   }
-  .sf-player[data-video]:not([hidden]) + .sf-content .sf-art {
+  .sf-player:not([hidden]) + .sf-content .sf-art {
     display: none;
   }
-  .sf-player[data-video]:not([hidden]) + .sf-content .sf-info {
+  .sf-player:not([hidden]) + .sf-content .sf-info {
     padding-bottom: 0;
   }
 }
@@ -812,6 +796,7 @@ body.dusk [data-window='projects'] {
 @container (width<360px) {
   .sf-filters button {
     font-size: 12px;
+    padding-inline:3px;
   }
   #mac .sf-address input {
     font-size: 14px;

@@ -20,13 +20,15 @@ In [Education](http://127.0.0.1:4321/#education), select **Exchange** to fly fro
 
 In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or drag its illustrated badge to turn it over. The eye button brings the badge closer. The illustrations were created for the portfolio.
 
-[Projects](http://127.0.0.1:4321/#projects) has a searchable start page. Press Enter to open the first match, or filter the collection by video, live demo or GitHub. On the desktop, right-click a card for **Open in New Tab**. Each tab remembers its history and scroll position. Use the two overlapping squares to switch tabs on a phone.
+[Projects](http://127.0.0.1:4321/#projects) has a searchable start page. Press Enter to open the first match, or filter the collection by video, MAYA, EPFL or GitHub. On the desktop, right-click a card for **Open in New Tab**. Each tab remembers its history and scroll position. Use the two overlapping squares to switch tabs on a phone.
 
-**Watch demo** plays a video inside the window. **Open live demo** loads the original site for [IMDb ratings](http://127.0.0.1:4321/#projects/movies) or [Football in numbers](http://127.0.0.1:4321/#projects/football). Use the magnifier to alternate between fitting the site and reading at full size. The player only connects to YouTube or GitHub Pages on request. **Done** closes it. Each project retains its own URL and any public links. Drag the objects on the five personal projects to rotate them. For more shortcuts open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+**Watch demo** starts playback inside the window. **Done** returns to the project. The player loads only after a click and stops when the window closes or changes tabs. [MAYA](http://127.0.0.1:4321/#projects/category/maya) has five short descriptions without demos, screenshots or external links. The [EPFL collection](http://127.0.0.1:4321/#projects/category/epfl) includes seven student projects. You can rotate the objects on Aura Home and Aura Bot. For more shortcuts, open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+
+To use a self-hosted video, place an MP4 at `public/rooms/studio/films/<project-id>.mp4` and add its site path and runtime to [films.js](public/rooms/studio/films.js). The build includes only listed films. A listed video replaces the YouTube player for that project.
 
 ## Using the desktop
 
-- In Finder, open **Documents** for the résumé and all 25 projects. Select an item and press Space to preview it. **Recents** reflects the current visit.
+- In Finder, open **Documents** for the résumé and all 15 projects. Select an item and press Space to preview it. **Recents** reflects the current visit.
 - Hover over the green window button to see tiling options. Use Alt + Shift + Left or Right to tile a window and Alt + Shift + Down to restore it.
 - Open **Window → Mission Control** to see your windows together. Hold Control and press the backtick key to cycle through open apps. Right-click a Dock icon for app commands.
 - Press **/** or **Control + K** to search. **Control + F3** focuses the Dock for arrow-key navigation. Some browser and system shortcuts take precedence.
@@ -45,7 +47,7 @@ The portfolio implements these interaction patterns in its own JavaScript and CS
 Netlify builds the main branch using the settings in [netlify.toml](netlify.toml).
 
 1. Run `npm run build`. The build bundles the Mac edition and copies the public assets to `dist/`. Previous builds are kept under `.local/`.
-2. Run `npm test` with Google Chrome installed. It starts an isolated preview and checks desktop and mobile navigation, all 25 projects, window controls, Mail, the PDF download, preferences and the static fallback.
+2. Run `npm test` with Google Chrome installed. It starts an isolated preview and checks desktop and mobile navigation, all 15 projects, window controls, Mail, the PDF download, preferences and the static fallback.
 3. Run `npm run preview -- --port 4322` to [review the build](http://127.0.0.1:4322/). Check the opening with and without audio. Try the desktop on an actual phone before launch.
 4. Serve only the contents of `dist/` at the root of [mohamedcharfi.com](https://mohamedcharfi.com/) over HTTPS. Keep directory indexes enabled for old links and use `404.html` for missing pages. Hashed files under `/assets/` can use long-lived immutable caching. Revalidate HTML and stable filenames including the PDF. Publish new assets before the new homepage so existing tabs can finish loading modules.
 

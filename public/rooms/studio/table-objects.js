@@ -42,7 +42,7 @@ function bead(parent, material, x, y, z, radius) {
   return part(parent, new T.SphereGeometry(radius, 24, 16), material, x, y, z);
 }
 
-function robot(group, { cream, navy, brass, amber, glass }) {
+export function robot(group, { cream, navy, brass, amber, glass }) {
   const head = place(group, new T.Group(), 0, 26.2, 0);
   shell(group, navy, 0, 1.2, 0, 20, 2.4, 15, 1.15);
   shell(group, cream, 0, 8.2, 0, 23, 13.5, 17, 5.6);
@@ -70,82 +70,12 @@ function robot(group, { cream, navy, brass, amber, glass }) {
   };
 }
 
-function drawingPad(group, { navy, silver, glass, cream, screen }) {
-  shell(group, silver, 0, 0.85, 0, 28, 1.7, 17, 0.62);
-  shell(group, silver, 0, 10, -4, 13, 19, 2, 0.83).rotation.x = -0.22;
-  const frame = place(group, new T.Group(), 0, 21, 0);
-  frame.rotation.x = -0.29;
-  shell(frame, silver, 0, 0, 0, 50, 32, 2.3, 1.14);
-  shell(frame, glass, 0, 0, 0.8, 49.5, 31.5, 1.15, 0.57);
-  part(frame, new T.PlaneGeometry(46.6, 27), screen, 0, 0, 1.4);
-  disc(frame, navy, 0, 14.62, 1.4, 0.45, 0.1);
-  disc(frame, cream, 0, 16.83, 0, 0.74, 26, 'x');
-  disc(frame, silver, 11.6, 16.83, 0, 0.78, 0.55, 'x');
-  part(frame, new T.ConeGeometry(0.74, 2.7, 24), cream, -14.35, 16.83, 0).rotation.z = front;
-}
-
-function filmCamera(group, { navy, glass, silver, brass, amber }) {
-  group.rotation.y -= 0.46;
-  shell(group, navy, -2, 11.6, 0, 35, 23.2, 17, 2.6);
-  shell(group, silver, -2, 11.6, 8.23, 32, 20.5, 1.1, 0.54);
-  shell(group, navy, -2, 11.6, 8.84, 30.5, 19, 0.7, 0.34);
-  for (let i = 0; i < 6; i++) shell(group, glass, -14 + 1.5 * i, 11.5, 9.3, 0.83, 9.7, 0.5, 0.24);
-  disc(group, brass, 5, 11.8, 9.6, 5.2, 1.3);
-  disc(group, navy, 5, 11.8, 10.4, 4.4, 0.7);
-  disc(group, amber, 5, 11.8, 11, 1.86, 0.6);
-  disc(group, silver, 17, 12, 0, 6, 4, 'x');
-  disc(group, glass, 21, 12, 0, 7.15, 6.4, 'x');
-  disc(group, brass, 23.6, 12, 0, 7.45, 0.6, 'x');
-  disc(group, navy, 25, 12, 0, 7.6, 2, 'x');
-  bead(group, glass, 26, 12, 0, 6.65).scale.x = 0.28;
-  const rim = new T.Shape();
-  rim.absarc(0, 0, 11.7, 0, Math.PI * 2);
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    const hole = new T.Path();
-    hole.absarc(6.84 * Math.cos(a), 6.84 * Math.sin(a), 3.12, 0, Math.PI * 2, true);
-    rim.holes.push(hole);
-  }
-  const reel = new T.ExtrudeGeometry(rim, {
-    depth: 0.5,
-    bevelThickness: 0.12,
-    bevelSize: 0.12,
-    bevelSegments: 2,
-    curveSegments: 12,
-  });
-  const spools = [-1, 1].map((side) => {
-    const axle = place(group, new T.Group(), -2 + side * 12.15, 33.6, 0);
-    disc(axle, glass, 0, 0, 0, 11.1, 8.9);
-    for (const z of [-5.2, 4.7]) part(axle, reel, silver, 0, 0, z);
-    disc(axle, navy, 0, 0, 5.4, 2.6, 0.9);
-    disc(axle, brass, 0, 0, 6.1, 1.45, 0.7);
-    return axle;
-  });
-  return (time) => spools.forEach((spool, i) => (spool.rotation.z = i * 0.3 - time * 0.36));
-}
-
-function computer(group, { cream, brass, navy, silver, glass, screen }) {
-  shell(group, navy, 0, 1, 0, 28, 2, 22, 0.8);
-  shell(group, cream, 0, 21.6, 0, 35, 40.5, 25, 2.15);
-  shell(group, brass, 0, 21.6, 8, 35.1, 40.6, 0.34, 0.16);
-  shell(group, silver, 0, 26.4, 12, 30.6, 23, 2, 0.92);
-  shell(group, glass, 0, 26.4, 12.82, 29.3, 21.7, 2.1, 1);
-  part(group, new T.PlaneGeometry(27.7, 16), screen, 0, 26.4, 13.9);
-  shell(group, navy, 6.7, 10, 12.55, 15.6, 1.5, 0.54, 0.25);
-  for (let i = 0; i < 4; i++) shell(group, navy, -13 + 1.5 * i, 7, 12.5, 0.72, 3, 0.44, 0.21);
-  disc(group, brass, 13.4, 7.1, 12.55, 0.91, 0.46);
-}
-
-export const objectModels = { bot: robot, editor: drawingPad, films: filmCamera, portfolio: computer };
-
-export function objectFinishes(screen) {
+export function objectFinishes() {
   return {
     cream: finish(0xfff1dd),
-    silver: finish(0xadb7bc, 0.44),
     brass: finish(0xdda25b, 0.48),
     navy: finish(0x253141),
     glass: finish(0x101b30, 0.23, 0.19),
     amber: new T.MeshStandardMaterial({ color: 0xff701c, emissive: 0xff8e22, emissiveIntensity: 1.6 }),
-    screen,
   };
 }
