@@ -25,7 +25,7 @@ const tool = (name, label, symbol = name) =>
 
 const duration = {
   aura: '0:41',
-  bot: '0:29',
+  bot: '1:13',
   'journey-planner': '6:42',
   robot: '1:23',
   tchu: '2:28',

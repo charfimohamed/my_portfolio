@@ -36,7 +36,7 @@ export const shelves = {
       'Desktop & mobile',
       'An assistant I can use at my desk or on my phone. It brings conversations, voice calls and recurring tasks into one workspace.',
       null,
-      'https://www.youtube.com/watch?v=l80bxRxM4zA',
+      'https://www.youtube.com/watch?v=GF5AN3qL0gY',
     ),
     entry(
       'editor',
