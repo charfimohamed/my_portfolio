@@ -410,6 +410,8 @@ export function createStudio(renderer, arrival, wood) {
   const onScreen = () => hoverDevice.matches && target.matches(':hover, :focus-visible');
   function draw(args) {
     const { width, height, time, clock, look, motion, level = 0, reading = 0 } = args;
+    // Control Center can change the light while the desk is off screen.
+    if (!active) dusk = duskTarget;
     active = true;
     const freeze = !motion && !monitor;
     if (

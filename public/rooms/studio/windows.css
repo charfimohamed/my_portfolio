@@ -156,16 +156,25 @@
 .mx-grip {
   display: none;
 }
+/* Clamp a user-placed window without replacing its saved bounds when
+   browser chrome, screen orientation, or full screen changes the viewport. */
+#mac [data-window].mx-placed:not(.mc-max, [data-tile], .mx-full) {
+  --frame-width: min(var(--manual-width, var(--ww, var(--w))), 100cqw);
+  --frame-height: min(var(--manual-height, var(--hh, var(--h))), 100cqh - 34px);
+  width: var(--frame-width);
+  height: var(--frame-height);
+  left: clamp(0px, var(--manual-left), 100cqw - var(--frame-width));
+  top: clamp(clamp(27px, 3.25cqh, 31px), var(--manual-top), 100cqh - var(--frame-height));
+}
+@container (width < 700px) {
+  #mac [data-window].mx-placed:not(.mc-max, [data-tile], .mx-full) {
+    --frame-width: var(--ww, var(--w));
+    --frame-height: min(var(--hh, var(--h)), 100cqh - 34px);
+    top: clamp(34px, var(--manual-top), 100cqh - var(--frame-height));
+  }
+}
 @container (min-width: 700px) {
-  #mac .mx-window:not(.mc-max, [data-tile]) {
-    width: var(--manual-width, var(--ww));
-    height: var(--manual-height, var(--hh));
-  }
-  #mac .mc-window:not(.mc-max, [data-tile]) {
-    width: var(--manual-width, var(--w));
-    height: var(--manual-height, var(--h));
-  }
-  [data-window]:not(.mc-max, [data-tile]) .mx-grip {
+  [data-window]:not(.mc-max, [data-tile], .mx-full) .mx-grip {
     display: block;
     position: absolute;
     z-index: 12;
@@ -229,6 +238,92 @@
 #mac [data-tile^='bottom'] {
   top: calc(43px + var(--tile-h) / 2);
 }
+/* Full screen is an app space, separate from Fill, the browser and
+   a video's own full-screen player. Keep the real controls in place. */
+#mac [data-window].mx-full {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+#mac [data-window].mx-full::after {
+  content: none;
+}
+#mac:not(.ms-tiles) .mx-full.mx-back:not(.mx-leaving),
+#mac.mx-focused:not(.ms-tiles) :is(.mc-launch, .mx-back:not(.mx-leaving)) {
+  visibility: hidden;
+}
+#mac .mx-full .mc-lights [data-action='zoom']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: #082e13af;
+  clip-path: polygon(0 44%, 44% 0, 44% 44%, 0 44%, 56% 56%, 100% 56%, 56% 100%, 56% 56%, 0 44%);
+}
+#mac.mx-focused .mc-bar {
+  background: var(--ms-plate);
+  backdrop-filter: var(--frost);
+  box-shadow: 0 1px 0 var(--ms-line);
+}
+body:not(.dusk) #mac.mx-focused .mc-bar {
+  --bar-highlight: #1213241a;
+  color: var(--ms-ink);
+  text-shadow: none;
+}
+/* A narrow extension keeps the edge reachable when the bar or Dock is
+   tucked away. Keyboard focus and open menus hold the controls in view. */
+#mac.mx-focused #mac-dock:not(:has(:focus-visible)) {
+  transform: translateY(calc(100% + max(env(safe-area-inset-bottom, 0px), clamp(7px, 1.15cqh, 12px))));
+  opacity: 0;
+}
+@media (hover: hover) {
+  #mac.mx-focused .mc-bar:not(:hover, :has(:focus-visible, [aria-expanded='true'])) {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  #mac.mx-focused #mac-dock:hover {
+    transform: none;
+    opacity: 1;
+  }
+  #mac.mx-focused .mc-bar::after,
+  #mac.mx-focused #mac-dock::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 3px;
+  }
+  #mac.mx-focused #mac-dock::after {
+    inset: -3px 0 100%;
+  }
+  #mac.mx-focused #mac-dock::before {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (hover: none) {
+  #mac.mx-focused [data-window].mx-full {
+    top: clamp(27px, 3.25cqh, 31px);
+    height: auto;
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    width: auto;
+    bottom: env(safe-area-inset-bottom);
+  }
+  @container (width < 700px) {
+    #mac.mx-focused [data-window].mx-full {
+      top: 34px;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mac .mc-bar,
+  #mac #mac-dock {
+    transition: transform 205ms cubic-bezier(.22,.8,.27,1), opacity 155ms;
+  }
+}
 .mx-snap {
   position: absolute;
   z-index: 9;
@@ -254,11 +349,11 @@
   width: 197px;
   padding: 5px;
   border-radius: 17px;
-  background: var(--pane, #f8f8f8ef);
+  color: var(--ms-ink);
+  background: linear-gradient(130deg, #fff2, transparent 53%), var(--ms-plate);
   backdrop-filter: var(--frost);
   box-shadow:
-    var(--edge-light),
-    0 0 0 0.5px #0002,
+    var(--ms-rim),
     0 8px 24px #120b1d32;
   font-size: 13px;
   transform-origin: 25px 0;
@@ -268,12 +363,12 @@
   margin: 5px 9px 4px;
   font-size: 11.5px;
   font-weight: 550;
-  color: #18191f99;
+  opacity: 0.7;
 }
 .mx-tiling hr {
   margin: 5px 7px;
   border: none;
-  border-top: 1px solid #03011e19;
+  border-top: 1px solid var(--ms-line);
 }
 .mx-tiling button {
   border-radius: 9px;
@@ -302,7 +397,7 @@
   height: 21px;
   border-radius: 4px;
   box-shadow: inset 0 0 0 1.3px;
-  color: #39393bca;
+  opacity: 0.8;
   display: grid;
   padding: 3px;
 }
@@ -330,7 +425,7 @@
   color: white;
 }
 .mx-tiling button:is(:hover, :focus-visible) i {
-  color: inherit;
+  opacity: 1;
 }
 #mac.ms-open .mx-tiling {
   display: none;

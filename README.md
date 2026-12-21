@@ -10,7 +10,9 @@ Choose **Start with sound** to hear Mohamed introduce himself and give a clue. *
 
 Click the red notebook to move in close. The pencil rolls aside and the cover opens to the handwritten **Mac unlock code**. Tap **Copy & unlock** below the digits to return to the Mac and enter the code. Press Escape or use the close button to go back without unlocking. Visitors who block clipboard access still get automatic entry. To enter the code manually, click the monitor and type **1984**. The **?** button offers a shortcut to the same notebook. Once inside, visitors hear a brief invitation to explore the apps and files. Muted visitors see captions.
 
-The puzzle runs locally. It never reads the system clipboard or sends the code to a server. The Mac stays unlocked until the page reloads. Shared links to apps, projects and the résumé remain public. The clue, welcome and Developer Mode narration use local audio files.
+The puzzle runs locally. It never reads the system clipboard or sends the code to a server. The Mac stays unlocked until the page reloads. Returning from the desk preserves the sound setting and skips the welcome. Use **Help → Replay Welcome** to hear it again. Shared links to apps, projects and the résumé remain public. The clue, welcome and Developer Mode narration use local audio files.
+
+The desk and Mac open in light mode from 7 a.m. to 7 p.m. in the visitor’s local time and in dark mode otherwise. The sun or moon on the desk and the switch in Control Center override the theme until reload.
 
 Press **D** or click the cube for [Developer Mode](http://127.0.0.1:4321/#developer). Drag to orbit. Pick a model or use the part buttons. The slider separates the layers. In Lights, click a source to switch it on or off. Press R to reset and Escape to return. Developer Mode uses the original desk geometry and separate inspection materials. Without WebGL, visitors can open [Terminal](http://127.0.0.1:4321/#terminal) from this view.
 
@@ -20,15 +22,18 @@ In [Education](http://127.0.0.1:4321/#education), select **Exchange** to fly fro
 
 In [Experience](http://127.0.0.1:4321/#experience), pick a role and click or drag its illustrated badge to turn it over. The eye button brings the badge closer. The illustrations were created for the portfolio.
 
-[Projects](http://127.0.0.1:4321/#projects) has a searchable start page. Press Enter to open the first match, or filter the collection by video, MAYA, EPFL or GitHub. On the desktop, right-click a card for **Open in New Tab**. Each tab remembers its history and scroll position. Use the two overlapping squares to switch tabs on a phone.
+[Projects](http://127.0.0.1:4321/#projects) opens a searchable video library. Click a thumbnail to play or the title to read the project first. Use the clock on a thumbnail to save it to **Watch later**. Press Enter in the search field to open the first match. Right-click a card for **Open in New Tab**. Each Safari tab remembers its navigation and scroll position. Use the two overlapping squares to switch tabs on a phone.
 
-**Watch demo** starts playback inside the window. **Done** returns to the project. The player loads only after a click and stops when the window closes or changes tabs. [MAYA](http://127.0.0.1:4321/#projects/category/maya) has five short descriptions without demos, screenshots or external links. The [EPFL collection](http://127.0.0.1:4321/#projects/category/epfl) includes seven student projects. You can rotate the objects on Aura Home and Aura Bot. For more shortcuts, open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+Each video opens in a YouTube privacy-enhanced embed on demand. The desk goes quiet while a video is open, including during pauses and when choosing another video from **Up next**. Close the player with the × beside the title, change tabs or minimize the window to stop playback and restore the current sound preference. Use **CC** in YouTube to turn on subtitles. The portfolio asks YouTube to turn them off only when playback first starts. The title and control fade timing belong to YouTube.
 
-To use a self-hosted video, place the MP4 and its matching English WebVTT file at `public/rooms/studio/films/<project-id>.mp4` and `public/rooms/studio/films/<project-id>.vtt` and add its site path and runtime to [films.js](public/rooms/studio/films.js). The build includes only listed films. A listed video replaces the YouTube player for that project.
+[MAYA](http://127.0.0.1:4321/#projects/category/maya) has five short descriptions without demos, screenshots or external links. The [EPFL collection](http://127.0.0.1:4321/#projects/category/epfl) includes seven student projects. You can rotate the objects on Aura Home and Aura Bot. For more shortcuts, open [Terminal](http://127.0.0.1:4321/#terminal) and type `help`.
+
+To add a video, set its YouTube link in [content.js](public/four/content.js), add its short title in [safari-library.js](public/rooms/studio/safari-library.js), set its runtime in [films.js](public/rooms/studio/films.js) and put its 16∶9 thumbnail in `public/rooms/studio/posters/<project-id>.webp`. The release contains only thumbnails and metadata for project films. Use an embeddable upload and test it on an HTTP or HTTPS origin.
 
 ## Using the desktop
 
 - In Finder, open **Documents** for the résumé and all 15 projects. Select an item and press Space to preview it. **Recents** reflects the current visit.
+- Click the green window button for app fullscreen. Move to the top or bottom edge for the menu bar or Dock. Escape restores the previous window position. Control Center also offers browser fullscreen.
 - Hover over the green window button to see tiling options. Use Alt + Shift + Left or Right to tile a window and Alt + Shift + Down to restore it.
 - Open **Window → Mission Control** to see your windows together. Hold Control and press the backtick key to cycle through open apps. Right-click a Dock icon for app commands.
 - Press **/** or **Control + K** to search. **Control + F3** focuses the Dock for arrow-key navigation. Some browser and system shortcuts take precedence.
@@ -51,7 +56,7 @@ Netlify builds the main branch using the settings in [netlify.toml](netlify.toml
 3. Run `npm run preview -- --port 4322` to [review the build](http://127.0.0.1:4322/). Check the opening with and without audio. Try the desktop on an actual phone before launch.
 4. Serve only the contents of `dist/` at the root of [mohamedcharfi.com](https://mohamedcharfi.com/) over HTTPS. Keep directory indexes enabled for old links and use `404.html` for missing pages. Hashed files under `/assets/` can use long-lived immutable caching. Revalidate HTML and stable filenames including the PDF. Publish new assets before the new homepage so existing tabs can finish loading modules.
 
-The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Only wallpaper and icon size are saved locally. The website plays prerecorded audio and needs no speech service at runtime.
+The release is static. It has no API keys or server-side contact form. Mail opens the visitor’s mail app and can copy a draft. Wallpaper, icon size, Watch later and the project layout are saved locally. The portfolio keeps watch history and film progress in the current browser tab. YouTube handles media playback. The website plays prerecorded audio and needs no speech service at runtime.
 
 For matching narration in ElevenLabs, select the **Mohamed** voice clone and **Eleven v4**. Use 100% stability, 100% similarity and English as the language override. Export MP3 at 44.1 kHz and 128 kbps. The introduction, clue, unlock line and Developer Mode each use the second take. The two welcome recordings share the same opening. Keep the seek times in `journal.js` and `welcome.js` in the gap before the lines diverge.
 
@@ -63,7 +68,7 @@ For matching narration in ElevenLabs, select the **Mohamed** voice clone and **E
 | Guest code and notebook | [notebook.js](public/rooms/studio/notebook.js), [lock.js](public/rooms/studio/lock.js), [journal.js](public/rooms/studio/journal.js), [journal.css](public/rooms/studio/journal.css), [journal-sketch.js](public/rooms/studio/journal-sketch.js), [note-ink.js](public/rooms/studio/note-ink.js) |
 | Desktop, windows and interactions | [mac.js](public/rooms/studio/mac.js), [windows.js](public/rooms/studio/windows.js), [os.js](public/rooms/studio/os.js) |
 | Projects, schools and employers | [content.js](public/four/content.js), [works.js](public/scripts/room/works.js), [catalog.js](public/rooms/studio/catalog.js) |
-| Project browser and app icons | [safari.js](public/rooms/studio/safari.js), [safari.css](public/rooms/studio/safari.css), [objects.js](public/rooms/studio/objects.js), [app-icons.js](public/rooms/studio/app-icons.js) |
+| Project browser and app icons | [safari.js](public/rooms/studio/safari.js), [safari-library.js](public/rooms/studio/safari-library.js), [safari-player.js](public/rooms/studio/safari-player.js), [safari.css](public/rooms/studio/safari.css), [objects.js](public/rooms/studio/objects.js), [app-icons.js](public/rooms/studio/app-icons.js) |
 | 3D desk, app scenes and lighting | [studio.js](public/rooms/studio/studio.js), [renderer.js](public/rooms/studio/renderer.js), [views.js](public/rooms/studio/views.js), [environments](public/scripts/room) |
 | Developer Mode and shared controls | [developer.js](public/rooms/studio/developer.js), [showcase.js](public/rooms/studio/showcase.js), [showcase.css](public/rooms/studio/showcase.css) |
 | Terminal commands | [terminal.js](public/rooms/studio/terminal.js) |

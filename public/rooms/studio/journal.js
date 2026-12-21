@@ -51,6 +51,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   const surface = dialog.querySelector('.jn-stage');
   let stage = '',
     guide,
+    resumeSound,
     transferring = false,
     pulse,
     transfer,
@@ -89,10 +90,10 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     offerHint();
   }
   function updateAudio() {
-    const state = stage && voice.enabled;
+    const state = locked() ? stage && voice.enabled : resumeSound;
     silent.setAttribute(
       'aria-label',
-      (silent.title = stage ? (state ? 'Mute sound' : 'Turn sound on') : 'Start muted'),
+      (silent.title = !stage && locked() ? 'Start muted' : state ? 'Mute sound' : 'Turn sound on'),
     );
     silent.querySelector('use').setAttribute('href', state ? '#audible' : '#mute');
   }
@@ -128,13 +129,22 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     playGuide();
   }
   function begin(withSound) {
-    if (!locked()) return enter(withSound, false);
     voice.sound(withSound);
     listen.classList.add('jn-seeking');
     screen.setAttribute('aria-label', 'Enter the guest code');
     if (withSound) beginGuide();
     else silentClue();
     updateAudio();
+  }
+  // The monitor is a way back in, even if the visitor left the lock
+  // screen to look for the notebook. Only a fresh visit starts the guide.
+  function backToDesk() {
+    resumeSound = voice.enabled;
+    screen.setAttribute('aria-label', locked() ? 'Enter the guest code' : 'Return to my Mac');
+    if (!locked()) {
+      listen.innerHTML = 'Return to my Mac <svg><use href="#right"/></svg>';
+      updateAudio();
+    }
   }
   function reset() {
     stopGuide();
@@ -276,6 +286,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     }, live ? 380 : reduced.matches ? 290 : 930);
   }
   listen.onclick = () => {
+    if (!locked()) return enter(resumeSound, false);
     if (!stage) return begin(true);
     if (stage === 'intro') {
       showClue();
@@ -291,6 +302,11 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     listen.title = 'Open the red notebook';
   };
   silent.onclick = () => {
+    if (!locked()) {
+      resumeSound = !resumeSound;
+      updateAudio();
+      return;
+    }
     if (!stage) return begin(false);
     voice.sound(!voice.enabled);
     updateAudio();
@@ -298,7 +314,11 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     if (voice.enabled) beginGuide();
     else silentClue();
   };
-  screen.onclick = () => (stage ? enter(voice.enabled, false) : begin(true));
+  screen.onclick = () => {
+    if (stage) return enter(voice.enabled, false);
+    if (resumeSound !== undefined) return enter(resumeSound, false);
+    begin(true);
+  };
   book.onclick = open;
   dialog.querySelector('.jn-close').onclick = close;
   dialog.addEventListener('click', (e) => {
@@ -318,6 +338,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   return {
     open,
     reset,
+    backToDesk,
     advance,
     get progress() {
       return progress;

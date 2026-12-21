@@ -58,6 +58,19 @@
     <script type="module" src="/rooms/studio/boot.js"></script>
   </head>
   <body data-view="home" class="booting">
+    <script>
+      // Set the visitor's local appearance before the loader and the first 3D frame.
+      {
+        const hour = new Date().getHours();
+        const dusk = hour < 7 || hour >= 19;
+        const tint = document.querySelector('meta[name="theme-color"]');
+        const daylight = tint.content;
+        const syncTint = (dark) => (tint.content = dark ? '#171824' : daylight);
+        document.body.classList.toggle('dusk', dusk);
+        syncTint(dusk);
+        window.addEventListener('studio-light', (event) => syncTint(event.detail));
+      }
+    </script>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <filter id="ink" color-interpolation-filters="sRGB">
         <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   -1.2 0 0 0 1.19" />

@@ -23,9 +23,16 @@ export function menuBar(options) {
     const active = windows.apps[front];
     const browser = front === 'projects';
     const file = files.current() || (front === 'finder' && finder.selected());
-    const close = ['Close Window', 'close', 'Esc', !front];
+    const full = windows.isFull();
+    const close = ['Close Window', 'close', full ? '' : 'Esc', !front];
     const min = ['Minimize', 'min', shortcut + 'M', !front];
-    const zoom = ['Zoom', 'zoom', '', !front];
+    const zoom = ['Zoom', 'zoom', '', !front || full];
+    const fullscreen = [
+      full ? 'Exit Full Screen' : 'Enter Full Screen',
+      'fullscreen',
+      full ? 'Esc' : shortcut === '⌘' ? '⌃⌘F' : 'Ctrl ⇧ F',
+      !front,
+    ];
     const all = ['Mission Control', 'overview', '⌃↑', !front];
     const settings = ['System Settings…', 'settings', shortcut + ','];
     const home = ['Show Desktop', 'intro', '', !front];
@@ -93,7 +100,7 @@ export function menuBar(options) {
             ['as List', 'list', shortcut + '2', false, finder.list()],
             [],
             [active.classList.contains('mc-no-side') ? 'Show Sidebar' : 'Hide Sidebar', 'side'],
-            zoom,
+            fullscreen,
           ];
         if (front === 'resume')
           return [
@@ -101,14 +108,14 @@ export function menuBar(options) {
             ['Zoom Out', 'pv-less', '−'],
             ['Actual Size', 'pv-scale', '0'],
             [],
-            zoom,
+            fullscreen,
           ];
         if (browser) {
           const overview = active.querySelector('[data-sf=tabs]').getAttribute('aria-pressed') === 'true';
-          return [[overview ? 'Hide Tab Overview' : 'Show All Tabs', 'sf-tabs'], zoom, home];
+          return [[overview ? 'Hide Tab Overview' : 'Show All Tabs', 'sf-tabs'], fullscreen, home];
         }
         const look = active.querySelector('.sc-look');
-        return [...(look && !look.hidden ? [[look.title, 'look']] : []), zoom, home];
+        return [...(look && !look.hidden ? [[look.title, 'look']] : []), fullscreen, home];
       }
       case 'Go':
         return [
@@ -136,6 +143,7 @@ export function menuBar(options) {
         return [
           min,
           zoom,
+          fullscreen,
           ...(front && windows.canTile()
             ? [[], ['Move to Left', 'left', '⌥⇧←'], ['Move to Right', 'right', '⌥⇧→'], ['Center', 'center']]
             : []),

@@ -1,3 +1,8 @@
+import { youtubeFixture } from './test-youtube.mjs';
+import { viewer } from './test-viewer.mjs';
+import { fullscreen } from './test-fullscreen.mjs';
+import { sound } from './test-sound.mjs';
+import { appearance } from './test-appearance.mjs';
 import { films } from '../public/rooms/studio/films.js';
 // Run against the finished static build, with an isolated Chrome profile.
 import { extras, macInteractions } from './test-extras.mjs';
@@ -13,15 +18,20 @@ import { chromium } from 'playwright-core';
 const root = new URL('../', import.meta.url);
 const maya = ['investor-platform', 'data-room', 'reporting', 'crm', 'website'];
 const epfl = ['cipher', 'arcade', 'tchu', 'robot', 'road-mapping', 'journey-planner', 'debate'];
-const shortlist = ['aura', 'bot', ...maya, ...epfl, 'fingerprint'];
+const videos = ['aura', 'bot', 'fingerprint', ...epfl.slice().reverse()];
+const shortlist = [...videos, ...maya];
 const repos = [...epfl.filter((id) => id !== 'debate'), 'fingerprint'];
 const auraDemos = { aura: '-hBR72Wn830', bot: 'PKd_hJWxLY0' };
-const youtube = [...Object.keys(auraDemos), 'arcade', 'tchu', 'robot', 'journey-planner'].filter(
-  (id) => !films[id],
-);
-const videos = shortlist.filter((id) => films[id] || youtube.includes(id));
-const filters = { Videos: videos, GitHub: repos, MAYA: maya, EPFL: epfl, All: shortlist };
-for (const id of Object.keys(films)) assert(epfl.includes(id) || id === 'fingerprint', id);
+const filters = {
+  Videos: videos,
+  GitHub: shortlist.filter((id) => repos.includes(id)),
+  Personal: ['aura', 'bot'],
+  Internship: ['fingerprint'],
+  MAYA: maya,
+  EPFL: epfl,
+  All: shortlist,
+};
+assert.deepEqual(Object.keys(films).sort(), videos.slice().sort());
 const app = (page, name) => page.locator(`[data-window="${name}"]`);
 const route = (page, hash) => page.waitForURL((url) => url.hash === hash);
 
@@ -78,7 +88,7 @@ async function checkProjects(page) {
     assert(title?.trim(), `Missing project title for ${id}`);
     await card.scrollIntoViewIfNeeded();
     await card.locator('img').evaluate((image) => image.decode());
-    await card.click();
+    await card.locator('strong').click();
     await route(page, '#projects/' + id);
     assert.equal(await detail.locator('h2').textContent(), title, id);
     assert((await detail.locator('p').first().textContent()).trim(), `Missing description for ${id}`);
@@ -86,7 +96,7 @@ async function checkProjects(page) {
     const links = await detail.locator('.sf-links a').all();
     const expected = [];
     if (repos.includes(id)) expected.push('GitHub');
-    if (youtube.includes(id)) expected.push('YouTube');
+    if (videos.includes(id)) expected.push('YouTube');
     const labels = await detail.locator('.sf-links a').allTextContents();
     assert.deepEqual(
       labels.map((label) => label.trim()),
@@ -115,42 +125,18 @@ async function checkProjects(page) {
     }
     if (films[id]) {
       await detail.locator('.sf-play').click();
-      const player = projects.locator('video');
-      await player.waitFor();
-      await page.waitForFunction(() => {
-        const film = document.querySelector('.sf-player video');
-        return film?.videoWidth > 0 && film.currentTime > 0;
-      });
-      const seconds = films[id][1].split(':').reduce((time, part) => 60 * time + Number(part), 0);
-      assert(Math.abs((await player.evaluate((el) => el.duration)) - seconds) < 1, id);
-      await player.evaluate((el) => {
-        el.textTracks[0].mode = 'showing';
-      });
-      await page.waitForFunction(() => {
-        const track = document.querySelector('.sf-player video track');
-        return track?.readyState >= 2;
-      });
-      const cues = await player.evaluate((el) =>
-        Array.from(el.textTracks[0].cues, (cue) => [cue.startTime, cue.endTime]),
-      );
-      assert(cues.length && cues.at(-1)[1] <= seconds, id + ' captions');
-      for (const [i, [start, end]] of cues.entries()) {
-        assert(start < end && (!i || cues[i - 1][1] <= start), id + ' caption timing');
-      }
-      await player.evaluate((el) => {
-        el.currentTime = el.duration / 2;
-      });
-      await page.waitForFunction(() => !document.querySelector('.sf-player video')?.seeking);
-      await page.waitForFunction(() => {
-        const el = document.querySelector('[data-window="projects"] video');
-        return el?.readyState >= 2 || Boolean(el?.error);
-      });
-      const media = await player.evaluate((el) => ({
-        error: el.error?.message,
-        path: new URL(el.currentSrc || el.src, location.href).pathname,
-      }));
-      assert.equal(media.error, undefined, id + ' failed to decode');
-      assert.equal(media.path, films[id][0]);
+      const player = projects.locator('.sf-player iframe');
+      await player.contentFrame().getByText('Demo loaded').waitFor();
+      const embed = new URL(await player.getAttribute('src'));
+      const external = new URL(await detail.locator('.sf-links a[href*="youtube.com"]').getAttribute('href'));
+      assert.equal(embed.origin, 'https://www.youtube-nocookie.com');
+      assert.equal(embed.pathname, '/embed/' + external.searchParams.get('v'));
+      assert.equal(embed.searchParams.get('origin'), new URL(page.url()).origin);
+      assert.equal(embed.searchParams.get('cc_load_policy'), '0');
+      assert.equal(embed.searchParams.get('enablejsapi'), '1');
+      assert.equal(embed.searchParams.get('playsinline'), '1');
+      assert.equal(embed.searchParams.get('autoplay'), '1');
+      assert.equal(await projects.locator('video').count(), 0);
       await projects.locator('[data-sf=done]').click();
       await player.waitFor({ state: 'detached' });
     }
@@ -163,12 +149,7 @@ async function checkProjects(page) {
 }
 
 async function projectBrowser(page, url) {
-  // Exercise the cross-origin frame lifecycle without relying on third-party servers.
-  const requests = [];
-  await page.route(/^https:\/\/www\.youtube-nocookie\.com\//, (intercept) => {
-    requests.push(new URL(intercept.request().url()));
-    return intercept.fulfill({ contentType: 'text/html', body: '<main>Demo loaded</main>' });
-  });
+  const requests = await youtubeFixture(page);
   const projects = app(page, 'projects');
   const tool = (action) => projects.locator(`[data-sf="${action}"]`);
   const frame = projects.locator('iframe');
@@ -201,7 +182,7 @@ async function projectBrowser(page, url) {
   await stopped();
   const tabs = projects.locator('.sf-tab');
   assert.equal(await tabs.count(), 2);
-  await projects.locator('[data-project=bot]').click();
+  await projects.locator('[data-project=bot] strong').click();
   await route(page, '#projects/bot');
   assert.equal((await play()).pathname, '/embed/' + auraDemos.bot);
   await tabs.first().click();
@@ -262,17 +243,17 @@ async function projectBrowser(page, url) {
     'Preserve scroll across tabs',
   );
   await tool('home').click();
-  await projects.locator('.sf-banner .sf-play').click();
+  await projects.locator('.sf-card[data-project=aura] .sf-cover').click();
   await frame.contentFrame().getByText('Demo loaded').waitFor();
   assert.equal(requests.at(-1).pathname, '/embed/' + auraDemos.aura);
   await tool('back').click();
   await stopped();
-  await route(page, '#projects/aura');
+  await route(page, '#projects');
 
   // A mounted 3D canvas must leave the play button clickable.
   for (const [id, videoId] of Object.entries(auraDemos)) {
     await tool('home').click();
-    await projects.locator(`[data-project="${id}"]`).click();
+    await projects.locator(`[data-project="${id}"] strong`).click();
     await route(page, '#projects/' + id);
     await projects.locator('.sf-art canvas').waitFor();
     assert.equal(await link.getAttribute('href'), 'https://www.youtube.com/watch?v=' + videoId);
@@ -285,6 +266,7 @@ async function projectBrowser(page, url) {
 }
 
 async function desktop(page, url) {
+  await youtubeFixture(page);
   const dock = (key) => page.locator(`[data-app="${key}"]`).click();
   const scene = (key) => app(page, key).locator('canvas:not(.sc-still)').waitFor();
   await page.goto(url);
@@ -438,7 +420,7 @@ async function desktop(page, url) {
   await page.locator('[data-window=projects]:not([data-tile])').waitFor();
 
   await active.locator('[data-sf=home]').click();
-  await active.locator('[data-project=aura]').click();
+  await active.locator('[data-project=aura] strong').click();
   await route(page, '#projects/aura');
 
   // Only inspect the composed URL. Never open the external mail client.
@@ -577,7 +559,7 @@ async function mobile(page, url) {
   await route(page, '#projects/investor-platform');
   await projects.locator('[data-sf=home]').tap();
   await route(page, '#projects');
-  await projects.locator('[data-project=aura]').tap();
+  await projects.locator('[data-project=aura] strong').tap();
   await route(page, '#projects/aura');
   assert.equal(await projects.locator('.sf-detail h2').innerText(), 'Aura Home');
   await projects.locator('[data-action=close]').tap();
@@ -597,6 +579,7 @@ async function mobile(page, url) {
 }
 
 async function landscape(page, url) {
+  await youtubeFixture(page);
   await page.goto(url + '#projects/movies/demo');
   await page.locator('#loader').waitFor({ state: 'hidden', timeout: 18000 });
   await route(page, '#projects');
@@ -615,17 +598,20 @@ async function landscape(page, url) {
     assert.equal(await detail.locator('.sf-links a:visible').count(), 1);
     assert.equal(await detail.locator('.sf-play').isVisible(), true);
     await projects.locator('[data-sf=home]').tap();
-    await projects.locator('[data-project=fingerprint]').tap();
+    await projects.locator('[data-project=fingerprint] .sf-cover').tap();
     await route(page, '#projects/fingerprint');
     if (films.fingerprint) {
-      await detail.locator('.sf-play').tap();
-      await page.waitForFunction(() => document.querySelector('.sf-player video')?.currentTime > 0);
-      const box = await projects.locator('.sf-player video').boundingBox();
-      assert(box.width > 240 && box.height > 90 && box.y + box.height <= height + 1);
+      const player = projects.locator('.sf-player iframe');
+      await player.contentFrame().getByText('Demo loaded').waitFor();
+      await detail.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+      const box = await player.boundingBox();
+      const view = await projects.locator('.sf-content').boundingBox();
+      assert(box.width > 240 && Math.round(box.height) >= 200);
+      assert(box.y >= view.y - 1 && box.y + box.height <= Math.min(view.y + view.height, height) + 1);
       await projects.locator('[data-sf=done]').tap();
     }
     await projects.locator('[data-sf=home]').tap();
-    await projects.locator('[data-project=bot]').tap();
+    await projects.locator('[data-project=bot] strong').tap();
     await route(page, '#projects/bot');
   }
   await page.goto(url + '#projects/aura/lamp');
@@ -637,8 +623,9 @@ async function landscape(page, url) {
 }
 
 async function run(browser, url, test, options) {
-  const page = await browser.newPage(options);
+  const page = await browser.newPage({ timezoneId: 'Europe/Zurich', ...options });
   page.setDefaultTimeout(8000);
+  if (test !== appearance) await page.clock.setFixedTime(new Date('2026-06-20T12:00:00Z'));
   // Production Three.js omits diagnostic logs. Surface GLSL failures here
   // so a blank WebGL layer cannot pass the interactive desktop checks.
   await page.addInitScript(() => {
@@ -688,6 +675,11 @@ try {
     channel: 'chrome',
     args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [],
   });
+  const desk = { viewport: { width: 1300, height: 820 }, reducedMotion: 'reduce' };
+  await run(browser, url, appearance, { ...desk, timezoneId: 'America/New_York' });
+  await run(browser, url, sound, desk);
+  await run(browser, url, fullscreen, { ...desk, viewport: { width: 1360, height: 820 } });
+  await run(browser, url, viewer, desk);
   await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, projectBrowser, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });

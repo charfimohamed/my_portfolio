@@ -78,18 +78,26 @@ body:not(.webgl)[data-view='intro'] #stage:before {
 .studio {
   --desk-frame: wide;
   --desk-still: url('/rooms/studio/workstation.jpg');
+  --desk-evening: url('/rooms/studio/workstation-dusk.jpg');
   --desk-position: 62% center;
+  --desk-base: #ded6cb;
+}
+.studio body.dusk {
+  --desk-still: var(--desk-evening);
+  --desk-base: #171824;
 }
 @media (max-aspect-ratio: 7/5) {
   .studio {
     --desk-frame: compact;
     --desk-still: url('/rooms/studio/workstation-compact.jpg');
+    --desk-evening: url('/rooms/studio/workstation-compact-dusk.jpg');
   }
 }
 @media (max-aspect-ratio: 95/100) {
   .studio {
     --desk-frame: tablet;
     --desk-still: url('/rooms/studio/workstation-tablet.jpg');
+    --desk-evening: url('/rooms/studio/workstation-tablet-dusk.jpg');
     --desk-position: center top;
   }
 }
@@ -97,12 +105,13 @@ body:not(.webgl)[data-view='intro'] #stage:before {
   .studio {
     --desk-frame: phone;
     --desk-still: url('/rooms/studio/workstation-phone.jpg');
+    --desk-evening: url('/rooms/studio/workstation-phone-dusk.jpg');
   }
 }
 .studio body:not(.webgl, .booting)[data-view='home'] #stage,
 .studio body:not(.webgl)[data-view='intro'] #stage[data-frame='lamp'],
 .studio body.still-approach::before {
-  background: #ded6cb var(--desk-still) var(--desk-position) / cover no-repeat;
+  background: var(--desk-base) var(--desk-still) var(--desk-position) / cover no-repeat;
 }
 /* Fly the live screen out of the still's bezel on one compositor layer. */
 @media (prefers-reduced-motion: no-preference) {
@@ -140,6 +149,19 @@ body:not(.webgl)[data-view='intro'] #stage:before {
   padding: 0.24em 0.65em 0.29em;
   border-radius: 0.24em;
   text-shadow: none;
+}
+body.dusk #loader {
+  color: #fffbf5;
+  background: var(--desk-base);
+}
+body.dusk #loader .signature img {
+  filter: url(#ink);
+}
+body.dusk #loader .line {
+  background: #fffbf533;
+}
+body.dusk #loader .line:after {
+  background: currentColor;
 }
 #loader.unavailable {
   gap: 18px;

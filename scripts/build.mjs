@@ -43,6 +43,10 @@ include('rooms/studio', [
   'workstation-phone.jpg',
   'workstation-tablet.jpg',
   'workstation-compact.jpg',
+  'workstation-dusk.jpg',
+  'workstation-phone-dusk.jpg',
+  'workstation-tablet-dusk.jpg',
+  'workstation-compact-dusk.jpg',
   'flight.webp',
   'education.jpg',
   'education-2.jpg',
@@ -58,11 +62,7 @@ include('rooms/studio', [
   'experience-5.jpg',
   'experience-6.jpg',
 ]);
-for (const [id, [url]] of Object.entries(films)) {
-  if (!/^[a-z0-9-]+$/.test(id) || url !== `/rooms/studio/films/${id}.mp4`)
-    throw new Error('Invalid movie path for ' + id);
-  include('rooms/studio/films', [id + '.mp4', id + '.vtt']);
-}
+include('rooms/studio/posters', ['leman', ...Object.keys(films)].map((id) => id + '.webp'));
 include('vendor/three180', ['LICENSE']);
 include('fonts', [
   'instrument-serif-LICENSE.txt',

@@ -90,7 +90,7 @@ function layout() {
     <div class="mc-lights" data-drag>
       <button data-action="close" aria-label="Close window">×</button>
       <button data-action="min" aria-label="Minimize window">−</button>
-      <button data-action="zoom" aria-label="Zoom window">⤢</button>
+      <button data-action="zoom" aria-label="Enter Full Screen">⤢</button>
     </div>
     ${finderLayout(icon, tools)}
   </div>
@@ -142,7 +142,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     setScene(key);
   });
   const catalog = createCatalog({ windows, collections, navigate, icon, reduced, world });
-  const safari = projectBrowser({ frame: windows.apps.projects, navigate, reduced, world });
+  const safari = projectBrowser({ frame: windows.apps.projects, navigate, reduced, world, voice });
   const scenes = sceneWindows({ windows, world, catalog });
   const files = mountFiles($('.mc-launch'), (button) =>
     navigate(paths[button.dataset.launch], false, false, button.querySelector('.df-icon')),
@@ -431,6 +431,9 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       case 'zoom':
         windows.zoom();
         break;
+      case 'fullscreen':
+        windows.fullscreen();
+        break;
       case 'side':
         finder.sidebar();
         break;
@@ -486,6 +489,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     const button = e.target.closest('button');
     if (!button) return;
     if (button.dataset.menu) return openMenu(button);
+    if (button.dataset.action === 'zoom' && button.closest('.mc-lights') && !e.altKey)
+      return action('fullscreen');
     if (button.dataset.action) return action(button.dataset.action, button);
     if (!button.dataset.room) return;
     const id = button.dataset.room;
@@ -537,6 +542,17 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   });
   function keydown(e) {
     if (switchApps.keyboard(e)) return;
+    const full = document.fullscreenElement || document.webkitFullscreenElement;
+    // Let the browser handle video controls and the first Esc from a
+    // native full-screen presentation without also closing an app.
+    if (full && (full !== document.documentElement || e.key === 'Escape')) return;
+    if (
+      e.ctrlKey && (e.metaKey || e.shiftKey) && e.code === 'KeyF' &&
+      !e.altKey && !e.repeat && windows.front() && overlay.hidden
+    ) {
+      e.preventDefault();
+      return action('fullscreen');
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) {
       if (!overlay.hidden || e.altKey || e.repeat || e.shiftKey) return;
       const command =
@@ -565,6 +581,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     if (k === 'Escape') {
       e.preventDefault();
       if (!overlay.hidden || !menu.hidden) dismiss();
+      else if (windows.front() === 'projects' && $('.sf-detail.sf-theater')) safari.back();
+      else if (windows.isFull()) windows.fullscreen();
       else if (files.current()) {
         files.select();
         document.activeElement.blur();

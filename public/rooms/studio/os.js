@@ -66,6 +66,8 @@ const lock = guestLock(
   reduced,
   () => route('home'),
   () => {
+    // Only the first successful unlock gets the welcome. Returning from
+    // the desk is navigation, and Help → Replay Welcome is explicit.
     voice.start(welcome.handoff);
     if (searchPending) {
       searchPending = false;
@@ -203,13 +205,13 @@ function route(request, { history = false, sound, initial = false, search = fals
   if (!inMac) {
     lock.sync(false, false);
     voice.pause();
+    if (wasInMac) notebook.backToDesk();
     voice.sound(false);
     screen.classList.remove('mc-live');
     return;
   }
   if (!wasInMac) {
     if (sound !== undefined) voice.sound(sound);
-    if (!initial && !history && !search && key === 'intro' && !lock.locked) voice.start(welcome.handoff);
     arrival = performance.now();
     settled = arrived || initial || history || reduced.matches || !world.enabled;
     if (settled && !initial) world.render(approach, arrival, 1.85, 0);
@@ -272,17 +274,21 @@ function frame(now) {
 }
 const tools = document.createElement('div');
 tools.className = 'desk-tools';
-tools.innerHTML = `<button id="light" aria-label="Evening light" title="Evening light" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg></button>
+tools.innerHTML = `<button id="light" aria-label="Dark mode"></button>
 <button id="inspect" title="Developer Mode (D)" aria-label="Developer Mode">${$('[data-action=developer] svg').outerHTML}</button>`;
 $('header').insertBefore(tools, $('#menu-button'));
-$('#light').hidden = !world.enabled;
-$('#light').onclick = () => {
-  const dusk = document.body.classList.toggle('dusk');
-  $('#light').setAttribute('aria-pressed', dusk);
-  $('#light').title = dusk ? 'Daylight' : 'Evening light';
-  $('#light').innerHTML = dusk
+const light = $('#light');
+function syncLight(dusk) {
+  light.setAttribute('aria-pressed', dusk);
+  light.title = dusk ? 'Switch to light mode' : 'Switch to dark mode';
+  light.innerHTML = dusk
     ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>'
     : '<svg viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg>';
+}
+syncLight(document.body.classList.contains('dusk'));
+light.onclick = () => {
+  const dusk = document.body.classList.toggle('dusk');
+  syncLight(dusk);
   window.dispatchEvent(new CustomEvent('studio-light', { detail: dusk }));
 };
 $('#inspect').onclick = () => route('developer');

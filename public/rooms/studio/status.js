@@ -24,7 +24,12 @@ export function statusPanels({ root, menu, voice, refresh, windows }) {
   root.append(dim);
   const wifi = root.querySelector('.mc-wifi');
   const $ = (selector) => menu.querySelector(selector);
-  const screen = () => !!document.fullscreenElement;
+  const viewport = document.documentElement;
+  const screen = () => (document.fullscreenElement || document.webkitFullscreenElement) === viewport;
+  const enterScreen = viewport.requestFullscreen || viewport.webkitRequestFullscreen;
+  const exitScreen = document.exitFullscreen || document.webkitExitFullscreen;
+  const canExpand =
+    (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) && enterScreen && exitScreen;
   const evening = () => document.body.classList.contains('dusk');
   let brightness = 100;
   const toggle = (key, glyph, text) =>
@@ -47,7 +52,6 @@ export function statusPanels({ root, menu, voice, refresh, windows }) {
     );
   }
   function controls() {
-    const canExpand = document.fullscreenEnabled;
     menu.innerHTML =
       '<div class="ms-toggles">' +
       toggle('light', evening() ? 'moon' : 'sun', evening() ? 'Evening' : 'Daylight') +
@@ -75,16 +79,23 @@ export function statusPanels({ root, menu, voice, refresh, windows }) {
       document.getElementById('speaker').click();
       controls();
     };
-    if (canExpand)
-      $('[data-status=fullscreen]').onclick = async () => {
+    if (canExpand) {
+      const button = $('[data-status=fullscreen]');
+      button.setAttribute('aria-pressed', screen());
+      button.title = screen() ? 'Exit browser full screen' : 'Show the entire Mac in full screen';
+      button.onclick = async () => {
+        button.disabled = true;
         try {
-          if (screen()) await document.exitFullscreen();
-          else await document.documentElement.requestFullscreen();
+          if (screen()) await exitScreen.call(document);
+          else await enterScreen.call(viewport);
         } catch {
-          const button = $('[data-status=fullscreen]');
-          if (button) button.textContent = 'Unavailable';
+          button.lastChild.textContent = 'Try Again';
+          button.title = 'Full screen was blocked by your browser';
+        } finally {
+          button.disabled = false;
         }
       };
+    }
     for (const input of menu.querySelectorAll('input')) {
       input.oninput = () => {
         const value = input.valueAsNumber;
@@ -160,9 +171,10 @@ export function statusPanels({ root, menu, voice, refresh, windows }) {
   window.addEventListener('online', connection);
   window.addEventListener('offline', connection);
   connection();
-  document.addEventListener('fullscreenchange', () => {
-    if (menu.dataset.panel === 'Control') controls();
-  });
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(type, () => {
+      if (menu.dataset.panel === 'Control') controls();
+    });
   return (key) => {
     menu.dataset.panel = key;
     if (key === 'Control') controls();

@@ -8,6 +8,7 @@ export function soundtrack(version, track = tracks[version]) {
   const audio = new Audio(track.src || '/four/audio/' + version + '.mp3');
   audio.preload = 'auto';
   let enabled = false,
+    watching = false,
     playing = false,
     silentClock = false,
     elapsed = 0,
@@ -18,7 +19,7 @@ export function soundtrack(version, track = tracks[version]) {
   const update = () => {
     speaker.setAttribute('aria-pressed', String(enabled));
     speaker.setAttribute('aria-label', enabled ? 'Mute sound' : 'Enable sound');
-    audio.muted = !enabled;
+    audio.muted = !enabled || watching;
     music.speech(enabled && playing && !silentClock);
   };
   let volume = 1;
@@ -32,9 +33,17 @@ export function soundtrack(version, track = tracks[version]) {
   }
   function sound(on) {
     enabled = on;
-    fx.enable(on);
-    music.enable(on);
+    fx.enable(enabled && !watching);
+    music.enable(enabled && !watching);
     update();
+  }
+  // A film owns the audio while its player is open. Keep the Mac's sound
+  // preference (including changes made during playback) separate from it.
+  function setWatching(on) {
+    if (watching === on) return;
+    watching = on;
+    if (watching) pause();
+    sound(enabled);
   }
   function pause() {
     token++;
@@ -44,6 +53,7 @@ export function soundtrack(version, track = tracks[version]) {
     update();
   }
   function play() {
+    if (watching) return;
     playing = true;
     last = performance.now();
     const req = ++token;
@@ -107,6 +117,7 @@ export function soundtrack(version, track = tracks[version]) {
   return {
     start,
     sound,
+    setWatching,
     setVolume,
     get volume() { return enabled ? volume : 0; },
     pause,

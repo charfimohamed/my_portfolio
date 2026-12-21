@@ -84,8 +84,6 @@ export function createWorld(stage, context, reduced) {
       canvas.style.visibility = 'hidden';
       document.querySelector('#screen-start')?.removeAttribute('style');
     }
-    const lamp = document.querySelector('#light');
-    if (lamp) lamp.hidden = !enabled;
   };
   function fail(error) {
     console.warn('Using the static portfolio views.', error);

@@ -24,7 +24,7 @@ export async function extras(page, url) {
   assert.equal(await projects.locator('.sf-detail .sf-links a, .sf-detail .sf-play').count(), 0);
 
   await projects.locator('[data-sf=home]').click();
-  await projects.locator('[data-project=aura]').click();
+  await projects.locator('[data-project=aura] strong').click();
   await route('#projects/aura');
   assert.equal(await title.innerText(), 'Aura Home');
   assert.equal(await projects.locator('.sf-detail .sf-links a').innerText(), 'YouTube');

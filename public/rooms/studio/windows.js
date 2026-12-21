@@ -36,6 +36,7 @@ export function windowManager(root, reduced, changed) {
   const finder = root.querySelector('.mc-window');
   const apps = { finder };
   const front = () => stack.at(-1);
+  const isFull = () => !!apps[front()]?.classList.contains('mx-full');
   const handle = (k) => root.querySelector('[data-app="' + k + '"]');
   const appBar = root.querySelector('[data-menu=Finder]');
   finder.dataset.window = 'finder';
@@ -81,6 +82,7 @@ export function windowManager(root, reduced, changed) {
       dock.toggleAttribute('data-running', recent.includes(key));
     }
     root.classList.toggle('mc-home', !front());
+    root.classList.toggle('mx-focused', isFull());
     appBar.textContent = names[front()] || 'Finder';
   }
   function motion(node, frames, duration = 230, easing = 'cubic-bezier(.2,.77,.24,1)') {
@@ -227,11 +229,31 @@ export function windowManager(root, reduced, changed) {
   }
   const close = (minimize = false) => closeKey(front(), minimize);
   const pinned = (node) => !!node.dataset.tile || node.classList.contains('mc-max');
+  function setFull(node, enabled) {
+    node.classList.toggle('mx-full', enabled);
+    const button = node.querySelector('.mc-lights [data-action=zoom]');
+    button.setAttribute('aria-label', enabled ? 'Exit Full Screen' : 'Enter Full Screen');
+    root.classList.toggle('mx-focused', isFull());
+  }
+  // The green light expands just this app. Keep its original tile, size
+  // and position intact, including while it is minimized or another app is active.
+  function fullscreen() {
+    const node = apps[front()];
+    if (!node) return;
+    hideMenu();
+    const from = node.getBoundingClientRect();
+    cancel(node);
+    setFull(node, !isFull());
+    const to = node.getBoundingClientRect();
+    motion(node, [{ transform: between(from, to) }, rest], 315, 'cubic-bezier(.22,.82,.2,1)');
+  }
   function unpin(node) {
+    if (node.classList.contains('mx-full')) setFull(node, false);
     node.classList.remove('mc-max');
     delete node.dataset.tile;
   }
   function zoom() {
+    if (isFull()) return fullscreen();
     if (front()) tile(pinned(apps[front()]) ? '' : 'max');
   }
   function between(a, b) {
@@ -250,16 +272,16 @@ export function windowManager(root, reduced, changed) {
     if (side === 'max') node.classList.add('mc-max');
     else if (side === 'center') {
       const box = node.getBoundingClientRect();
-      const { baseX, baseY } = anchor(node, box);
-      const x = (root.clientWidth - box.width) / 2 - baseX;
-      const y = Math.max(bar.offsetHeight, (root.clientHeight - box.height) / 2 - 25) - baseY;
-      node.style.translate = x + 'px ' + y + 'px';
+      position(node, (root.clientWidth - box.width) / 2, (root.clientHeight - box.height) / 2 - 25);
     } else if (side) node.dataset.tile = side;
     const to = node.getBoundingClientRect();
     motion(node, [{ transform: between(from, to) }, rest]);
   }
   function clearSize(node) {
     node.style.translate = '';
+    node.classList.remove('mx-placed');
+    node.style.removeProperty('--manual-left');
+    node.style.removeProperty('--manual-top');
     node.style.removeProperty('--manual-width');
     node.style.removeProperty('--manual-height');
   }
@@ -306,7 +328,6 @@ export function windowManager(root, reduced, changed) {
   new ResizeObserver(() => {
     hideMenu();
     for (const app of Object.values(apps)) {
-      clearSize(app);
       if (!canTile() || (!canSplit() && /^(top|bottom)/.test(app.dataset.tile))) delete app.dataset.tile;
     }
   }).observe(root);
@@ -329,7 +350,7 @@ export function windowManager(root, reduced, changed) {
     timer = setTimeout(hideMenu, 190);
   }
   function openMenu(button) {
-    if (!available() || !canTile() || drag || !button.matches(':hover')) return;
+    if (!available() || drag || !button.matches(':hover')) return;
     const node = button.closest('[data-window]');
     if (node !== apps[front()]) return;
     const split = canSplit();
@@ -347,7 +368,7 @@ export function windowManager(root, reduced, changed) {
           ]
         : []),
     ];
-    menu.innerHTML =
+    const layout =
       '<b>Move &amp; Resize</b><div>' +
       choices
         .map(
@@ -363,6 +384,9 @@ export function windowManager(root, reduced, changed) {
         .join('') +
       '</div><hr><button data-place="max">Fill</button><button data-place="center">Center</button>' +
       (pinned(node) ? '<button data-place="">Return to Previous Size</button>' : '');
+    menu.innerHTML =
+      (canTile() ? layout + '<hr>' : '') +
+      '<button data-place="full">' + button.getAttribute('aria-label') + '</button>';
     const rect = button.getBoundingClientRect();
     menu.hidden = false;
     menu.style.left = Math.max(6, Math.min(rect.left - 18, root.clientWidth - menu.offsetWidth - 6)) + 'px';
@@ -372,7 +396,7 @@ export function windowManager(root, reduced, changed) {
   for (const node of Object.values(apps)) {
     const button = node.querySelector('[data-action=zoom]');
     button.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse' || !canTile()) return;
+      if (e.pointerType !== 'mouse') return;
       hideMenu();
       timer = setTimeout(() => openMenu(button), 440);
     });
@@ -382,7 +406,8 @@ export function windowManager(root, reduced, changed) {
   menu.onpointerleave = leaveMenu;
   menu.onclick = (event) => {
     const button = event.target.closest('[data-place]');
-    if (button) tile(button.dataset.place);
+    if (button?.dataset.place === 'full') fullscreen();
+    else if (button) tile(button.dataset.place);
   };
   for (const type of ['pointerdown', 'contextmenu', 'focusin'])
     document.addEventListener(
@@ -416,11 +441,10 @@ export function windowManager(root, reduced, changed) {
     true,
   );
 
-  // offsetLeft rounds to integer pixels. Subtract our current translation
-  // from the precise box so repeated grabs keep the same anchor.
-  function anchor(node, box) {
-    const [x = 0, y = 0] = node.style.translate.split(' ').filter(Boolean).map(parseFloat);
-    return { baseX: box.left - x, baseY: box.top - y };
+  function position(node, x, y) {
+    node.classList.add('mx-placed');
+    node.style.setProperty('--manual-left', x + 'px');
+    node.style.setProperty('--manual-top', y + 'px');
   }
   let drag;
   function activate(e) {
@@ -461,7 +485,6 @@ export function windowManager(root, reduced, changed) {
         bar: bar.offsetHeight,
         width: root.clientWidth,
         height: root.clientHeight,
-        ...anchor(node, box),
         canTile: canTile(),
         canSplit: canSplit(),
       };
@@ -495,12 +518,10 @@ export function windowManager(root, reduced, changed) {
     return { left, top, width: right - left, height: bottom - top };
   }
   function place(box) {
-    const { node, baseX, baseY } = drag;
-    if (drag.edge) {
-      node.style.setProperty('--manual-width', box.width + 'px');
-      node.style.setProperty('--manual-height', box.height + 'px');
-    }
-    node.style.translate = box.left - baseX + 'px ' + (box.top - baseY) + 'px';
+    const { node } = drag;
+    node.style.setProperty('--manual-width', box.width + 'px');
+    node.style.setProperty('--manual-height', box.height + 'px');
+    position(node, box.left, box.top);
   }
   function move(e) {
     const { node, edge, startX, startY } = drag;
@@ -511,7 +532,7 @@ export function windowManager(root, reduced, changed) {
       drag.moved = true;
       // A click on a moving title bar shouldn't teleport the window under
       // the pointer. Interrupt the animation only if an actual drag begins.
-      if (pinned(node) || drag.moving) {
+      if (pinned(node) || node.classList.contains('mx-full') || drag.moving) {
         const fraction = drag.x / drag.box.width;
         const scaleY = drag.box.height / node.offsetHeight;
         cancel(node);
@@ -519,7 +540,6 @@ export function windowManager(root, reduced, changed) {
         drag.box = node.getBoundingClientRect();
         drag.x = fraction * drag.box.width;
         drag.y /= scaleY || 1;
-        Object.assign(drag, anchor(node, drag.box));
       }
     }
     if (edge) {
@@ -539,13 +559,11 @@ export function windowManager(root, reduced, changed) {
       guide.dataset.tile = zone;
       motion(guide, [{ transform: 'scale(.97)', opacity: 0 }, rest], 170);
     }
-    place({
-      left: Math.max(0, Math.min(drag.width - drag.box.width, e.clientX - drag.x)),
-      top: Math.max(
-        drag.bar,
-        Math.min(drag.height - Math.min(drag.box.height, 180) - 65, e.clientY - drag.y),
-      ),
-    });
+    // Only move the composited surface during a drag. Store the position
+    // on release so the browser can clamp it to later viewport sizes.
+    drag.left = Math.max(0, Math.min(drag.width - drag.box.width, e.clientX - drag.x));
+    drag.top = Math.max(drag.bar, Math.min(drag.height - drag.box.height, e.clientY - drag.y));
+    node.style.translate = drag.left - drag.box.left + 'px ' + (drag.top - drag.box.top) + 'px';
   }
   root.addEventListener('pointermove', (e) => {
     if (!drag?.grip.hasPointerCapture(e.pointerId)) return;
@@ -565,6 +583,9 @@ export function windowManager(root, reduced, changed) {
     if (drag.rect) {
       drag.node.style.removeProperty('transform');
       place(drag.rect);
+    } else if (drag.left !== undefined) {
+      drag.node.style.translate = '';
+      position(drag.node, drag.left, drag.top);
     }
     if (e.type === 'pointerup' && !guide.hidden && drag.node === apps[front()]) tile(guide.dataset.tile);
     guide.hidden = true;
@@ -587,6 +608,8 @@ export function windowManager(root, reduced, changed) {
     apps,
     show,
     zoom,
+    fullscreen,
+    isFull,
     close,
     closeKey,
     openKeys,
