@@ -1,102 +1,137 @@
 WEBVTT
 
 1
-00:00:00.305 --> 00:00:02.285
-This was my first Android app.
+00:00:00.305 --> 00:00:03.085
+How do you know if someone's
+already registered for aid
 
 2
-00:00:02.305 --> 00:00:04.645
-I built it during an
-internship in Tunis,
+00:00:03.105 --> 00:00:05.620
+when they don't have
+a national ID card?
 
 3
-00:00:04.665 --> 00:00:08.540
-to help staff register customers
-without adding the same person twice.
+00:00:05.935 --> 00:00:08.715
+That was the question
+behind my first Android app.
 
 4
-00:00:09.305 --> 00:00:13.165
-There was a catch. You could type
-somebody's name two different ways.
+00:00:08.735 --> 00:00:11.330
+I built it during
+my internship in Tunis.
 
 5
-00:00:13.185 --> 00:00:15.980
-So how would you know they
-were already on the list?
+00:00:11.635 --> 00:00:14.415
+The app was for
+an international bank's aid program,
 
 6
-00:00:16.545 --> 00:00:18.965
-I connected the app to
-a fingerprint reader.
+00:00:14.435 --> 00:00:17.670
+supporting families living in poverty
+in parts of Africa.
 
 7
-00:00:18.985 --> 00:00:22.100
-And I built the server that
-kept track of the registrations.
+00:00:18.105 --> 00:00:21.085
+Some people had no ID number
+the team could look up.
 
 8
-00:00:22.625 --> 00:00:24.885
-Let me show you how those
-pieces fit together.
+00:00:21.105 --> 00:00:22.845
+And names alone were tricky.
 
 9
-00:00:24.905 --> 00:00:27.565
-I recreated the app on
-an Android emulator.
+00:00:22.865 --> 00:00:26.405
+Even a small difference in spelling
+could lead to a second registration,
 
 10
-00:00:27.585 --> 00:00:31.420
-The scanner is simulated, and all
-the information here is made up.
+00:00:26.425 --> 00:00:29.140
+and the same person
+receiving aid twice.
 
 11
-00:00:32.715 --> 00:00:34.655
-I'll register Alex Demo.
+00:00:29.615 --> 00:00:33.570
+So I needed a way to link
+each person to a single record.
 
 12
-00:00:34.675 --> 00:00:38.710
-I fill in the form, tap Add
-Fingerprint, and scan a finger.
+00:00:33.965 --> 00:00:36.665
+We connected a physical
+BioMini fingerprint reader
 
 13
-00:00:39.235 --> 00:00:43.055
-The reader turns that scan into a
-set of features called a template.
+00:00:36.685 --> 00:00:38.185
+to an Android device.
 
 14
-00:00:43.075 --> 00:00:45.910
-The app checks it against
-the ones already on file.
+00:00:38.205 --> 00:00:40.465
+I integrated the manufacturer's SDK
 
 15
-00:00:46.675 --> 00:00:51.510
-No match. So I tap Add Customer,
-and the server saves Alex's record.
+00:00:40.485 --> 00:00:43.160
+so the app could
+capture real fingerprints.
 
 16
-00:00:51.555 --> 00:00:52.310
-There he is.
+00:00:43.635 --> 00:00:45.255
+When you put your finger on the reader,
 
 17
-00:00:54.145 --> 00:00:58.740
-Now I'll start again. This time,
-just the initial A, followed by Demo.
+00:00:45.275 --> 00:00:48.030
+the software picks out
+features of your fingerprint.
 
 18
-00:00:58.785 --> 00:00:59.780
-Same finger, though.
+00:00:48.075 --> 00:00:51.110
+Together, those features form
+what's called a template.
 
 19
-00:01:00.665 --> 00:01:05.260
-Watch what happens before I can even
-save. Fingerprint already registered.
+00:00:51.975 --> 00:00:54.810
+Let me show you with a made-up name.
+Alex Demo.
 
 20
-00:01:06.225 --> 00:01:08.980
+00:00:55.095 --> 00:00:58.290
+The app compares Alex's template
+with the ones on file.
+
+21
+00:00:58.375 --> 00:00:59.235
+No match.
+
+22
+00:00:59.255 --> 00:01:01.770
+So the server I built
+saves a new record.
+
+23
+00:01:02.915 --> 00:01:04.310
+Now, let's try again.
+
+24
+00:01:04.515 --> 00:01:07.270
+This time I'll just put an initial
+for the first name.
+
+25
+00:01:07.315 --> 00:01:08.550
+Same finger, though.
+
+26
+00:01:09.475 --> 00:01:10.575
+There's the match.
+
+27
+00:01:10.595 --> 00:01:13.510
+The app warns me before
+I can save a second record.
+
+28
+00:01:14.335 --> 00:01:17.010
 Back on the list,
 there's still just one Alex.
 
-21
-00:01:09.105 --> 00:01:11.540
-That was the part I really
-wanted to get right.
+29
+00:01:17.135 --> 00:01:19.250
+And we never needed an ID card.

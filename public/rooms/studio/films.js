@@ -29,6 +29,6 @@ export const films = {
   ],
   "fingerprint": [
     "/rooms/studio/films/fingerprint.mp4",
-    "1:14"
+    "1:22"
   ]
 };

@@ -127,7 +127,7 @@ export const shelves = {
       id: 'fingerprint',
       title: 'Fingerprint verification',
       company: 'Internship · 2023',
-      note: 'My first Android app helped staff avoid registering the same customer twice. I connected a fingerprint reader to the app and built the server that kept the records.',
+      note: 'I built my first Android app for an international bank’s aid programme in Africa. I used the BioMini SDK to connect a physical fingerprint reader so staff could spot duplicate registrations when applicants had no national ID card.',
       link: ['GitHub', 'https://github.com/charfimohamed/biometric_fingerprint_verification_app'],
     },
   ],

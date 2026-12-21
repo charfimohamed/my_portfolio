@@ -14,7 +14,7 @@ Mohamed joined MAYA Private Capital Investments in Geneva in September 2025. He 
 
 Mohamed’s [EPFL projects](https://mohamedcharfi.com/#projects/category/epfl) include estimating the reliability of [Swiss public transport connections](https://mohamedcharfi.com/#projects/journey-planner) and comparing methods for [mapping roads from satellite images](https://mohamedcharfi.com/#projects/road-mapping).
 
-His first Android app, [Fingerprint verification](https://mohamedcharfi.com/#projects/fingerprint), checked for duplicate registrations during his internship.
+During his internship, Mohamed built [Fingerprint verification](https://mohamedcharfi.com/#projects/fingerprint), his first Android app. It used a BioMini fingerprint reader to flag duplicate aid registrations when applicants had no national ID card.
 
 His [work at MAYA](https://mohamedcharfi.com/#projects/category/maya) covers web and mobile development and applied AI.
 
