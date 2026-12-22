@@ -99,6 +99,7 @@ body:not(.webgl)[data-view='intro'] #stage:before {
     --desk-still: url('/rooms/studio/workstation-tablet.jpg');
     --desk-evening: url('/rooms/studio/workstation-tablet-dusk.jpg');
     --desk-position: center top;
+    --desk-shadow: linear-gradient(transparent 80%, #1a100d);
   }
 }
 @media (max-aspect-ratio: 57/100) {
@@ -111,7 +112,11 @@ body:not(.webgl)[data-view='intro'] #stage:before {
 .studio body:not(.webgl, .booting)[data-view='home'] #stage,
 .studio body:not(.webgl)[data-view='intro'] #stage[data-frame='lamp'],
 .studio body.still-approach::before {
-  background: var(--desk-base) var(--desk-still) var(--desk-position) / cover no-repeat;
+  background-color: #1a100d;
+  background-image: var(--desk-shadow, none), var(--desk-still);
+  background-position: var(--desk-position);
+  background-size: var(--desk-size, cover);
+  background-repeat: no-repeat;
 }
 /* Fly the live screen out of the still's bezel on one compositor layer. */
 @media (prefers-reduced-motion: no-preference) {

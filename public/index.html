@@ -55,6 +55,13 @@
     <link rel="stylesheet" href="/rooms/studio/safari.css" />
     <link rel="stylesheet" href="/rooms/studio/lock.css" />
     <link rel="stylesheet" href="/rooms/studio/journal.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-code.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-content.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-home.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-utilities.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-native.css" />
+    <link rel="stylesheet" href="/rooms/studio/iphone-maps.css" />
     <script type="module" src="/rooms/studio/boot.js"></script>
   </head>
   <body data-view="home" class="booting">
@@ -117,6 +124,7 @@
     <main tabindex="-1">
       <section id="home" aria-label="Introduction">
         <button id="screen-start" aria-label="Open my website and start with sound"></button>
+        <button id="desk-phone" aria-label="Open Mohamed’s iPhone" aria-haspopup="dialog"></button>
         <div class="name">
           <p class="eyebrow">Lausanne, Switzerland</p>
           <h1>Mohamed <em>Charfi</em></h1>
@@ -127,6 +135,10 @@
             <button id="silent" class="action" aria-label="Start muted" title="Start muted">
               <svg><use href="#mute" /></svg>
             </button>
+          </div>
+          <div class="desk-links">
+            <a href="#iphone">Explore iPhone <svg aria-hidden="true"><use href="#external" /></svg></a>
+            <button id="quick" aria-haspopup="dialog">Quick access <svg aria-hidden="true"><use href="#right" /></svg></button>
           </div>
         </div>
         <noscript>

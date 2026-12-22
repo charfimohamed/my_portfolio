@@ -1,0 +1,336 @@
+/* Calendar */
+.ip-glass[data-phone-app='calendar'] {
+  --paper: #fff;
+  --date-red: #e12820;
+}
+.dusk .ip-glass[data-phone-app='calendar'] {
+  --paper: #09090a;
+  --date-red: #ff5048;
+}
+.ip-apps .ip-navbar button.ip-today {
+  width: auto;
+  padding-inline: 4cqw;
+  border-radius: 99px;
+  color: var(--date-red);
+  font-size: max(15px, 4cqw);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.ip-apps .ip-calendar {
+  padding: 2.3cqw 4cqw calc(var(--ip-bottom) + 12px);
+}
+.ip-month,
+.ip-selected,
+.ip-milestone,
+.ip-milestone button {
+  display: flex;
+  align-items: center;
+}
+.ip-month {
+  margin: 0 -1.5cqw 1.6cqw 1.3cqw;
+}
+.ip-month h2 {
+  margin: 0 auto 0 0;
+  font-size: 7.7cqw;
+  font-weight: 700;
+}
+.ip-month h2 span {
+  font-weight: 380;
+  font-size: 6.4cqw;
+  color: var(--quiet);
+}
+.ip-month button {
+  width: max(40px, 11cqw);
+  height: max(44px, 11cqw);
+  display: grid;
+  place-items: center;
+  color: var(--date-red);
+  font-size: 5.25cqw;
+}
+.ip-month button svg,
+.ip-milestone svg {
+  stroke-width: 2.75;
+}
+.ip-week,
+.ip-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+.ip-week {
+  font-size: 3.16cqw;
+  font-weight: 640;
+  padding: 2cqw 0;
+}
+.ip-week span:nth-last-child(-n + 2),
+.ip-weekend {
+  color: var(--quiet);
+}
+.ip-days {
+  border-top: 0.6px solid var(--line);
+  font-size: 5.05cqw;
+  font-weight: 460;
+  touch-action: pan-y;
+}
+.ip-days button {
+  display: grid;
+  place-items: center;
+  min-height: max(42px, 12.4cqw);
+  letter-spacing: -0.035em;
+}
+.ip-days button span {
+  display: grid;
+  place-items: center;
+  width: 10cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ip-days [aria-current] span {
+  color: var(--date-red);
+  font-weight: 650;
+}
+.ip-days [aria-pressed='true'] span {
+  color: var(--paper);
+  background: var(--ink);
+  font-weight: 600;
+}
+.ip-days [aria-pressed='true'][aria-current] span {
+  background: var(--date-red);
+  color: #fff;
+}
+.ip-selected {
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 3.1cqw 1cqw;
+  margin-top: 1.8cqw;
+  border-block: 0.6px solid var(--line);
+  font-size: 4cqw;
+}
+.ip-selected strong {
+  font-weight: 585;
+  letter-spacing: -0.024em;
+}
+.ip-selected span:first-letter {
+  text-transform: uppercase;
+}
+.ip-selected span {
+  font-size: 3.5cqw;
+  color: var(--quiet);
+}
+.ip-calendar h3 {
+  margin: 5.6cqw 1cqw 1.2cqw;
+  font-family: inherit;
+  font-size: 5.65cqw;
+  font-weight: 675;
+  letter-spacing: -0.035em;
+}
+.ip-milestone {
+  column-gap: 2cqw;
+  padding: 0 1cqw;
+  border-bottom: 0.6px solid var(--line);
+  font-size: 3.86cqw;
+}
+.ip-milestone button {
+  min-height: max(44px, 13cqw);
+  text-align: left;
+  gap: 2.4cqw;
+  letter-spacing: -0.018em;
+  font-weight: 515;
+}
+.ip-milestone [data-jump] {
+  width: 19cqw;
+  color: var(--quiet);
+  font-size: 3.61cqw;
+  letter-spacing: -0.025em;
+}
+.ip-milestone.ip-highlight [data-jump] {
+  color: var(--date-red);
+}
+.ip-milestone [data-ip] {
+  flex: 1;
+  padding: 1.8cqw 0;
+}
+.ip-milestone [data-ip]::before {
+  content: '';
+  flex: none;
+  width: 0.9cqw;
+  height: 6.5cqw;
+  border-radius: 20px;
+  background: #ff9c0c;
+}
+.ip-milestone [data-ip='education']::before {
+  background: #3779ff;
+}
+.ip-milestone [data-ip='experience']::before {
+  background: #a960ed;
+}
+.ip-milestone svg {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 3.56cqw;
+}
+@container (max-height: 510px) {
+  .ip-days button {
+    min-height: 10cqw;
+  }
+  .ip-days button span {
+    width: 8.5cqw;
+  }
+  .ip-week {
+    padding-block: 1cqw;
+  }
+}
+
+/* Calculator */
+.ip-glass[data-phone-app='calculator'] {
+  --paper: #000;
+  --ink: #fff;
+}
+.ip-glass[data-phone-app='calculator'] .ip-apps {
+  --ip-glass: #252528;
+  --ip-highlight: #fff3;
+  --ip-edge: #ffffff18;
+}
+.ip-calc {
+  height: calc(100% - var(--nav) - var(--topbar));
+  padding: 0 4.55cqw var(--ip-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4cqw;
+}
+.ip-readout {
+  width: 100%;
+  flex: 1;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-inline: 2.6cqw;
+  font-weight: 350;
+  line-height: 1.12;
+  text-align: right;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ip-readout div {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: min(8.65cqw, 24cqh);
+  letter-spacing: -0.025em;
+  color: #afafb3;
+}
+.ip-readout output {
+  white-space: nowrap;
+  font-size: min(26cqw, 62cqh, calc(161cqw / var(--digits)));
+  font-weight: 285;
+  letter-spacing: -0.04em;
+}
+.ip-keys {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: min(2.65cqw, 1.45cqh);
+  height: min(114.4cqw, 78%);
+  aspect-ratio: 4/5;
+  max-width: 100%;
+}
+.ip-keys button {
+  display: grid;
+  place-items: center;
+  border-radius: 100px;
+  background: linear-gradient(165deg, #38383a, #2b2b2d);
+  box-shadow:
+    inset 0 0.65px 0.8px #fff3,
+    inset 0 -1px 1px #fff1;
+  font-size: min(9.5cqw, 5.6cqh);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 410;
+  touch-action: manipulation;
+  transition:
+    filter 0.18s,
+    scale 0.18s;
+}
+.ip-keys button:nth-child(-n + 3) {
+  background: linear-gradient(165deg, #747476, #555558);
+  font-size: min(8cqw, 4.5cqh);
+  font-weight: 520;
+}
+.ip-keys button:nth-child(4n),
+.ip-keys [data-calc='='] {
+  background: linear-gradient(165deg, #ffa219, #ff8e05);
+  font-size: min(11cqw, 6.5cqh);
+  font-weight: 480;
+}
+.ip-keys button.ip-current {
+  background: #fff;
+  color: #f88b00;
+}
+.ip-keys button[data-calc='0'] {
+  grid-column: span 2;
+}
+.ip-keys button:active {
+  scale: 0.93;
+  filter: brightness(1.65);
+  transition: none;
+}
+@container (min-aspect-ratio: 4/5) {
+  .ip-calc {
+    flex-direction: row;
+    padding-inline: 3cqw;
+    padding-bottom: max(5cqh, var(--safe));
+  }
+  .ip-readout {
+    height: 100%;
+    justify-content: center;
+    padding-inline: 0 1cqw;
+  }
+  .ip-readout output {
+    font-size: min(29cqw, calc(160cqw / var(--digits)));
+  }
+  .ip-keys {
+    max-width: 60%;
+    height: 98%;
+  }
+  .ip-keys button {
+    font-size: 6cqh;
+  }
+  .ip-keys button:nth-child(-n + 3) {
+    font-size: 5cqh;
+  }
+  .ip-keys button:nth-child(4n),
+  .ip-keys [data-calc='='] {
+    font-size: 7cqh;
+  }
+}
+
+/* Reserve the entire height for the keys on short landscape screens. */
+@container (min-aspect-ratio: 1) and (max-height:385px) {
+  .ip-apps .ip-navbar:has(+ .ip-calc) {
+    position: absolute;
+    inset: 0 49% auto 0;
+  }
+  .ip-apps .ip-navbar:has(+ .ip-calc) strong {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+  .ip-calc {
+    height: calc(100% - var(--topbar));
+    margin-top: var(--topbar);
+    padding-bottom: max(6cqh, var(--safe));
+  }
+  .ip-readout {
+    padding-top: var(--nav);
+  }
+  .ip-keys {
+    max-width: 50%;
+  }
+  .ip-keys button {
+    font-size: 6.75cqh;
+  }
+}

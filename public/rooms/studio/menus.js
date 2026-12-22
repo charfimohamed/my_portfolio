@@ -54,6 +54,8 @@ export function menuBar(options) {
           all,
           home,
           [],
+          ['Open iPhone', 'iphone'],
+          ['Lock Screen', 'lock'],
           ['Back to Desk', 'home'],
         ];
       case 'Finder':

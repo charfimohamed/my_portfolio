@@ -1,3 +1,4 @@
+import { recall, store } from './visit.js';
 import { films } from './films.js';
 import { shelves } from '/four/content.js';
 import { cover } from '../covers.js';
@@ -71,36 +72,36 @@ const link = (label, url) =>
 export const image = (item) => `<img draggable="false" alt="" src="${poster(item)}">`;
 const avatar = '<span class="sf-avatar"><img src="/images/room/charfi.png" alt="" draggable="false"></span>';
 
-// A visitor may save projects across visits. Keep watch history and playheads
-// scoped to this browser tab, including reloads. No storage is required.
-const storeKey = 'charfi.projects.v1';
-function read(store) {
+// Save only known videos and their elapsed seconds. The iPhone and Mac
+// share the same in-memory library, even when local storage is unavailable.
+const librarySettings = recall('projects') || {};
+let progress = recall('playback');
+if (!progress) {
+  // Retain playheads from visits that started before cross-session resume.
   try {
-    return JSON.parse(window[store].getItem(storeKey)) || {};
-  } catch {
-    return {};
-  }
+    progress = JSON.parse(sessionStorage.getItem('charfi.projects.v1'));
+  } catch {}
 }
-const librarySettings = read('localStorage');
-const session = read('sessionStorage');
 const known = (ids) => (Array.isArray(ids) ? ids.filter((id) => videos.includes(project(id))) : []);
 export const prefs = {
   saved: known(librarySettings.saved),
   list: librarySettings.list === true,
-  history: known(session.history),
-  position: session.position && typeof session.position === 'object' ? session.position : {},
+  history: known(progress?.history),
+  position: {},
 };
+for (const id of prefs.history) {
+  const seconds = progress.position?.[id];
+  if (Number.isSafeInteger(seconds) && seconds >= 3) prefs.position[id] = seconds;
+}
 export function persist() {
   const { saved, list } = prefs;
-  try {
-    localStorage.setItem(storeKey, JSON.stringify({ saved, list }));
-  } catch {}
+  store('projects', { saved, list });
+  window.dispatchEvent(new Event('studio-library'));
 }
 export function saveProgress() {
   const { history, position } = prefs;
-  try {
-    sessionStorage.setItem(storeKey, JSON.stringify({ history, position }));
-  } catch {}
+  store('playback', { history, position });
+  window.dispatchEvent(new Event('studio-library'));
 }
 export function remember(item) {
   prefs.history = [item.id, ...prefs.history.filter((id) => id !== item.id)].slice(0, videos.length);

@@ -1,3 +1,5 @@
+import { mountPhone, quickAccess } from './iphone.js';
+import { recall, store } from './visit.js';
 import { showcase } from './showcase.js';
 import { journey, shelves } from '/four/content.js';
 import { soundtrack } from '/four/audio.js';
@@ -55,12 +57,30 @@ const desktop = createDesktop({
   collections,
   record,
   home: () => route('home'),
+  lockScreen,
   voice,
   reduced,
   world,
   explore: route,
 });
 const exhibit = showcase({ world, desktop, reduced, voice, route, record });
+let solved = recall('solved');
+// Keep the device stable if a visitor rotates during a camera move.
+const mobile = matchMedia('(max-width:590px), (pointer:coarse) and (max-height:520px)').matches;
+function lockScreen() {
+  voice.pause();
+  caption.hidden = true;
+  // Returning to the lock screen parks the workspace and releases any
+  // video or live 3D app. The public deep links are still available.
+  desktop.activate(false);
+  desktop.activate(true);
+  solved = false;
+  store('solved', false);
+  searchPending = false;
+  destination = 'intro';
+  record(destination, true);
+  lock.relock();
+}
 const lock = guestLock(
   screen,
   reduced,
@@ -68,7 +88,11 @@ const lock = guestLock(
   () => {
     // Only the first successful unlock gets the welcome. Returning from
     // the desk is navigation, and Help → Replay Welcome is explicit.
-    voice.start(welcome.handoff);
+    const welcomeNeeded = solved == null;
+    solved = true;
+    store('solved', true);
+    desktop.show('intro', true);
+    if (welcomeNeeded) voice.start(welcome.handoff);
     if (searchPending) {
       searchPending = false;
       desktop.search();
@@ -76,10 +100,17 @@ const lock = guestLock(
   },
   () => notebook.open(),
 );
+if (solved === true) lock.release(false);
 const notebook = journal({
   voice,
   reduced,
   world,
+  mobile,
+  phoneLocked: () => phone.needsCode(),
+  enterPhone(sound, paste, next) {
+    voice.sound(!!sound);
+    route(paste ? 'iphone' : 'iphone/home', { phoneCode: paste ? next : undefined });
+  },
   locked: () => lock.locked,
   leaveMac() {
     if (!inMac) return false;
@@ -100,6 +131,39 @@ const notebook = journal({
   },
 });
 mountStillScreen();
+const phone = mountPhone({
+  world,
+  desktop,
+  voice,
+  reduced,
+  route,
+  record,
+  guest: {
+    solved: () => solved === true,
+    unlock() {
+      const first = solved == null;
+      lock.release(false);
+      solved = true;
+      store('solved', true);
+      if (first && voice.enabled) voice.start(welcome.handoff);
+    },
+  },
+  onReturn: () => notebook.backToDesk(),
+  onBook(next) {
+    if (inMac) {
+      const sound = voice.enabled;
+      route('home');
+      voice.sound(sound);
+    }
+    notebook.openPhone(next);
+  },
+});
+const quick = quickAccess(() => {
+  if (notebook.seeking) {
+    notebook.reset();
+    voice.sound(false);
+  }
+}, mobile);
 let current = 'home';
 const aliases = {
   gallery: 'intro',
@@ -111,6 +175,7 @@ const aliases = {
 };
 const titles = {
   home: 'Forward Deployed Engineer',
+  iphone: 'My iPhone',
   terminal: 'Terminal',
   developer: 'Developer Mode',
   intro: 'My Mac',
@@ -137,7 +202,7 @@ canvas.addEventListener('webglcontextrestored', desktop.refresh);
 
 function record(path, replace = false, fromHistory = false) {
   const [section, id] = path.split('/');
-  if (section !== 'developer') current = path;
+  if (section !== 'developer' && section !== 'iphone') current = path;
   const selected =
     section === 'projects'
       ? collections.projects.find((item) => item.id === id)
@@ -150,8 +215,28 @@ function record(path, replace = false, fromHistory = false) {
     history[replace ? 'replaceState' : 'pushState']({}, '', address);
 }
 
-function route(request, { history = false, sound, initial = false, search = false, arrived = false } = {}) {
+function route(
+  request,
+  { history = false, sound, initial = false, search = false, arrived = false, phoneCode } = {},
+) {
+  quick.close();
   notebook.reset();
+  const device = request.replace(/^#\/?/, '');
+  if (device === 'iphone' || device.startsWith('iphone/')) {
+    if (exhibit.active) exhibit.hide();
+    if (initial) route('home', { initial: true, history: true });
+    phone.open(current, device.slice(7) || 'lock', initial || history, phoneCode);
+    record(device, false, history);
+    return;
+  }
+  if (phone.active) {
+    const restore = phone.origin;
+    phone.clear();
+    if ((device || 'home') === restore) {
+      record(restore, true, history);
+      return;
+    }
+  }
   searchPending = search;
   // Older gallery and embedded demo bookmarks open the project details.
   const original = request.replace(/^#\/?/, '');
@@ -161,18 +246,22 @@ function route(request, { history = false, sound, initial = false, search = fals
       : original.replace(/^rooms\//, '').replace(/^(projects\/[^/]+)\/(?:demo|lamp)\/?$/, '$1');
   const [name, ...parts] = normalized.split('/');
   const key = Object.hasOwn(aliases, name) ? aliases[name] : name;
-  const retired = key === 'projects' && parts.length > 0 &&
+  const retired =
+    key === 'projects' &&
+    parts.length > 0 &&
     !(parts[0] === 'category' && ['maya', 'epfl'].includes(parts[1])) &&
-    !collections.projects.some(item => item.id === parts[0]);
-  const path = retired ? 'projects' : !Object.hasOwn(titles, key)
-    ? 'home'
-    : Object.hasOwn(collections, key)
-      ? [key, ...parts].join('/')
-      : key;
+    !collections.projects.some((item) => item.id === parts[0]);
+  const path = retired
+    ? 'projects'
+    : !Object.hasOwn(titles, key)
+      ? 'home'
+      : Object.hasOwn(collections, key)
+        ? [key, ...parts].join('/')
+        : key;
   const legacy = retired || name === 'rooms' || name === 'gallery' || normalized !== original;
   if (key === 'developer') {
     if (initial) route('intro', { initial: true, history: true });
-    record(path, legacy, history);
+    record(path, legacy || initial, history && !initial);
     exhibit.open(current);
     return;
   }
@@ -205,7 +294,7 @@ function route(request, { history = false, sound, initial = false, search = fals
   if (!inMac) {
     lock.sync(false, false);
     voice.pause();
-    if (wasInMac) notebook.backToDesk();
+    if (wasInMac || (initial && !lock.locked)) notebook.backToDesk();
     voice.sound(false);
     screen.classList.remove('mc-live');
     return;
@@ -221,17 +310,28 @@ function route(request, { history = false, sound, initial = false, search = fals
     }
   }
   destination = path;
-  if (arrived) lock.settle();
+  arrive(arrived);
+}
+function arrive(animate) {
+  // Typing the last digit during camera travel can complete the unlock
+  // synchronously inside settle(). The guest callback handles that case.
+  const unlocked = !lock.locked;
+  if (animate) lock.settle();
   else lock.sync(true, settled);
-  if (settled) {
-    if (!lock.locked) desktop.show(destination);
-    if (searchPending && !lock.locked) desktop.search();
-  }
+  if (!settled || !unlocked) return;
+  desktop.show(destination, solved === true);
+  if (searchPending) desktop.search();
 }
 let lastDeskFrame = -Infinity;
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
+  if (phone.active) {
+    const track = voice.playing && voice.tick(now);
+    if (track && track.story >= 0.999) voice.pause();
+    phone.signalVoice(track ? track.energy : 0);
+    return phone.draw(now);
+  }
   if (exhibit.active) {
     exhibit.draw(now);
     return;
@@ -240,9 +340,11 @@ function frame(now) {
   if (!inMac || notebook.live) {
     const idle = desktop.idle(now);
     desk.reading = notebook.progress;
+    desk.guideTime = notebook.guideTime;
     // Keep the dolly and page turn at display speed. Only throttle after
     // the book is completely open, or while displaying the still fallback.
     let interval = idle > 60000 ? 80 : idle > 4000 ? 32 : 0;
+    if (desk.guideTime) interval = 0;
     if (notebook.active) interval = notebook.live && desk.reading < 1 ? 0 : 100;
     if (now - lastDeskFrame < interval) return;
     desk.idle = interval > 0;
@@ -266,9 +368,7 @@ function frame(now) {
     }
     world.render(approach, now, 1.85, 0);
     settled = true;
-    lock.settle();
-    if (destination !== 'intro') desktop.show(destination);
-    if (searchPending && !lock.locked) desktop.search();
+    arrive(true);
   }
   if (!lock.locked) desktop.draw(now, energy, story);
 }
@@ -298,8 +398,9 @@ window.addEventListener('desk-cue', (e) => {
 const browse = $('#menu-button');
 browse.removeAttribute('aria-expanded');
 browse.removeAttribute('aria-controls');
-browse.setAttribute('aria-label', 'Search my Mac');
-browse.onclick = () => route('intro', { search: true, sound: voice.enabled });
+browse.title = mobile ? 'Search my iPhone' : 'Search my Mac';
+browse.setAttribute('aria-label', browse.title);
+browse.onclick = () => route(mobile ? 'iphone/search' : 'intro', { search: true, sound: voice.enabled });
 $('#screen-start').setAttribute('aria-label', 'Explore my Mac with sound');
 $('#shortcut')?.remove();
 $('#exit')?.remove();
@@ -313,6 +414,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || document.body.classList.contains('booting')) return;
+  if (quick.open) return;
+  if (phone.active) return phone.keydown(e);
   if (exhibit.active) {
     exhibit.keydown(e);
     return;

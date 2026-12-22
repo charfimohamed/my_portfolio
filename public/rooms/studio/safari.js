@@ -87,6 +87,7 @@ export function projectBrowser({ frame, navigate, reduced, world, voice }) {
     if (selected) strip.scrollLeft = selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2;
   }
   function render() {
+    dirty = false;
     stop();
     dispose?.();
     dispose = undefined;
@@ -415,6 +416,17 @@ export function projectBrowser({ frame, navigate, reduced, world, voice }) {
     cards[next]?.focus();
   }
 
+  // A movie watched on the nearby iPhone can update this library while
+  // the Mac is suspended. Reconcile it once on return, never mid-playback.
+  let dirty = false;
+  window.addEventListener('studio-library', () => {
+    if (document.body.dataset.mode === 'phone') dirty = true;
+  });
+  function refresh() {
+    if (!dirty || !viewport.firstChild || playback) return;
+    save();
+    render();
+  }
   const root = frame.closest('#mac');
   const visibility = new MutationObserver(() => {
     if (frame.hidden || frame.classList.contains('mx-back') || root.classList.contains('ms-open')) stop();
@@ -458,5 +470,5 @@ export function projectBrowser({ frame, navigate, reduced, world, voice }) {
     if (name === 'play') return play(selected);
     actions[name]?.();
   }
-  return { open, back, keydown, stop, reset, context, command };
+  return { open, back, keydown, stop, reset, context, command, refresh };
 }

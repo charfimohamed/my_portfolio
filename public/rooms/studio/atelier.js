@@ -1,4 +1,6 @@
 import { furniture } from './furniture.js';
+import { pane } from './window.js';
+import { shower } from '/scripts/room/shower.js';
 import * as T from '/vendor/three180/three.module.min.js';
 
 // Put the same window in the polished metal as on the wall. The light cards
@@ -117,11 +119,13 @@ const lightCode = `
   uniform float seconds, illumination, dusk;
   uniform int shadowTaps;
   uniform vec3 screenTint;
+  uniform vec2 sunlightSlope;
+  uniform vec4 phoneLight;
   // The projection is constant along the sun vector. Slats of a venetian
   // blind throw soft, slightly uneven bands across the plaster and joinery.
   float sunbeam(vec3 p){
-    vec2 uv=vec2(p.x+1.47*p.y,p.z-.54*p.y);
-    float height=(.012*uv.x-uv.y)/.55764;
+    vec2 uv=p.xz+sunlightSlope*p.y;
+    float height=(.012*uv.x-uv.y)/(.012*sunlightSlope.x-sunlightSlope.y);
     float axis=uv.x+.35*uv.y;
     vec2 st=vec2(.46+.417*axis,.39+.42*uv.y);
     st+=.004*vec2(sin(.61*seconds+st.y*11.),cos(.4*seconds+st.x*7.));
@@ -206,7 +210,7 @@ function daylight(material, uniforms, kind = 'prop') {
     studioP = (modelMatrix * realPosition).xyz;
   `,
       );
-    s.fragmentShader = lightCode + s.fragmentShader;
+    s.fragmentShader = lightCode + (kind === 'wall' ? pane : '') + s.fragmentShader;
     if (kind === 'desk') {
       const chunk = T.ShaderChunk.shadowmap_pars_fragment;
       s.fragmentShader = s.fragmentShader.replace(
@@ -255,7 +259,7 @@ function daylight(material, uniforms, kind = 'prop') {
     // Combine a wide lobe of diffuse spill with the reflected room.
     float lobe=exp(-2.12*pow(abs(q.x+.032)*2.63,2.)-pow(abs(q.y-.19)*6.17,2.));
     vec3 spill=screenTint*mix(.46,.21,smoothstep(-.28,.033,q.x));
-    outgoingLight+=spill*illumination*(.21+1.4*detail)*lobe*(.46*dusk+.174);
+    outgoingLight+=spill*illumination*(.21+1.4*detail)*lobe*(.66*dusk+.174);
     vec4 samplePoint=mirrorView*vec4(studioP,1.);
     vec2 st=.5*samplePoint.xy/samplePoint.w+.5;
     float frost=1.61+1.19*smoothstep(.07,.315,q.y)+detail*.68;
@@ -292,7 +296,7 @@ function daylight(material, uniforms, kind = 'prop') {
     twilight*=mix(1.,.17,smoothstep(.1,.969,wall.y));
     outgoingLight*=mix(vec3(1.),vec3(.22,.33,.65),dusk);
     outgoingLight+=dusk*shade*(twilight*.62+vec3(.92,.21,.052)*(.32*accent+.90*edge));
-
+    outgoingLight=glazing(wall,outgoingLight);
   `;
     const slats = `
     float x=studioP.x;
@@ -368,9 +372,21 @@ function daylight(material, uniforms, kind = 'prop') {
       s.fragmentShader =
         'uniform sampler2D finishMap, mirrorMap, occlusionMap; uniform mat4 mirrorView; uniform bool baked; uniform float shadowPhase;\n' + s.fragmentShader;
     }
+    // A soft reflection of the lower OLED on the porcelain and the table.
+    // Keep it in the existing surface pass and let it recede with the phone.
+    const phone = `
+      if (phoneLight.w>0. && studioP.x>.14 && studioP.z>.05) {
+        vec3 delta=phoneLight.xyz-studioP;
+        float light=smoothstep(.0,.065,-delta.z)*(1.-smoothstep(.042,.192,length(delta)));
+        vec3 surfaceN=inverseTransformDirection(normal,viewMatrix);
+        float edge=max(.0,dot(surfaceN,normalize(delta)));
+        outgoingLight+=phoneLight.w*vec3(.036,.048,.106)*light*edge;
+      }
+    `;
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
-      ({ desk, wall, prop, cloth, page, slats, cabinet, floor, enamel }[kind] || '') + '\n#include <opaque_fragment>',
+      ({ desk, wall, prop, cloth, page, slats, cabinet, floor, enamel }[kind] || '') +
+        (kind === 'desk' || kind === 'prop' ? phone : '') + '\n#include <opaque_fragment>',
     );
   };
   material.customProgramCacheKey = () => kind + '-daylight';
@@ -405,6 +421,9 @@ export function buildRoom(renderer, scene, items, wood) {
     coverGap: { value: 0.13 },
     illumination: { value: 0 },
     dusk: { value: 0 },
+    wet: { value: 0 },
+    sunlightSlope: { value: new T.Vector2(1.47, -0.54) },
+    phoneLight: { value: new T.Vector4(0, 0, 0, 0) },
     screenTint: { value: new T.Vector3() },
   };
   // PMREM is a render target with no CPU image. Recreate it when a
@@ -420,6 +439,7 @@ export function buildRoom(renderer, scene, items, wood) {
     scene.add(obj);
     obj.traverse((m) => {
       if (!m.isMesh) return;
+      if (m.name === 'Steam') m.material.uniforms.dusk = uniforms.dusk;
       const group = [].concat(m.material);
       if (group.every((mt) => !mt.transparent) && !group[0].isShaderMaterial)
         m.castShadow = m.receiveShadow = true;
@@ -474,27 +494,57 @@ export function buildRoom(renderer, scene, items, wood) {
   ].map(([light, hex]) => [light, light.color.clone(), new T.Color(hex)]);
   const { lerp } = T.MathUtils;
   const monitor = document.getElementById('mac');
-  let palette;
+  const low = new T.Color(0xffbf83), high = new T.Color(0xffebdb);
+  const slope = uniforms.sunlightSlope.value;
+  const sunColor = colors[0][1];
+  const handset = scene.getObjectByName('Phone');
+  const oled = new T.Vector3();
+  let palette, lastAngle, elevation;
   function illuminate(time, power, dusk = 0) {
-    if (palette !== monitor?.dataset.wallpaper || !palette) {
-      palette = monitor?.dataset.wallpaper || 'ember';
-      const amber = palette === 'ember';
-      lcd.color.setHex(amber ? 0xff9e73 : 0xb4d1ff);
-      uniforms.screenTint.value.set(...(amber ? [1, 0.171, 0.029] : [0.102, 0.34, 0.96]));
+    const now = Date.now();
+    // Move both the window projection and the sun together. A 20-second
+    // change is below one texel in the shadow map. Reuse it in between.
+    const angle = Math.floor(now / 20000);
+    const sunMoved = lastAngle !== angle;
+    if (sunMoved) {
+      lastAngle = angle;
+      const local = new Date(now);
+      const hours = local.getHours() + local.getMinutes() / 60 + local.getSeconds() / 3600;
+      const arc = ((hours - 13) * Math.PI) / 12;
+      elevation = Math.max(0, Math.cos(arc));
+      slope.set(1.63 - 0.25 * elevation, -0.54 - 0.079 * Math.sin(arc));
+      sun.position.set(-slope.x, 1, -slope.y).add(sun.target.position);
+      sunColor.lerpColors(low, high, elevation);
+    }
+    const rain = time ? shower(now) : 0;
+    uniforms.wet.value = rain;
+    const wallpaper = monitor?.dataset.wallpaper || 'ember';
+    if (palette !== wallpaper) {
+      palette = wallpaper;
+      // Warm glass, turquoise Pacific, and violet twilight each light the
+      // keyboard and the satin top differently at night.
+      lcd.color.setHex(palette === 'ember' ? 0xff9970 : palette === 'coast' ? 0x91dbff : 0xb6baff);
+      uniforms.screenTint.value.set(lcd.color.r, lcd.color.g, lcd.color.b);
     }
     uniforms.baked.value = wood.occlusion.version > 0;
     uniforms.seconds.value = time;
     uniforms.dusk.value = dusk;
+    if (handset && dusk > 0.01) {
+      handset.getWorldPosition(oled);
+      uniforms.phoneLight.value.set(oled.x, oled.y - 0.034, oled.z + 0.01,
+        dusk * (1 - T.MathUtils.smoothstep(oled.y, 0.09, 0.157)));
+    } else uniforms.phoneLight.value.w = 0;
     uniforms.illumination.value = power * lerp(1, 2.3, dusk);
     for (const [light, day, night] of colors) light.color.lerpColors(day, night, dusk);
     scene.environmentIntensity = lerp(0.156, 0.021, dusk);
-    sun.intensity = lerp(12.75, 0.15, dusk);
+    sun.intensity = lerp(10.7 + 2.24 * elevation, 0.15, dusk) * (1 - 0.77 * rain);
     bounce.intensity = lerp(0.19, 0.051, dusk);
-    hemi.intensity = lerp(0.331, 0.077, dusk);
+    hemi.intensity = lerp(0.331 + rain * 0.31, 0.077 + rain * 0.015, dusk);
     rim.intensity = lerp(0.21, 0.38, dusk);
     card.intensity = lerp(0.28, 0.041, dusk);
     strip.intensity = 0.07 * dusk;
-    lcd.intensity = power * lerp(0.049, 0.17, dusk);
+    lcd.intensity = power * lerp(0.049, 0.25, dusk);
+    return sunMoved;
   }
   illuminate.uniforms = uniforms;
   return illuminate;

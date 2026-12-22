@@ -175,6 +175,8 @@ export function createWorld(stage, context, reduced) {
         motion,
         level: budget.level,
         reading: state.reading,
+        phoneZoom: state.phoneZoom,
+        guideTime: state.guideTime,
       });
       return;
     }

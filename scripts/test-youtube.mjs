@@ -38,6 +38,8 @@ export async function youtubeFixture(page) {
             mute() {this.muted=true}
             unMute() {this.muted=false}
             isMuted() {return !!this.muted}
+            getVolume() {return this.volume ?? 100}
+            setVolume(value) {this.volume=value}
             seekTo(time) {this.time=time}
             destroy() {this.frame.remove();window.testPlayer=null}
           }

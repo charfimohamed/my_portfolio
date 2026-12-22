@@ -14,20 +14,17 @@ function ballpoint(svg, width, height) {
   return 'data:image/svg+xml,' + encodeURIComponent(source);
 }
 
-// “Mac unlock code”, written in the same blue pen as the four figures.
+// “Unlock code” applies to both devices, in the same blue pen as the figures.
 function heading(ctx) {
   ctx.save();
-  ctx.translate(49, 230);
+  ctx.translate(11, 230);
   ctx.rotate(-0.028);
   ctx.scale(1.19, 1.19);
   ctx.lineJoin = ctx.lineCap = 'round';
   ctx.strokeStyle = '#1a305c';
   ctx.lineWidth = 2.35;
   ctx.stroke(new Path2D(`
-    M0 0 Q3 -15 4 -23 L10 -6 Q15 -16 21 -23 L19 0
-    M36 -12 C29 -18 21 -3 26 0 Q31 2 36 -13 Q33 0 38 0
-    M52 -12 C45 -17 37 -4 43 -1 Q46 1 53 -4
-    M67 -13 C66 -6 62 6 73 -3 L77 -13 Q74 -1 78 0
+    M63 -23 Q54 10 69 -2 Q75 -7 78 -23 Q74 -1 78 0
     M83 -13 L81 0 Q95 -25 92 -7 L92 -1
     M103 -24 Q94 3 102 -1
     M114 -13 C106 -13 103 -1 110 0 C117 1 122 -14 113 -12

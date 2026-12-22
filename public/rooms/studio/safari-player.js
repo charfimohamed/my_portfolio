@@ -101,6 +101,22 @@ export function mountPlayer(host, item) {
   });
 
   return {
+    adjustSound(key) {
+      if (!ready?.getVolume || !ready.setVolume) return null;
+      const level = ready.getVolume();
+      if (key === 'mute') {
+        if (ready.isMuted()) {
+          ready.unMute();
+          return level;
+        }
+        ready.mute();
+        return 0;
+      }
+      const next = Math.max(0, Math.min(100, (ready.isMuted() ? 0 : level) + (key === 'up' ? 6 : -6)));
+      ready.setVolume(next);
+      if (next && ready.isMuted()) ready.unMute();
+      return next;
+    },
     dispose() {
       disposed = true;
       checkpoint();

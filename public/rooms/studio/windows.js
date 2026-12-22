@@ -21,7 +21,7 @@ const titles = {
 
 // Maintain a separate stack from the browser history. Switching windows
 // never destroys an open document, a draft, or the selected entry in a 3D app.
-export function windowManager(root, reduced, changed) {
+export function windowManager(root, reduced, changed, onLayout) {
   const stack = [];
   const recent = [];
   let parked = [];
@@ -84,6 +84,7 @@ export function windowManager(root, reduced, changed) {
     root.classList.toggle('mc-home', !front());
     root.classList.toggle('mx-focused', isFull());
     appBar.textContent = names[front()] || 'Finder';
+    onLayout();
   }
   function motion(node, frames, duration = 230, easing = 'cubic-bezier(.2,.77,.24,1)') {
     if (!reduced.matches) return node.animate(frames, { duration, easing });
@@ -244,6 +245,7 @@ export function windowManager(root, reduced, changed) {
     const from = node.getBoundingClientRect();
     cancel(node);
     setFull(node, !isFull());
+    onLayout();
     const to = node.getBoundingClientRect();
     motion(node, [{ transform: between(from, to) }, rest], 315, 'cubic-bezier(.22,.82,.2,1)');
   }
@@ -274,6 +276,7 @@ export function windowManager(root, reduced, changed) {
       const box = node.getBoundingClientRect();
       position(node, (root.clientWidth - box.width) / 2, (root.clientHeight - box.height) / 2 - 25);
     } else if (side) node.dataset.tile = side;
+    onLayout();
     const to = node.getBoundingClientRect();
     motion(node, [{ transform: between(from, to) }, rest]);
   }
@@ -310,6 +313,51 @@ export function windowManager(root, reduced, changed) {
       cancel(node);
       node.dataset.minimized = 'true';
       vanish(node, park(node));
+    }
+    refresh();
+  }
+  // The most recently focused app comes first. Persist only committed
+  // geometry, never pointer deltas, animation transforms or window contents.
+  const axes = ['left', 'top', 'width', 'height'];
+  function snapshot() {
+    return recent.map((key) => {
+      const node = apps[key];
+      const rect = axes.map((axis) => parseFloat(node.style.getPropertyValue('--manual-' + axis)));
+      return {
+        key,
+        minimized: !stack.includes(key),
+        parked: parked.includes(key),
+        tile: node.dataset.tile,
+        max: node.classList.contains('mc-max'),
+        full: node.classList.contains('mx-full'),
+        rect: node.classList.contains('mx-placed') ? rect : undefined,
+      };
+    });
+  }
+
+  function restore(entries) {
+    for (const { key, minimized, parked: away, tile, max, full, rect } of entries.slice().reverse()) {
+      const node = apps[key];
+      recent.unshift(key);
+      if (minimized) {
+        if (away) parked.push(key);
+        node.dataset.minimized = 'true';
+      } else {
+        stack.push(key);
+        node.hidden = false;
+      }
+      if (Array.isArray(rect) && root.clientWidth >= 700) {
+        const [left, top, width, height] = rect;
+        if (Number.isFinite(left) && Number.isFinite(top)) position(node, left, top);
+        if (Number.isFinite(width) && width >= 420) node.style.setProperty('--manual-width', width + 'px');
+        if (Number.isFinite(height) && height >= 276) node.style.setProperty('--manual-height', height + 'px');
+      }
+      if (canTile()) {
+        const split = typeof tile === 'string' && /^(top|bottom)(-(left|right))?$/.test(tile);
+        if (['left', 'right'].includes(tile) || (canSplit() && split)) node.dataset.tile = tile;
+        else if (max) node.classList.add('mc-max');
+      }
+      if (full) setFull(node, true);
     }
     refresh();
   }
@@ -588,6 +636,7 @@ export function windowManager(root, reduced, changed) {
       position(drag.node, drag.left, drag.top);
     }
     if (e.type === 'pointerup' && !guide.hidden && drag.node === apps[front()]) tile(guide.dataset.tile);
+    if (drag.moved) onLayout();
     guide.hidden = true;
     drag = null;
   }
@@ -600,6 +649,8 @@ export function windowManager(root, reduced, changed) {
   const topScene = () => stack.findLast((key) => Object.hasOwn(sceneApps, key));
   return {
     topScene,
+    snapshot,
+    restore,
     desktop,
     toggleDesktop,
     canTile,

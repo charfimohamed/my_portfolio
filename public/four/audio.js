@@ -1,10 +1,11 @@
 import { tracks } from './audio/tracks.js';
 import { createSound } from '/scripts/room/sound.js';
 import { createAmbience } from '/scripts/room/ambience.js';
+import { rainSound } from '/scripts/room/shower.js';
 
 export function soundtrack(version, track = tracks[version]) {
   const fx = createSound(version === 'mac'),
-    music = createAmbience();
+    music = createAmbience(version === 'mac' ? rainSound : undefined);
   const audio = new Audio(track.src || '/four/audio/' + version + '.mp3');
   audio.preload = 'auto';
   let enabled = false,

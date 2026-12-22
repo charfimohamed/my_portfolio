@@ -134,11 +134,11 @@ function espresso() {
   });
 }
 
-// A few wisps catch the side light just above the espresso. The shader
-// advects two soft filaments, fading them before the top of the column.
+// The vapour rises as one narrow column and breaks into little curls as
+// it cools. The cup and the column respond to the same tap on the saucer.
 function vapor(cup, seconds, impact) {
   const water = new T.ShaderMaterial({
-    uniforms: { seconds, impact },
+    uniforms: { seconds, impact, dusk: { value: 0 } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -150,27 +150,32 @@ function vapor(cup, seconds, impact) {
       }
     `,
     fragmentShader: `
-      uniform float seconds,impact;
+      uniform float seconds,impact,dusk;
       varying vec2 st;
       float strand(float x, float h, float phase) {
-        float flow = h * 8. - seconds * 1.32 + phase;
-        float wave = .048 * sin(flow) + .019 * sin(2.22 * flow + seconds * .28);
-        x -= (.74 + h) * wave + .052 * sin(seconds * .6 + h * 3. + phase);
-        float w = .038 + h * .115 + .011 * cos(1.6 * flow);
-        return exp(-x*x/(w*w))*(.76 + .24 * sin(flow * 1.21));
+        float flow=h*9.-seconds*2.19+phase;
+        float wave=.064*sin(flow)+.028*sin(1.93*flow+seconds*.41);
+        x-=(.21+h)*wave+.042*sin(seconds*.61+h*3.+phase);
+        float radius=.029+h*.096+.009*cos(1.83*flow);
+        return exp(-x*x/(radius*radius))*(.64+.36*sin(flow*1.32));
       }
       void main(){
         float h=st.y;
-        float x=st.x-.5-.11*h;
+        float flow=h*17.-seconds*4.;
+        float x=st.x-.5-h*(.068+.082*sin(seconds*.69-h));
+        float swirl=h*.045*sin(29.*x+flow);
+        x+=swirl;
+        h+=.61*swirl*sin(flow*.51);
         float gust=exp(-max(.0,impact-h)*2.9)*smoothstep(.0,.12,impact-h);
         x+=gust*(.084*sin(h*15.-impact*9.)+.065);
-        float v=strand(x+.057,h,2.)+.66*strand(x-.054,h,0.)+.34*strand(x-.102,h,4.);
-        float density=v*smoothstep(.0,.18,h)*(1.-smoothstep(.22,.99,h));
-        gl_FragColor=vec4(1.,.942,.866,density*(.068+gust*.203));
+        float v=strand(x+.047,h,2.)+.77*strand(x-.046,h,0.)+.55*strand(x-.063,h,4.);
+        float density=v*smoothstep(.04,.17,h)*(1.-smoothstep(.24,.98,h));
+        vec3 tint=mix(vec3(1.35,1.25,1.09),vec3(.72,.74,.94),dusk);
+        gl_FragColor=vec4(tint,density*(.088+gust*.18));
       }
     `,
   });
-  const haze = object(cup, new T.PlaneGeometry(0.083, 0.102), water, 0, 0.105, 0);
+  const haze = object(cup, new T.PlaneGeometry(0.096, 0.128), water, 0, 0.119, 0);
   haze.name = 'Steam';
   haze.castShadow = haze.receiveShadow = false;
 }

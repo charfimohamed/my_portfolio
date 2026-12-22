@@ -211,7 +211,7 @@ export function mountObject(host, item, reduced) {
     const dt = Math.min((now - last) / 1000, 0.06);
     if (!dirty && !drag && time > 1 && !velocity && dt < 0.032) return queue();
     // On phones a covered window can stay in the viewport with visibility:hidden.
-    if (host.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) === false) {
+    if (document.body.dataset.mode || host.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) === false) {
       wake = setTimeout(() => {
         wake = 0;
         request();

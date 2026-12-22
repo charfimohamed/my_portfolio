@@ -41,7 +41,7 @@ function finish(color, roughness, metalness) {
   return new T.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-// The device stays docked. Combine fittings of each finish so the tiny
+// Combine fittings of each finish on the same moving part so the tiny
 // buttons, seals, lenses and antenna breaks don't each need another draw.
 function assemble(parent, name, material, parts) {
   const position = [],
@@ -191,4 +191,52 @@ export function makeHandset() {
   phone(handset);
   stand.add(handset);
   return stand;
+}
+
+// Project an actual DOM surface from millimetres on the glass. The same
+// matrix is used by the hit target and the moving lock screen.
+export function handsetDisplay(stand, camera) {
+  const device = stand.getObjectByName('Phone');
+  const rest = device.position.clone();
+  const centre = new T.Vector3();
+  const projection = new T.Matrix4();
+  const local = new T.Matrix4()
+    .makeScale(0.0672 / 390, -0.1455 / 844, 1)
+    .setPosition(-0.0336, 0.07275, 0.00457);
+  const target = document.getElementById('desk-phone');
+  const flight = document.getElementById('phone-flight');
+  let previous = 0;
+  return {
+    centre,
+    pitch: -tilt,
+    lift(zoom) {
+      if (previous === zoom) return false;
+      previous = zoom;
+      // Slide off the magnet first, then lift clear of the cup.
+      device.position.copy(rest);
+      device.position.y += 0.083 * T.MathUtils.smoothstep(zoom, 0.08, 0.85);
+      device.position.z += 0.064 * T.MathUtils.smoothstep(zoom, 0, 0.72);
+      device.rotation.z = -0.052 * Math.sin(zoom * Math.PI);
+      device.updateWorldMatrix(true, false);
+      centre.set(0, 0, 0.00457).applyMatrix4(device.matrixWorld);
+      return true;
+    },
+    project(w, h, zoom) {
+      if (!target) return;
+      projection
+        .makeScale(w / 2, -h / 2, 1)
+        .setPosition(w / 2, h / 2, 0)
+        .multiply(camera.projectionMatrix)
+        .multiply(camera.matrixWorldInverse)
+        .multiply(device.matrixWorld)
+        .multiply(local);
+      const el = projection.elements;
+      projection.multiplyScalar(1 / el[15]);
+      el[2] = el[6] = el[14] = 0;
+      el[10] = 1;
+      const matrix = 'matrix3d(' + el.join(',') + ')';
+      if (!zoom) target.style.transform = matrix;
+      if (flight && (zoom || document.body.dataset.mode === 'phone')) flight.style.transform = matrix;
+    },
+  };
 }

@@ -36,6 +36,7 @@ include('rooms/studio', [
   'desk-occlusion.webp',
   'welcome.mp3',
   'find-code.mp3',
+  'mobile-guide.mp3',
   'inside.mp3',
   'resume-1.svg',
   'resume-2.svg',
@@ -63,6 +64,7 @@ include('rooms/studio', [
   'experience-6.jpg',
 ]);
 include('rooms/studio/posters', ['leman', ...Object.keys(films)].map((id) => id + '.webp'));
+include('rooms/studio/album', ['aura', 'bot', 'robot', 'tchu', 'journey-planner', 'debate'].map((id) => id + '.webp'));
 include('vendor/three180', ['LICENSE']);
 include('fonts', [
   'instrument-serif-LICENSE.txt',
@@ -155,6 +157,7 @@ assets.set('index.html', html.replace(/\n\s*\n/g, '\n'));
 for (const name of [
   'intro',
   'developer',
+  'iphone',
   'terminal',
   'education',
   'experience',

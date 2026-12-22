@@ -1,3 +1,4 @@
+import { recall, store } from './visit.js';
 import { spotlight } from './spotlight.js';
 import { switcher } from './switcher.js';
 import { menuBar } from './menus.js';
@@ -108,7 +109,7 @@ function layout() {
   </div>`;
 }
 
-export function createDesktop({ collections, record, home, voice, reduced, world, explore }) {
+export function createDesktop({ collections, record, home, voice, reduced, world, explore, lockScreen }) {
   const root = document.getElementById('mac');
   root.innerHTML = layout();
   const $ = (selector) => root.querySelector(selector);
@@ -137,10 +138,37 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   };
   const paths = { ...defaults };
   const setScene = (key) => voice.setScene(features.includes(key) ? key : 'intro');
+  let workspace = recall('windows');
+  let tracking = false;
+  let queued = false;
+  const allowed = new Set([
+    ...Object.values(defaults),
+    ...collections.projects.map(({ id }) => 'projects/' + id),
+    'projects/category/epfl',
+    'projects/category/maya',
+    ...collections.education.map((_, i) => 'education/' + (i + 1)),
+    ...collections.experience.map((_, i) => 'experience/' + (i + 1)),
+  ]);
+  function saveLayout() {
+    if (!tracking) return;
+    workspace = windows.snapshot().map((entry) => ({
+      ...entry,
+      path: allowed.has(paths[entry.key]) ? paths[entry.key] : entry.key,
+    }));
+    store('windows', workspace);
+  }
+  function scheduleLayout() {
+    if (!tracking || queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      saveLayout();
+    });
+  }
   const windows = windowManager(root, reduced, (key) => {
     record(paths[key] || 'intro', true);
     setScene(key);
-  });
+  }, scheduleLayout);
   const catalog = createCatalog({ windows, collections, navigate, icon, reduced, world });
   const safari = projectBrowser({ frame: windows.apps.projects, navigate, reduced, world, voice });
   const scenes = sceneWindows({ windows, world, catalog });
@@ -161,13 +189,9 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     paper.draw(ctx);
     ctx.restore();
     root.dataset.wallpaper = wallpaper = paper.id;
+    window.dispatchEvent(new CustomEvent('studio-wallpaper', { detail: wallpaper }));
   }
-  // Keep only visual preferences between visits. Drafts stay in memory.
-  const preferenceKey = 'charfi-desktop-v1';
-  let saved;
-  try {
-    saved = JSON.parse(localStorage.getItem(preferenceKey));
-  } catch {}
+  const saved = recall('desktop');
   setWallpaper(saved?.wallpaper);
   window.addEventListener('studio-light', () => {
     if (wallpaper === 'ember') setWallpaper(wallpaper, true);
@@ -182,9 +206,7 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   });
   if (Number.isFinite(saved?.size)) files.setSize(saved.size);
   function remember() {
-    try {
-      localStorage.setItem(preferenceKey, JSON.stringify({ wallpaper, size: files.getSize() }));
-    } catch {}
+    store('desktop', { wallpaper, size: files.getSize() });
   }
   function preferences(host) {
     const preview = document.createElement('canvas');
@@ -323,11 +345,46 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     voice,
     refresh: () => refreshSettings?.(),
   });
+  function openContent(app, path, fromHistory = true) {
+    mount(app);
+    finder.record(path);
+    if (app === 'projects') safari.open(path, fromHistory);
+    else if (features.includes(app)) catalog.open(app, path);
+    paths[app] = path;
+  }
+  // Restore only after a visitor has solved the puzzle. A link to a particular
+  // app still wins over the saved window, even if that app was minimized.
+  function show(path, solved) {
+    if (!solved || tracking) return navigate(path, false, true);
+    tracking = true;
+    const seen = new Set();
+    const entries = [];
+    const target = path.split('/')[0];
+    if (Array.isArray(workspace)) {
+      for (const entry of workspace) {
+        const key = entry?.key;
+        if (typeof key !== 'string' || !Object.hasOwn(defaults, key) || seen.has(key)) continue;
+        seen.add(key);
+        entries.push(entry);
+      }
+    }
+    windows.restore(entries);
+    for (const entry of entries) {
+      const { key } = entry;
+      if (key === target) continue;
+      const saved = allowed.has(entry.path) && entry.path.split('/')[0] === key ? entry.path : key;
+      openContent(key, saved);
+    }
+    if (path !== 'intro') return navigate(path, false, true);
+    const front = windows.front();
+    setScene(front);
+    if (front) record(paths[front], true);
+  }
   function navigate(path, replace = false, fromHistory = false, source = null) {
     dismiss(false);
     files.select();
     if (path === 'home') return home();
-    if (path === 'developer') return explore(path);
+    if (path === 'developer' || path === 'iphone') return explore(path);
     if (path === 'intro') {
       windows.desktop();
       setScene('intro');
@@ -341,11 +398,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     if (voice.playing) voice.pause();
     if (paths[app] !== path || opening) voice.cue(opening ? 'open' : 'next');
     setScene(app);
-    mount(app);
     windows.show(app, !fromHistory, source);
-    finder.record(path);
-    if (app === 'projects') safari.open(path, fromHistory);
-    else if (features.includes(app)) catalog.open(app, path);
+    openContent(app, path, fromHistory);
     // After launching an app, arrow keys belong to its content. Tab back
     // to the Dock to navigate between icons again.
     if (app === 'terminal') windows.apps[app].querySelector('input,textarea')?.focus({ preventScroll: true });
@@ -354,7 +408,6 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
     }
-    paths[app] = path;
     if (!fromHistory) record(path, replace);
   }
   function action(key) {
@@ -382,6 +435,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
       if (command === 'pv') return windows.apps.resume.querySelector('.' + key)?.click();
     }
     switch (key) {
+      case 'lock':
+        return lockScreen();
       case 'copy-draft':
         return $('.mc-copy-draft').click();
       case 'copy-address':
@@ -690,6 +745,8 @@ export function createDesktop({ collections, record, home, voice, reduced, world
   function activate(active) {
     dismiss();
     if (!active) {
+      saveLayout();
+      tracking = false;
       root.classList.remove('mc-invite');
       files.select();
       scenes.release();
@@ -718,8 +775,11 @@ export function createDesktop({ collections, record, home, voice, reduced, world
     },
     keydown,
     draw,
-    show: (path) => navigate(path, false, true),
-    refresh: scenes.refresh,
+    show,
+    refresh() {
+      scenes.refresh();
+      safari.refresh();
+    },
     search: () => action('search'),
   };
 }

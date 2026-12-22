@@ -1,3 +1,5 @@
+import { iphone, touchPhone } from './test-iphone.mjs';
+import { session } from './test-session.mjs';
 import { youtubeFixture } from './test-youtube.mjs';
 import { viewer } from './test-viewer.mjs';
 import { fullscreen } from './test-fullscreen.mjs';
@@ -481,6 +483,19 @@ async function notebookPhone(page, url) {
   await page.locator('#journal').waitFor({ state: 'hidden' });
   assert.equal(page.url(), url);
   await page.locator('#mac.mc-locked').waitFor();
+  await page.locator('#desk-phone').tap();
+  await page.locator('#iphone.ip-ready .ip-alert').tap();
+  await page.locator('.ip-asking .ip-book').tap();
+  await page.locator('#journal.jn-live.jn-ready #take-code').tap();
+  await page.locator('#iphone.ip-ready .ip-chat').waitFor();
+  await route(page, '#iphone/messages');
+  await page.locator('.ip-return').tap();
+  await page.locator('#iphone').waitFor({state:'hidden'});
+  await page.reload();
+  await page.locator('#loader').waitFor({state:'hidden'});
+  await page.locator('#listen').filter({hasText:'Return to my iPhone'}).tap();
+  await page.locator('#iphone.ip-ready .ip-spring').waitFor();
+  assert.equal(await page.locator('.ip-asking').count(),0);
 }
 
 async function mobile(page, url) {
@@ -515,22 +530,29 @@ async function mobile(page, url) {
   await page.goto(url);
   await page.locator('#listen').tap();
   await page.locator('#listen.jn-seeking').waitFor();
-  await page.waitForFunction(() => window.played.includes('find-code.mp3'));
+  await page.waitForFunction(() => window.played.includes('mobile-guide.mp3'));
   assert.equal(await page.evaluate(() => window.played.includes('welcome.mp3')), false);
   assert.match(await page.locator('#listen').innerText(), /Skip intro/i);
   assert.equal(await page.locator('#desk-book.jn-call').count(), 0);
-  assert(await page.evaluate(() => window.speechStarts['find-code.mp3'] < 0.5));
+  assert(await page.evaluate(() => window.speechStarts['mobile-guide.mp3'] < 0.5));
   await page.locator('#listen').tap();
-  assert.match(await page.locator('#listen').innerText(), /Find the code to unlock my Mac/i);
+  assert.match(await page.locator('#listen').innerText(), /Find the code to unlock my iPhone/i);
   assert.equal(page.url(), url);
   await page.locator('#desk-book').tap();
-  assert.equal(await page.locator('#journal .jn-label').innerText(), 'Mac unlock code');
+  assert.equal(await page.locator('#journal .jn-label').innerText(), 'iPhone unlock code');
   await page.locator('#take-code').tap();
-  await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
+  await page.locator('#iphone.ip-ready .ip-spring').waitFor();
   assert.equal(await page.evaluate(() => window.copyAttempt), '1984');
   await page.waitForFunction(() => window.played.includes('welcome.mp3'));
   const greetingStart = await page.evaluate(() => window.speechStarts['welcome.mp3']);
   assert(Math.abs(greetingStart - welcome.handoff) < 0.15, 'Expected only the closing line after unlock');
+  assert.equal(await page.locator('#iphone [data-ip^="mac/"]').count(),0);
+  await page.locator('.ip-return').tap();
+  await page.locator('#iphone').waitFor({state:'hidden'});
+  assert.doesNotMatch(await page.locator('.desk-links').innerText(), /Mac/);
+  await page.locator('#screen-start').tap();
+  await page.locator('#mac.mc-live:not(.mc-locked)').waitFor();
+  assert.equal(await page.evaluate(()=>window.played.filter(name=>name==='welcome.mp3').length),1);
   await page.locator('#speaker[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('body.webgl').count(), 0);
   await page.locator('[data-launch=experience]').tap();
@@ -680,6 +702,14 @@ try {
   await run(browser, url, sound, desk);
   await run(browser, url, fullscreen, { ...desk, viewport: { width: 1360, height: 820 } });
   await run(browser, url, viewer, desk);
+  await run(browser, url, session, desk);
+  await run(browser, url, iphone, { viewport: { width: 1380, height: 840 } });
+  await run(browser, url, touchPhone, {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
   await run(browser, url, desktop, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, projectBrowser, { viewport: { width: 1300, height: 820 } });
   await run(browser, url, extras, { viewport: { width: 1300, height: 820 } });

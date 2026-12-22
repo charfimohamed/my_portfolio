@@ -1,16 +1,28 @@
 import { noteInk } from './note-ink.js';
 import { journalSketch } from './journal-sketch.js';
 import { guestCode } from './lock.js';
+import { mobileGuide } from './mobile-welcome.js';
 
 // The opening and clue share one recording so the pause between them is
 // independent of network speed. Seek into the pause before “One thing, though”.
-const clueAt = 12.785;
+const macGuide = { src: '/rooms/studio/find-code.mp3', clueAt: 12.785 };
 const copyLabel =
   '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg> Copy &amp; unlock';
 const hintIcon =
   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.8a2.76 2.76 0 1 1 4.55 2C12.6 12.7 12 13 12 14.3M12 17v.1"/></svg>';
 
-export function journal({ voice, reduced, enter, locked, world, leaveMac, returnToMac }) {
+export function journal({
+  voice,
+  reduced,
+  enter,
+  locked,
+  world,
+  leaveMac,
+  returnToMac,
+  mobile,
+  phoneLocked,
+  enterPhone,
+}) {
   const book = document.getElementById('desk-book');
   const listen = document.getElementById('listen');
   const silent = document.getElementById('silent');
@@ -49,6 +61,14 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   const spread = dialog.querySelector('.jn-book');
   const right = take.parentElement;
   const surface = dialog.querySelector('.jn-stage');
+  const guideTrack = mobile ? mobileGuide : macGuide;
+  const needsCode = () => (mobile ? phoneLocked() : locked());
+  const primary = mobile ? 'iPhone' : 'Mac';
+  let phoneTarget;
+  function transferCode(arrived = false) {
+    if (phoneTarget) enterPhone(voice.enabled, true, phoneTarget);
+    else enter(voice.enabled, true, arrived);
+  }
   let stage = '',
     guide,
     resumeSound,
@@ -74,7 +94,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   }
   function showClue() {
     stage = 'clue';
-    listen.innerHTML = 'Find the code to unlock my Mac ' + hintIcon;
+    listen.innerHTML = 'Find the code to unlock my ' + primary + ' ' + hintIcon;
     listen.title = 'Show a hint';
   }
   function silentClue() {
@@ -90,10 +110,10 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     offerHint();
   }
   function updateAudio() {
-    const state = locked() ? stage && voice.enabled : resumeSound;
+    const state = needsCode() ? stage && voice.enabled : resumeSound;
     silent.setAttribute(
       'aria-label',
-      (silent.title = !stage && locked() ? 'Start muted' : state ? 'Mute sound' : 'Turn sound on'),
+      (silent.title = !stage && needsCode() ? 'Start muted' : state ? 'Mute sound' : 'Turn sound on'),
     );
     silent.querySelector('use').setAttribute('href', state ? '#audible' : '#mute');
   }
@@ -109,11 +129,11 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     clearTimeout(pulse);
     book.classList.remove('jn-call');
     if (!guide) {
-      const clip = new Audio('/rooms/studio/find-code.mp3');
+      const clip = new Audio(guideTrack.src);
       guide = clip;
       clip.onerror = () => guideFailed(clip);
       clip.ontimeupdate = () => {
-        if (guide === clip && stage === 'intro' && clip.currentTime >= clueAt) showClue();
+        if (guide === clip && stage === 'intro' && clip.currentTime >= guideTrack.clueAt) showClue();
       };
       clip.onended = () => {
         if (guide !== clip) return;
@@ -121,7 +141,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
         pulse = setTimeout(offerHint, 1400);
       };
     }
-    if (guide.currentTime < clueAt) {
+    if (guide.currentTime < guideTrack.clueAt) {
       stage = 'intro';
       listen.innerHTML = 'Skip intro <svg><use href="#right"/></svg>';
       listen.title = 'Skip to the clue';
@@ -140,9 +160,17 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   // screen to look for the notebook. Only a fresh visit starts the guide.
   function backToDesk() {
     resumeSound = voice.enabled;
+    if (mobile) {
+      const alternate = document.querySelector('.desk-links a');
+      alternate.hidden = !needsCode();
+    }
     screen.setAttribute('aria-label', locked() ? 'Enter the guest code' : 'Return to my Mac');
-    if (!locked()) {
-      listen.innerHTML = 'Return to my Mac <svg><use href="#right"/></svg>';
+    book.hidden = !needsCode();
+    if (needsCode()) {
+      listen.innerHTML = initial;
+      updateAudio();
+    } else {
+      listen.innerHTML = 'Return to my ' + primary + ' <svg><use href="#right"/></svg>';
       updateAudio();
     }
   }
@@ -157,13 +185,18 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     screen.setAttribute('aria-label', 'Explore my Mac with sound');
     updateAudio();
   }
-  function open() {
-    if (dialog.open || !locked()) return;
+  function open(phone = false) {
+    if (dialog.open || !(phone ? phoneLocked() : locked())) return;
+    phoneTarget = phone || null;
+    const device = phone ? 'iPhone' : 'Mac';
+    dialog.setAttribute('aria-label', 'Red notebook — ' + device + ' unlock code');
+    take.setAttribute('aria-label', 'Copy guest code ' + guestCode + ' and unlock the ' + device);
+    dialog.querySelector('.jn-label').textContent = device + ' unlock code';
     const rect = book.getBoundingClientRect();
     stopGuide();
     if (stage === 'intro') showClue();
     live = world.enabled && !reduced.matches;
-    fromMac = live && leaveMac();
+    fromMac = live && !phoneTarget && leaveMac();
     previous = performance.now();
     dialog.classList.toggle('jn-live', live);
     if (live) surface.append(take);
@@ -183,14 +216,19 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
       if (rect.width) {
         const dx = Math.max(-innerWidth / 2, Math.min(innerWidth / 2, -1.7 * x));
         const dy = Math.max(-innerHeight / 2, Math.min(innerHeight / 2, -1.7 * y));
-        stillZoom = document.querySelector('#stage').animate(
-          [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(2.1)` }],
-          { duration: 930, easing: 'cubic-bezier(.35,0,.2,1)', fill: 'forwards' },
-        );
+        stillZoom = document
+          .querySelector('#stage')
+          .animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(2.1)` }], {
+            duration: 930,
+            easing: 'cubic-bezier(.35,0,.2,1)',
+            fill: 'forwards',
+          });
       }
       spread.animate(
         [
-          { transform: `translate3d(${x}px,${y}px,0) scale(${scale}) rotateX(${rect.width ? 72 : 12}deg) rotateZ(7deg) translateX(-25%)` },
+          {
+            transform: `translate3d(${x}px,${y}px,0) scale(${scale}) rotateX(${rect.width ? 72 : 12}deg) rotateZ(7deg) translateX(-25%)`,
+          },
           { transform: 'translate3d(0,0,0) scale(1) rotateX(0) rotateZ(-2deg) translateX(0)' },
         ],
         { duration: 960, easing: 'cubic-bezier(.35,0,.18,1)' },
@@ -234,7 +272,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
       if (closing || transferring) {
         const paste = transferring;
         finish();
-        if (paste) enter(voice.enabled, true);
+        if (paste) transferCode();
         return;
       }
       right.append(take);
@@ -255,11 +293,14 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
       }
       return;
     }
-    progress = Math.max(0, progress - dt / (transferring || fromMac ? 1810 : 1340));
+    progress = Math.max(
+      0,
+      progress - dt / (transferring && phoneTarget ? 1080 : transferring || fromMac ? 1810 : 1340),
+    );
     if (progress === 0) {
       const paste = transferring;
       finish();
-      if (paste) enter(voice.enabled, true, true);
+      if (paste) transferCode(true);
     }
   }
   function useCode() {
@@ -279,21 +320,24 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
         })
         .catch(() => {});
     } catch {}
-    transfer = setTimeout(() => {
-      if (live) return fold();
-      finish();
-      enter(voice.enabled, true);
-    }, live ? 380 : reduced.matches ? 290 : 930);
+    transfer = setTimeout(
+      () => {
+        if (live) return fold();
+        finish();
+        transferCode();
+      },
+      live ? 380 : reduced.matches ? 290 : 930,
+    );
   }
   listen.onclick = () => {
-    if (!locked()) return enter(resumeSound, false);
+    if (!needsCode()) return mobile ? enterPhone(resumeSound, false) : enter(resumeSound, false);
     if (!stage) return begin(true);
     if (stage === 'intro') {
       showClue();
-      guide.currentTime = clueAt;
+      guide.currentTime = guideTrack.clueAt;
       return;
     }
-    if (stage === 'revealed') return open();
+    if (stage === 'revealed') return open(mobile ? 'home' : false);
     stopGuide();
     offerHint();
     stage = 'revealed';
@@ -302,7 +346,7 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     listen.title = 'Open the red notebook';
   };
   silent.onclick = () => {
-    if (!locked()) {
+    if (!needsCode()) {
       resumeSound = !resumeSound;
       updateAudio();
       return;
@@ -315,11 +359,12 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
     else silentClue();
   };
   screen.onclick = () => {
+    if (mobile) return enter(stage ? voice.enabled : resumeSound, false);
     if (stage) return enter(voice.enabled, false);
     if (resumeSound !== undefined) return enter(resumeSound, false);
     begin(true);
   };
-  book.onclick = open;
+  book.onclick = () => open(mobile ? 'home' : false);
   dialog.querySelector('.jn-close').onclick = close;
   dialog.addEventListener('click', (e) => {
     // A second tap on the moving book shouldn't dismiss it mid-turn.
@@ -337,16 +382,22 @@ export function journal({ voice, reduced, enter, locked, world, leaveMac, return
   });
   return {
     open,
+    openPhone: (next) => open(next),
     reset,
     backToDesk,
     advance,
     get progress() {
       return progress;
     },
+    get guideTime() {
+      return mobile && guide && !guide.paused ? guide.currentTime : 0;
+    },
     get clock() {
       // Join the existing monitor approach partway through pulling back
       // from the paper so the camera never stops at the home composition.
-      return live && (fromMac || (closing && transferring)) ? 1.849 * Math.max(0, 1 - progress / 0.59) : 0;
+      return live && (fromMac || (closing && transferring && !phoneTarget))
+        ? 1.849 * Math.max(0, 1 - progress / 0.59)
+        : 0;
     },
     get live() {
       return live;

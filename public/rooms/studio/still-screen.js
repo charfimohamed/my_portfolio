@@ -17,6 +17,14 @@ const covers = {
   wide: [522, 718, 190, 79],
 };
 
+// Three corners of the handset glass in the same image coordinate system.
+const phones = {
+  phone: [629, 531, 682, 535, 619, 651],
+  tablet: [728, 339, 783, 340, 726, 456],
+  compact: [1146, 556, 1211, 561, 1132, 705],
+  wide: [1497, 576, 1586, 583, 1479, 773],
+};
+
 export function mountStillScreen() {
   const stage = document.querySelector('#stage');
   const screen = document.querySelector('#mac');
@@ -30,15 +38,18 @@ export function mountStillScreen() {
     const preset = getComputedStyle(stage).getPropertyValue('--desk-frame').trim();
     const [w, h, a, b, p, c, d, q, x, y] = frames[preset];
     const [left, top, bw, bh] = covers[preset];
-    // Match the background's cover crop and focal point in intro.css.
-    const scale = Math.max(width / w, height / h);
+    const [px, py, rx, ry, lx, ly] = phones[preset];
+    // A tall browser viewport can crop the phone off the right edge when
+    // using cover. Fit the book and the handset together, then extend the
+    // shadow below the desk. All three projections use the same scale.
+    const inset = Math.min(14, width * 0.03);
+    const scale = Math.min(Math.max(width / w, height / h), (width - 2 * inset) / (rx - left));
     const portrait = w < h;
-    // Keep the journal inside the crop on tall phones and narrow tablets.
-    const dx = portrait
-      ? Math.min(0, Math.max((width - w * scale) / 2, 10 - left * scale))
-      : (width - w * scale) * 0.62;
+    const preferred = (width - w * scale) * (portrait ? 0.5 : 0.62);
+    const dx = Math.max(inset - left * scale, Math.min(preferred, width - inset - rx * scale));
     const dy = portrait ? 0 : Math.min((height - h * scale) * 0.5, height - (top + bh) * scale - 8);
     document.body.style.setProperty('--desk-position', dx + 'px ' + dy + 'px');
+    document.body.style.setProperty('--desk-size', w * scale + 'px ' + h * scale + 'px');
     if (book) {
       const cx = dx + (left + bw / 2) * scale;
       const cy = dy + (top + bh / 2) * scale;
@@ -46,6 +57,12 @@ export function mountStillScreen() {
       book.style.height = Math.max(44, bh * scale) + 'px';
       book.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0) translate(-50%,-50%)';
     }
+    const handset = document.getElementById('desk-phone');
+    handset.style.transform = new DOMMatrix()
+      .translate(dx, dy)
+      .scale(scale)
+      .multiply(new DOMMatrix([(rx - px) / 390, (ry - py) / 390, (lx - px) / 844, (ly - py) / 844, px, py]))
+      .toString();
     const projection = new DOMMatrix()
       .translate(dx, dy)
       .scale(scale)

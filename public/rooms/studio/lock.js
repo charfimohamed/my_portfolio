@@ -71,7 +71,7 @@ export function guestLock(root, reduced, home, enter, openBook) {
     find('.ml-clock b').textContent = time.format(now);
   }
   clock();
-  const timer = setInterval(clock, 5000);
+  let timer = setInterval(clock, 5000);
   function reveal(show) {
     hint.hidden = !show;
     help.setAttribute('aria-expanded', show);
@@ -160,6 +160,18 @@ export function guestLock(root, reduced, home, enter, openBook) {
       );
     } else panel.remove();
   }
+  function relock() {
+    if (!unlocked) return;
+    unlocked = false;
+    for (const animation of panel.getAnimations()) animation.cancel();
+    panel.inert = false;
+    root.classList.add('mc-locked');
+    root.append(panel);
+    clock();
+    timer = setInterval(clock, 5000);
+    window.visualViewport?.addEventListener('resize', fit);
+    sync(true, true);
+  }
   function check() {
     field.value = field.value.replace(/[^0-9]/g, '').slice(0, 4);
     if (field.value === guestCode) {
@@ -216,6 +228,7 @@ export function guestLock(root, reduced, home, enter, openBook) {
     settle: () => transition(true),
     depart: () => transition(false),
     release,
+    relock,
     keydown,
     get locked() {
       return !unlocked;

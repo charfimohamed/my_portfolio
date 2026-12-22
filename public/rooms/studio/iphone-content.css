@@ -1,0 +1,368 @@
+/* App content scrolls underneath the navigation controls. Leave the Home,
+   lock and Control Center surfaces in charge of their own materials. */
+.ip-apps {
+  --ip-glass: #fafafbd9;
+  --ip-highlight: #ffffffda;
+  --ip-edge: #0001;
+  --ip-accent: #007aff;
+  --ip-bottom: calc(max(4.6cqh, 27px) + var(--safe) * 0.5);
+  --ip-bar: clamp(56px, 15.5cqw, 66px);
+  --ip-shadow: inset 0 1px 0.7px var(--ip-highlight), 0 0 0 0.6px var(--ip-edge), 0 4px 18px #10153212;
+}
+.dusk .ip-apps {
+  --ip-glass: #26262bd4;
+  --ip-highlight: #fff4;
+  --ip-edge: #fff2;
+  --ip-accent: #55aaff;
+}
+.ip-glass[data-phone-app]:not([data-phone-app='control'], [data-phone-app='home']) .ip-apps {
+  --nav: max(48px, 12.8cqw);
+}
+.ip-apps .ip-navbar {
+  z-index: 2;
+  font-size: max(16px, 4.35cqw);
+  font-weight: 600;
+}
+.ip-apps .ip-navbar button {
+  width: max(44px, 10.8cqw);
+  height: max(44px, 10.8cqw);
+  font-size: max(21px, 5.3cqw);
+}
+.ip-apps .ip-navbar button[aria-pressed='true'] {
+  color: var(--ip-accent);
+}
+.ip-apps .ip-navbar button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.ip-glass:not([data-phone-app='control']) .ip-navbar button,
+.ip-filters {
+  background: var(--ip-glass);
+  box-shadow: var(--ip-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.ip-apps .ip-scroll {
+  scroll-padding-block: 2cqw calc(var(--ip-bottom) + 6px);
+  padding-bottom: calc(var(--ip-bottom) + 12px);
+  font-size: max(15px, 4.2cqw);
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+.ip-apps .ip-group :is(button, a) {
+  min-height: max(44px, 13.6cqw);
+}
+.ip-apps .ip-scroll :is(svg, .ip-icon) {
+  flex-shrink: 0;
+}
+.ip-apps .ip-scroll :is(img, a, button) {
+  -webkit-tap-highlight-color: transparent;
+}
+.ip-apps .ip-scroll :is(a, button):active {
+  opacity: 0.66;
+}
+.ip-apps .ip-navbar button:active {
+  transform: scale(0.92);
+}
+@media (hover: none) {
+  .ip-apps .ip-scroll :is(a, button):hover:not(:active) {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ip-apps .ip-navbar button {
+    transition:
+      transform 0.18s,
+      color 0.18s;
+  }
+  .ip-apps .ip-scroll :is(a, button) {
+    transition: opacity 0.14s;
+  }
+}
+
+/* The list keeps its own native inertia and can scroll past the tab bar. */
+.ip-navbar:has(+ .ip-library)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -12px;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to bottom, #000 0%, #000e 70%, transparent);
+  z-index: -1;
+}
+.ip-apps .ip-library {
+  margin-top: calc(-1 * var(--nav));
+  height: calc(100% - var(--topbar));
+  padding-top: var(--nav);
+  scroll-padding-top: var(--nav);
+  padding-bottom: calc(var(--ip-bar) + var(--ip-bottom) + 8px);
+  scroll-padding-bottom: calc(var(--ip-bar) + var(--ip-bottom) + 8px);
+}
+.ip-apps:has(.ip-scroll:not(.ip-controls))::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: auto 0 0;
+  height: var(--ip-bottom);
+  background: linear-gradient(to top, var(--paper), transparent);
+}
+.ip-apps:has(.ip-library)::after {
+  height: calc(var(--ip-bar) + var(--ip-bottom) + 20px);
+  background: linear-gradient(
+    to top,
+    var(--paper),
+    color-mix(in srgb, var(--paper) 65%, transparent) 46%,
+    transparent
+  );
+}
+.ip-apps .ip-filters {
+  position: absolute;
+  left: 7cqw;
+  right: 7cqw;
+  bottom: var(--ip-bottom);
+  height: var(--ip-bar);
+  margin: 0;
+  padding: 4px;
+  isolation: isolate;
+  z-index: 1;
+  gap: 0;
+}
+.ip-filters i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 50px;
+  background: #77778621;
+  transform: translateX(calc(100% * var(--tab)));
+  pointer-events: none;
+  z-index: -1;
+}
+.dusk .ip-filters i {
+  background: #ffffff1d;
+}
+.ip-apps .ip-filters button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(10px, 2.8cqw, 13px);
+  letter-spacing: -0.01em;
+  gap: 0.55cqw;
+  padding: 0;
+  font-weight: 590;
+}
+.ip-apps .ip-filters button[aria-pressed='true'] {
+  color: var(--ip-accent);
+  font-weight: 660;
+  background: transparent;
+  box-shadow: none;
+}
+.ip-filters svg {
+  width: max(20px, 5.7cqw);
+  height: max(20px, 5.7cqw);
+}
+.ip-apps .ip-project {
+  border-bottom: 0.6px solid var(--line);
+}
+.ip-project strong {
+  text-wrap: pretty;
+}
+.ip-project > span:first-child img {
+  display: block;
+}
+.ip-apps .ip-project > svg {
+  width: 4cqw;
+  height: 4cqw;
+  opacity: 0.67;
+}
+.ip-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(to right, #ff453a var(--played), #a5a5a580 var(--played));
+}
+.ip-apps .ip-next {
+  margin-top: 7cqw;
+}
+.ip-next > strong {
+  font-size: 5.2cqw;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  margin: 0;
+}
+.ip-next .ip-project {
+  border: none;
+}
+.ip-apps .ip-detail:has(iframe) {
+  padding-top: 2cqw;
+}
+.ip-apps .ip-detail .ip-media:has(iframe) {
+  min-height: 200px;
+}
+.ip-apps .ip-detail:has(iframe) .ip-text {
+  margin-top: 4cqw;
+}
+
+/* In a wide touch viewport let a playing movie use the entire screen.
+   Keep the desk and navigation targets visible above the player. */
+@media (max-height: 510px) and (orientation: landscape) and (pointer: coarse) {
+  #iphone:has(.ip-detail iframe) .ip-dismiss {
+    display: none;
+  }
+  .ip-frame:has(.ip-detail iframe) {
+    width: 100%;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-glass {
+    --topbar: max(44px, 12cqh);
+    --paper: black;
+    --ink: white;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-apps {
+    --ip-glass: #333;
+    --ip-highlight: #fff2;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-navbar {
+    position: absolute;
+    left: calc(18% + env(safe-area-inset-left, 0px));
+    right: calc(22% + env(safe-area-inset-right, 0px));
+    top: var(--safe-top);
+    margin: 0;
+    height: var(--topbar);
+    z-index: 11;
+    pointer-events: none;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-navbar button {
+    left: 0;
+    width: 44px;
+    height: 44px;
+    pointer-events: auto;
+    font-size: 20px;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-navbar strong {
+    display: none;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-navbar [data-save] {
+    left: auto;
+    right: 0;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-status {
+    height: var(--topbar);
+    padding: 0 max(env(safe-area-inset-right), 16px) 0 max(env(safe-area-inset-left), 16px);
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-signal {
+    width: 75px;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-detail {
+    margin-top: calc(var(--topbar) + var(--safe-top));
+    height: calc(100% - var(--topbar) - var(--safe-top));
+    padding: 0 env(safe-area-inset-right) max(16px, var(--safe)) env(safe-area-inset-left);
+    overflow: clip;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-detail > :not(.ip-media) {
+    display: none;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-media {
+    width: 100%;
+    margin: 0;
+    height: 100%;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-indicator {
+    height: 22px;
+    bottom: 0;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-indicator:after {
+    width: 44%;
+    left: 28%;
+    color: white;
+    height: 4px;
+  }
+  .ip-frame:has(.ip-detail iframe) .ip-apps:after {
+    display: none;
+  }
+}
+
+/* Three adjacent frames move under the finger while the filmstrip stays put. */
+.ip-apps .ip-photo {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  padding-inline: 0;
+}
+.ip-stage {
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  flex: 1 0 auto;
+  min-height: 56.25cqw;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.ip-stage:active {
+  cursor: grabbing;
+}
+.ip-roll {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+}
+.ip-roll img {
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  pointer-events: none;
+}
+.ip-roll img:first-child {
+  margin-left: -100%;
+}
+.ip-apps .ip-strip {
+  flex: none;
+  width: 100%;
+  gap: 0;
+  margin: 4cqw 0;
+}
+.ip-apps .ip-strip button {
+  width: 15.5cqw;
+  min-height: 44px;
+  padding: 0 1cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ip-apps .ip-strip button img {
+  border-radius: 2cqw;
+}
+.ip-apps .ip-strip button[aria-current='true'] {
+  outline: none;
+}
+.ip-apps .ip-strip button[aria-current='true'] img {
+  box-shadow:
+    0 0 0 1.5px var(--paper),
+    0 0 0 3px var(--blue);
+  transform: scale(0.95);
+}
+.ip-apps .ip-photo .ip-group {
+  margin: 0 4cqw;
+  flex: none;
+}
+.ip-apps .ip-bubble img {
+  aspect-ratio: 16/9;
+}
+.ip-apps .ip-search {
+  padding-bottom: calc(var(--ip-bottom) + 12px + var(--keyboard, 0px));
+}
+.ip-apps .ip-search input {
+  min-height: 44px;
+}
+@media (min-height: 511px) {
+  .ip-apps .ip-search label {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+}

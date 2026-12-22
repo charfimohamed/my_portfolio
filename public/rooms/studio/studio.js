@@ -1,5 +1,5 @@
 import * as T from '/vendor/three180/three.module.min.js';
-import { makeHandset } from './handset.js';
+import { makeHandset, handsetDisplay } from './handset.js';
 import { chair } from './furniture.js';
 import { makeStillLife } from './still-life.js';
 import { bindNotebook } from './notebook.js';
@@ -332,6 +332,9 @@ export function createStudio(renderer, arrival, wood) {
   stage.add(seat);
   const phone = makeHandset();
   phone.position.set(0.349, 0, 0.048);
+  const phoneRest = phone.getObjectByName('Phone').position.clone().applyQuaternion(phone.quaternion).add(phone.position);
+  let guideFocus = 0;
+  const oled = !monitor && handsetDisplay(phone, camera);
   const stillLife = makeStillLife();
   const notebook = stillLife.getObjectByName('Notebook');
   // Cover and page block in metres. Project the actual closed book so the
@@ -395,6 +398,7 @@ export function createStudio(renderer, arrival, wood) {
   const ax = degToRad(5);
   const halfTan = 2 * Math.tan(degToRad(camera.fov / 2));
   const target = document.querySelector('#screen-start');
+  const touch = matchMedia('(pointer:coarse)');
   let ready = false,
     active = false,
     hover = 0,
@@ -430,23 +434,33 @@ export function createStudio(renderer, arrival, wood) {
     const aspect = width / height,
       mobile = aspect <= 0.95;
     const bookChanged = poseNotebook(reading);
+    const phoneZoom = args.phoneZoom || 0;
+    const movingPhone = oled && oled.lift(phoneZoom);
+    // Follow the narration to the real handset, then pull back when the
+    // visitor is invited to look for the code. Easing also covers skips.
+    const t = args.guideTime || 0;
+    const attention = smoothstep(t, 1.05, 6.8) * (1 - smoothstep(t, 10.2, 13.3));
+    const dt = Math.max(0, Math.min(0.1, time - last));
+    guideFocus = motion && mobile ? T.MathUtils.damp(guideFocus,attention,3.65,dt) : 0;
+    if (guideFocus<.0001) guideFocus=0;
     const zoom = T.MathUtils.smootherstep(reading, 0, 0.74);
     seat.visible = !mobile;
     seat.scale.y = 1 + 0.39 * (1 - smoothstep(aspect, 0.96, 1.27));
     const align = smoothstep(seconds, 0.04, monitor ? 3.54 : 1.05);
     const enter = smoothstep(seconds, 0.04, monitor ? 5.63 : 1.85);
-    const drift = motion ? 1 - align : 0;
+    // Touch visitors need a stationary target under their thumb.
+    const drift = motion && !touch.matches ? 1 - align : 0;
     const { screenWidth: w, screenHeight: h } = computer;
     const windowH = (monitor ? 0.957 : 1) * Math.min(h, w / aspect);
 
     // Keep the cup and keys within reach across different screen shapes.
     const narrow = 1 - smoothstep(aspect, 0.54, 0.73);
     const span = mobile ? Math.max(1.25, (0.825 + 0.056 * narrow) / aspect) : Math.max(0.779, 1.337 / aspect);
-    const deskSpan = lerp(Math.log(span), Math.log(windowH), enter);
+    const deskSpan = lerp(lerp(Math.log(span),Math.log(.443),guideFocus), Math.log(windowH), enter);
     // Leave headroom for the fore-edge at the apex of the page turn.
     const arc = Math.sin(Math.PI * smoothstep(reading, 0.50, 0.87));
     const spread = Math.max(0.191 + 0.041 * arc, 0.231 / aspect);
-    const projectedHeight = Math.exp(lerp(deskSpan, Math.log(spread), zoom));
+    const projectedHeight = Math.exp(lerp(lerp(deskSpan, Math.log(spread), zoom), Math.log(0.165), phoneZoom));
     // Until the monitor fills the view, the film covers the whole glass.
     // Then crop the film gate to the viewer’s aspect without letterboxing.
     coverage.set(Math.min(1, (projectedHeight * aspect) / w), Math.min(1, projectedHeight / h));
@@ -457,6 +471,11 @@ export function createStudio(renderer, arrival, wood) {
     let pitch =
       lerp(mobile ? 0.21 : 0.164, ax, align) + drift * (0.021 * look.y + 0.004 * Math.cos(time * 0.43));
     center.set(0, lerp(mobile ? 0.192 : 0.205, computer.screen.parent.position.y, align), 0);
+    if (guideFocus) {
+      center.lerp(phoneRest,(1-(1-guideFocus)**2.1)*(1-enter));
+      yaw=lerp(yaw,.145,guideFocus*(1-align));
+      pitch=lerp(pitch,.305,guideFocus*(1-align));
+    }
     if (reading) {
       // Lead the dolly with the pan. As the cover swings out to the left,
       // reframe from the centre of the closed book to its binding.
@@ -465,6 +484,12 @@ export function createStudio(renderer, arrival, wood) {
       center.lerp(focus, 1 - (1 - zoom) ** 2);
       yaw = lerp(yaw, notebook.rotation.y - 0.043, zoom);
       pitch = lerp(pitch, 1.445, zoom);
+    }
+    if (phoneZoom) {
+      // Centre the turn on the glass before closing the last few centimetres.
+      center.lerp(oled.centre, 1 - (1 - phoneZoom) ** (mobile ? 1.88 : 1.55));
+      yaw = lerp(yaw, phone.rotation.y, phoneZoom);
+      pitch = lerp(pitch, oled.pitch, phoneZoom);
     }
     camera.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
@@ -478,11 +503,10 @@ export function createStudio(renderer, arrival, wood) {
       : -lerp(0.286, 0.316, smoothstep(aspect, 1.3, 2.0)) * (1 - align);
     camera.projectionMatrix.elements[9] =
       (mobile ? lerp(-0.327, -0.392, smoothstep(aspect, 0.48, 0.68)) : -0.047) * (1 - align);
-    camera.projectionMatrix.elements[8] *= 1 - zoom;
-    camera.projectionMatrix.elements[9] *= 1 - zoom;
+    camera.projectionMatrix.elements[8] *= 1 - zoom - phoneZoom;
+    camera.projectionMatrix.elements[9] *= 1 - zoom - phoneZoom;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     if (glare) glare.style.transform = 'translateX(' + (-look.x * 7.2).toFixed(2) + '%)';
-    const dt = Math.max(0, Math.min(0.1, time - last));
     last = time;
     hover = motion ? T.MathUtils.damp(hover, clock === 0 && onScreen() ? 1 : 0, 10, Math.max(0, dt)) : 0;
 
@@ -492,7 +516,7 @@ export function createStudio(renderer, arrival, wood) {
     const wake = smoothstep(seconds, 0, 0.54);
     const power = monitor ? 0.34 + 0.15 * hover : 0.29 + 0.16 * hover + 0.71 * wake;
     light.uniforms.shadowTaps.value = [24, 16, 10, 6][level];
-    light(time, power, dusk);
+    const sunMoved = light(time, power, dusk);
     monitor?.simulate(renderer, arrival, args, seconds, coverage, hover);
     const shadows = renderer.shadowMap;
     const { enabled, type, autoUpdate, needsUpdate } = shadows;
@@ -501,7 +525,7 @@ export function createStudio(renderer, arrival, wood) {
         enabled: true,
         type: T.PCFSoftShadowMap,
         autoUpdate: false,
-        needsUpdate: !ready || bookChanged,
+        needsUpdate: !ready || sunMoved || movingPhone || bookChanged,
       });
       if (enter < 0.57) reflection.render(camera, time, power + dusk * 0.56, !ready || freeze, level);
       const reset = !ready || lastWood !== wood.version;
@@ -513,6 +537,7 @@ export function createStudio(renderer, arrival, wood) {
       if (!monitor) {
         project(width, height, projectedHeight, seconds, reading);
         if (reading > 0.8) projectPage(width, height);
+        if (!reading && !seconds) oled.project(width, height, phoneZoom);
       }
       ready = true;
       if (freeze)
@@ -545,5 +570,5 @@ export function createStudio(renderer, arrival, wood) {
     lens.release();
     reflection.release();
   }
-  return { draw, release, stage, camera, computer, inputs, study };
+  return { draw, release, stage, camera, computer, inputs, study, wood };
 }

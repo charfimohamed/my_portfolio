@@ -1,13 +1,13 @@
 import * as T from '/vendor/three180/three.module.min.js';
 
 const parts = {
-  all: ['The desk', 'Drag to orbit. Select a part to inspect it.'],
+  all: ['The desk', 'I built this desk in Three.js. Drag to orbit or pick an object to see how I made it.'],
   display: ['Display', 'The desktop is a working web page projected onto the glass with a 3D matrix.'],
   keyboard: ['Keyboard', 'The keys share one mesh. Each press moves only the vertices of that key.'],
-  mouse: ['Mouse', 'A continuous curved shell follows the pointer across the desk.'],
+  mouse: ['Mouse', 'I shaped the touch surface from 42 rings. Each one is a little smaller than the last.'],
   coffee: ['Espresso', 'Curves spun around a vertical axis form the cup and saucer.'],
   books: ['Books', 'The covers wrap a separate block of pages.'],
-  phone: ['Phone', 'The glass and frame slide apart at the same angle as the charging stand.'],
+  phone: ['iPhone', 'I modelled the stand, frame, seals and glass separately. Slide them apart to see the camera lenses.'],
   notebook: ['Notebook', 'The linen cover wraps 96 sheets. A folded ribbon marks the page.'],
   plant: ['Plant', 'Thirty-two leaves spiral out from the center of the rosette.'],
 };
@@ -15,7 +15,23 @@ const { clamp, lerp, smoothstep } = T.MathUtils;
 const arrow = '<svg viewBox="0 0 24 24"><path d="M4 11a8.5 8.5 0 1 1 2 7M4 4v7h7"/></svg>';
 const plus =
   '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7 10.5h7M10.5 7v7"/></svg>';
-const tools = ['Wireframe', 'Materials', 'Lights'];
+const tools = {
+  final: ['Final', ...parts.all],
+  lights: ['Lighting', 'Light rig', 'I used matte clay here to show where the light falls. Tap a light to switch it off or back on.'],
+  materials: ['Materials', 'Finishes', 'Choose an object to see how roughness and metalness affect its reflections.'],
+  wireframe: ['Wireframe', 'Wireframe', 'Each blue line traces an edge of a triangle. Look closely at the keyboard.'],
+  parts: ['Parts', 'In pieces', 'Drag the slider to put the layers back together. Try it on the display or the phone.'],
+};
+const samples = {
+  display: ['Milled enclosure', 'Graphite'],
+  keyboard: ['Anodised aluminium', 'Aluminium'],
+  mouse: ['Seamless touch surface', 'Touch surface'],
+  coffee: ['', 'Porcelain'],
+  books: ['', 'Book cloth'],
+  phone: ['Machined edges and controls', 'Machined rim'],
+  notebook: ['Linen cover', 'Linen'],
+  plant: ['Wheel-thrown stoneware', 'Stoneware'],
+};
 
 // Build a display texture from this session's wallpaper and app artwork.
 function glass() {
@@ -115,12 +131,93 @@ function glass() {
   return tex;
 }
 
+// The actual phone screen is a composited DOM layer. Bake a single inspection
+// texture so its clock, curves and sensor cutout travel with the cover glass.
+function oledTexture() {
+  const c = document.createElement('canvas');
+  c.width = 390;
+  c.height = 844;
+  const g = c.getContext('2d');
+  const night = document.body.classList.contains('dusk');
+  const background = g.createLinearGradient(120, 0, 335, 830);
+  background.addColorStop(0, night ? '#0a0c27' : '#111944');
+  background.addColorStop(.36, night ? '#263c8d' : '#9fbbfc');
+  background.addColorStop(.7, night ? '#64377f' : '#ffaeac');
+  background.addColorStop(1, '#383777');
+  g.beginPath();
+  g.roundRect(0, 0, 390, 844, 60);
+  g.clip();
+  g.fillStyle = background;
+  g.fillRect(0, 0, 390, 844);
+  function tint(x, y, width, height, stops) {
+    g.save();
+    g.translate(x, y);
+    g.scale(width, height);
+    const fill = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    for (const [pos, color] of stops) fill.addColorStop(pos, color);
+    g.fillStyle = fill;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  }
+  tint(0, 400, 332, 422, [[0, '#ff7846'], [.48, '#ff9881'], [.7, night ? '#aa6999' : '#ffe5ba'], [.88, 'transparent']]);
+  tint(416, 632, 575, 420, [[.61, '#6d44af00'], [.80, '#e2bdff8c'], [.804, '#fae0ffbf'], [.81, 'transparent']]);
+  tint(342, 896, 690, 546, [[0, '#10183c'], [.42, night ? '#121345' : '#283d9e'], [.62, '#6c9df9aa'], [.633, '#b7dfff'], [.637, 'transparent']]);
+  g.fillStyle = '#050507';
+  g.beginPath();
+  g.roundRect(134, 12, 122, 36, 18);
+  g.fill();
+  g.fillStyle = '#121624';
+  g.beginPath();
+  g.arc(238, 30, 7, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#fffffff0';
+  g.beginPath();
+  g.roundRect(128, 831, 134, 5, 3);
+  g.fill();
+  g.textAlign = 'center';
+  g.font = '600 20px -apple-system, sans-serif';
+  g.fillText(document.querySelector('#desk-phone .ip-date')?.textContent || '', 195, 117);
+  g.font = '600 114px -apple-system, sans-serif';
+  g.letterSpacing = '-6px';
+  g.scale(1, 1.13);
+  g.fillText(document.querySelector('#desk-phone .ip-digits')?.textContent || '', 192, 208);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+// Reuse the scene's grain and occlusion maps on the cutaway tabletop. Maps
+// can finish loading after a direct navigation to #developer.
+function veneer(material, wood) {
+  const ready = { value: false };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.grain = { value: wood.grain };
+    shader.uniforms.contact = { value: wood.occlusion };
+    shader.uniforms.ready = ready;
+    shader.vertexShader = 'varying vec2 plane;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nplane = position.xz;'
+    );
+    shader.fragmentShader = 'varying vec2 plane; uniform sampler2D grain, contact; uniform bool ready;\n' +
+      shader.fragmentShader.replace('#include <map_fragment>', `
+        vec2 tableUv = vec2(.5+plane.x/1.235,.5-plane.y/.655);
+        float shadow = ready ? texture2D(contact,tableUv).r : 1.;
+        // Fade out the cable shadow beyond the back of the display.
+        shadow = mix(shadow,1.,smoothstep(.58,.69,tableUv.y));
+        float timber = ready ? texture2D(grain,plane.yx+vec2(.46,.55)).r : .13;
+        float blinds = smoothstep(-.7,.85,cos(82.*plane.y - 11.*plane.x));
+        diffuseColor.rgb *= (.16+.84*shadow)*(.52+.21*blinds+.44*timber);
+      `);
+  };
+  return ready;
+}
+
 function model(studio) {
   const scene = new T.Scene(),
     solid = [],
     wires = [],
     owned = new Set(),
-    counts = {},
+    finishes = {},
+    tabletop = new T.Group(),
     lamps = new T.Group(),
     lightLabels = [];
   const own = (resource) => {
@@ -130,6 +227,20 @@ function model(studio) {
   const tex = own(glass());
   scene.environment = studio.stage.environment;
   scene.environmentIntensity = 0.32;
+  // Use the desk's actual edge profiles. The inspection camera can go
+  // underneath the tabletop without colliding with the chair and walls.
+  let ready;
+  for (const name of ['Ash surface', 'Enamel edge', 'Recess']) {
+    const src = studio.stage.getObjectByName(name);
+    const material = own(src.material.clone());
+    if (name === 'Ash surface') ready = veneer(material, studio.wood);
+    const piece = new T.Mesh(src.geometry, material);
+    piece.position.copy(src.position);
+    piece.receiveShadow = true;
+    tabletop.add(piece);
+    if (!piece.geometry.boundingBox) piece.geometry.computeBoundingBox();
+  }
+  scene.add(tabletop);
   const roots = {
     display: studio.computer.object,
     keyboard: studio.inputs.getObjectByName('Magic Keyboard'),
@@ -152,6 +263,8 @@ function model(studio) {
     }),
   );
   const front = own(new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide }));
+  const clay = own(new T.MeshLambertMaterial({ color: 0xd1d1ca, side: T.DoubleSide }));
+  let oled, phoneBack;
   const ink = own(
     new T.MeshBasicMaterial({ map: tex, color: 0x708eab, side: T.DoubleSide, transparent: true, opacity: 0.63 }),
   );
@@ -172,12 +285,15 @@ function model(studio) {
             bumpMap: base.bumpMap || null,
             bumpScale: base.bumpScale ?? 1,
             metalness: base.metalness ?? 0.15,
-            roughness: Math.max(0.18, base.roughness ?? 0.54),
+            roughness: base.roughness ?? 0.54,
             vertexColors: !!(base.vertexColors && src.geometry.attributes.color),
             side: T.DoubleSide,
           }),
         );
     const mesh = new T.Mesh(src.geometry, material);
+    mesh.castShadow = true;
+    const [sample, label] = samples[id];
+    if (!finishes[id] && name === sample) finishes[id] = { label, material };
     matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     const delta = new T.Vector3();
     if (id === 'display') {
@@ -203,10 +319,17 @@ function model(studio) {
       const upper = roots.books.children[1];
       delta.y = src.parent === upper || src.parent.parent === upper ? 0.055 : 0;
     } else if (id === 'phone') {
-      // Retain the phone tilt as the glass and body separate from the stand.
+      // Explode along the normal of the magnetic face, not the world axis.
       if (src.parent.name === 'Phone') {
-        const glass = name === 'Cover glass' || name === 'Camera island';
-        delta.set(0, 0, glass ? 0.096 : 0.048).applyQuaternion(mesh.quaternion);
+        const offset = {
+          'Graphite enclosure': 0.044,
+          'Machined edges and controls': 0.069,
+          'Recesses and seals': 0.094,
+          'Camera island': 0.132,
+          'Cover glass': 0.132,
+        }[name] ?? 0.031;
+        if (name === 'Graphite enclosure') phoneBack = mesh;
+        delta.set(0, 0, offset).applyQuaternion(mesh.quaternion);
       }
       delta.x += 0.088;
       delta.z -= 0.074;
@@ -228,8 +351,6 @@ function model(studio) {
       delta.set(0.047 + offset, height, 0.127);
     }
     const count = (src.geometry.index?.count || src.geometry.attributes.position.count) / 3;
-    counts[id] = (counts[id] || 0) + count;
-    counts.all = (counts.all || 0) + count;
     mesh.userData = { id, origin: mesh.position.clone(), delta, material, screen };
     solid.push(mesh);
     scene.add(mesh);
@@ -238,7 +359,7 @@ function model(studio) {
         color: screen ? 0x8af6ff : 0x80dafa,
         wireframe: true,
         transparent: true,
-        opacity: count > 15000 ? 0.085 : count > 2500 ? 0.22 : 0.44,
+        opacity: count > 15000 ? 0.077 : count > 2500 ? 0.16 : 0.39,
         depthWrite: false,
         blending: T.AdditiveBlending,
       }),
@@ -246,6 +367,14 @@ function model(studio) {
     const line = new T.Mesh(src.geometry, fine);
     mesh.add(line);
     wires.push(line);
+    if (id === 'phone' && name === 'Cover glass') {
+      oled = new T.Mesh(
+        own(new T.PlaneGeometry(.0672, .1455)),
+        own(new T.MeshBasicMaterial({ map: own(oledTexture()), alphaTest: .48 })),
+      );
+      oled.position.z = .00463;
+      mesh.add(oled);
+    }
     if (screen) {
       const grid = own(new T.PlaneGeometry(0.52, 0.2925, 26, 15));
       const reticle = new T.Mesh(
@@ -279,7 +408,15 @@ function model(studio) {
     });
   }
   const sun = new T.DirectionalLight(0xffefcf, 1.45);
-  sun.position.set(-1, 2, 1);
+  sun.position.set(-1.35, 2.4, 1.12);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -.9, right: .9, top: .76, bottom: -.76, near: .2, far: 4 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.normalBias = 0.0004;
+  sun.shadow.bias = -0.00015;
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   const key = new T.DirectionalLight(0xb3dbff, 1.82);
   key.position.set(2, 0.9, -1);
   const hemi = new T.HemisphereLight(0xe0eeff, 0x697fa1, 1.2);
@@ -310,6 +447,16 @@ function model(studio) {
       guides.add(line);
     }
   scene.add(guides);
+  const rails = new T.Group();
+  const axes = [];
+  for (const x of [-.028, .028])
+    for (const y of [-.067, .067]) axes.push(x, y, 0, x, y, .088);
+  const lineGeo = own(new T.BufferGeometry());
+  lineGeo.setAttribute('position', new T.Float32BufferAttribute(axes, 3));
+  const rail = new T.LineSegments(lineGeo, guideMat);
+  rail.computeLineDistances();
+  rails.add(rail);
+  phoneBack.add(rails);
   const grid = new T.GridHelper(3.6, 72, 0x76b3dc, 0x416288);
   grid.material.opacity = 0.26;
   grid.material.transparent = true;
@@ -324,9 +471,11 @@ function model(studio) {
       ? source.position.clone().normalize().multiplyScalar(0.53).add(anchor)
       : source.position.clone();
     const target = source.isDirectionalLight ? anchor : new T.Vector3(0, 0, 0.24);
+    // On the studio desk some lights switch off entirely at night. Use an
+    // exposure range that keeps each source inspectable at any time of day.
     const preview = source.isDirectionalLight
-      ? new T.DirectionalLight(source.color, source.intensity * 0.62)
-      : new T.PointLight(source.color, 0.29, 0.9);
+      ? new T.DirectionalLight(source.color, source.name === 'Sun' ? 1.75 : 0.54)
+      : new T.PointLight(source.color, source.name === 'LCD' ? 0.033 : 0.29, 0.9, 1.65);
     preview.position.copy(source.position);
     lamps.add(preview);
     if (preview.target) {
@@ -353,21 +502,36 @@ function model(studio) {
     );
     line.computeLineDistances();
     lamps.add(marker, line);
-    lightLabels.push({ point, name: source.name, source, marker, preview, line });
+    lightLabels.push({ point, name: source.name, marker, preview, intensity: preview.intensity, line });
   }
+  // One example per shader gives the driver a head start after the opening
+  // orbit, without drawing the lighting rig or wireframe into a second buffer.
+  const lightingPass = new T.Mesh(solid[0].geometry, clay);
+  lightingPass.add(lightLabels[0].marker.clone(), lightLabels[0].line.clone(), grid.clone());
+  const edgePass = new T.Mesh(solid[0].geometry, [dark, ink, wires[0].material]);
+  const pending = [edgePass, lightingPass];
   function set(mode, focus, amount) {
     const wire = mode === 'wireframe';
+    tabletop.visible = mode === 'final' && focus === 'all' && amount < .025;
+    if (oled) oled.visible = mode !== 'lights' && !wire;
+    ready.value = Boolean(studio.wood.occlusion.version && studio.wood.grain.version);
+    grid.visible = !tabletop.visible;
+    grid.material.opacity = mode === 'materials' ? 0.08 : 0.26;
     guides.visible = amount > 0.05 && (focus === 'all' || focus === 'display');
     guides.scale.z = amount;
     guides.position.y = amount * 0.024;
+    rails.visible = amount > 0.05;
+    rails.scale.z = amount;
     lamps.visible = mode === 'lights';
     key.visible = sun.visible = !lamps.visible;
-    sun.intensity = wire ? 1.18 : 1.45;
-    key.intensity = wire ? 1.6 : 1.82;
+    sun.intensity = wire ? 1.18 : mode === 'final' ? 1.73 : 1.45;
+    key.intensity = wire ? 1.6 : mode === 'final' ? 1.04 : 1.82;
+    hemi.intensity = lamps.visible ? 0.55 : 1.2;
+    scene.environmentIntensity = lamps.visible ? 0.08 : 0.32;
     for (const mesh of solid) {
       const data = mesh.userData;
       mesh.visible = focus === 'all' || focus === data.id;
-      mesh.material = wire ? (data.screen ? ink : dark) : data.material;
+      mesh.material = wire ? (data.screen ? ink : dark) : lamps.visible ? clay : data.material;
       mesh.position.copy(data.origin).addScaledVector(data.delta, amount);
     }
     for (const line of wires) line.visible = wire;
@@ -376,9 +540,43 @@ function model(studio) {
     scene,
     set,
     solid,
-    counts,
+    finishes,
+    tabletop,
+    prepare(renderer, camera) {
+      if (!pending.length) return;
+      const next = pending.pop();
+      if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
+      const wasSun = sun.visible;
+      sun.visible = key.visible = next === edgePass;
+      lamps.visible = !sun.visible;
+      try {
+        renderer.compile(next, camera, scene);
+      } finally {
+        sun.visible = key.visible = wasSun;
+        lamps.visible = !wasSun;
+      }
+    },
+    render(renderer, camera) {
+      // The tabletop receives one cached shadow map. Camera motion never
+      // invalidates it. Keep the desktop renderer's own shadow budget intact.
+      if (lamps.visible || wires[0].visible) return renderer.render(scene, camera);
+      const map = renderer.shadowMap;
+      const { enabled, type, autoUpdate, needsUpdate } = map;
+      try {
+        Object.assign(map, {
+          enabled: true,
+          type: T.PCFSoftShadowMap,
+          autoUpdate: false,
+          needsUpdate: tabletop.visible && sun.shadow.needsUpdate,
+        });
+        renderer.render(scene, camera);
+      } finally {
+        Object.assign(map, { enabled, type, autoUpdate, needsUpdate });
+      }
+    },
     lightLabels,
     dispose() {
+      sun.shadow.dispose();
       for (const o of owned) o.dispose();
     },
   };
@@ -400,13 +598,13 @@ export function open({ page, root, world, reduced, cue, leave }) {
     picker = new T.Raycaster(),
     pointer = new T.Vector2();
   let part = 'all',
-    mode = 'wireframe',
+    mode = 'final',
     distance = 1.24,
     rotation = 0.51,
     elevation = 0.47,
-    yaw = -0.25,
+    yaw = -0.04,
     pitch = 0.22,
-    separation = 0.77,
+    separation = 0,
     amount = 0,
     zoom = 1,
     down,
@@ -416,33 +614,54 @@ export function open({ page, root, world, reduced, cue, leave }) {
     exitAt,
     dirty = true,
     first = true;
-  const started = last;
+  let woodVersion;
   let rest = last;
   const axis = new T.Vector3(),
     v = new T.Vector3();
-  page.innerHTML = `<div class="dev-model" aria-label="Rotate the model" tabindex="0"></div>
-    <div class="dev-modes">${tools.map((t) => '<button data-shade="' + t.toLowerCase() + '">' + t + '</button>').join('')}</div>
+  page.innerHTML = `<div class="dev-model" aria-label="Rotate the model with the arrow keys" tabindex="0"></div>
+    <div class="dev-modes" role="group" aria-label="Rendering stages">${Object.entries(tools)
+      .map(([id, [label]], i) => `<button data-shade="${id}" title="${label} (${i + 1})">${label}</button>`).join('')}</div>
     <div class="dev-markers"></div>
-    <div class="dev-caption" aria-live="polite"><h2></h2><p></p><small></small></div>
+    <div class="dev-caption">
+      <div aria-live="polite"><h2></h2><p></p><div class="dev-finish" hidden></div></div>
+      <div class="dev-readout" role="group" aria-label="Live renderer statistics">
+        <span><b></b> triangles</span>
+        <span><b></b> draw calls</span>
+        <span><b></b> pixels</span>
+      </div>
+    </div>
     <div class="dev-tools">
     <div class="dev-options">${Object.entries(parts)
       .map(([id, [title]]) => `<button data-part="${id}">${({ all: 'Desk', coffee: 'Coffee' })[id] || title}</button>`)
       .join('')}</div>
     <div class="dev-line"><button class="dev-zoom" title="Zoom in" aria-label="Zoom in">${plus}</button>
-    <label for="explode">Explode</label><input id="explode" type="range" min="0" max="100" value="77" aria-label="Explode layers">
+    <label for="explode">Explode</label><input id="explode" type="range" min="0" max="100" value="0" aria-label="Explode layers">
     <button class="dev-reset" title="Reset view" aria-label="Reset view">${arrow}</button></div></div>`;
   const q = (s) => page.querySelector(s);
   const area = q('.dev-model'),
-    range = q('#explode');
+    range = q('#explode'),
+    finish = q('.dev-finish'),
+    stats = [...page.querySelectorAll('.dev-readout b')];
+  const number = new Intl.NumberFormat('en-US');
+  let calls, triangles, pixels;
+  function readout() {
+    const current = renderer.info.render;
+    const size = renderer.domElement.width + ' × ' + renderer.domElement.height;
+    if (triangles !== current.triangles) stats[0].textContent = number.format(triangles = current.triangles);
+    if (calls !== current.calls) stats[1].textContent = number.format(calls = current.calls);
+    if (pixels !== size) stats[2].textContent = pixels = size;
+  }
   for (const light of assembly.lightLabels) {
     const node = document.createElement('button');
     node.textContent = light.name;
     node.title = 'Toggle ' + light.name + ' light';
     node.setAttribute('aria-pressed', 'true');
     node.onclick = () => {
-      light.preview.visible = !light.preview.visible;
-      node.setAttribute('aria-pressed', String(light.preview.visible));
-      light.marker.visible = light.line.visible = light.preview.visible;
+      // Preserve the shader's light count and avoid recompiling on every tap.
+      const enabled = !light.marker.visible;
+      light.preview.intensity = enabled ? light.intensity : 0;
+      node.setAttribute('aria-pressed', String(enabled));
+      light.marker.visible = light.line.visible = enabled;
       dirty = true;
       cue(1);
     };
@@ -452,20 +671,25 @@ export function open({ page, root, world, reduced, cue, leave }) {
   function update() {
     dirty = true;
     layout = null;
+    root.dataset.pass = mode;
     for (const b of page.querySelectorAll('[data-shade]'))
       b.setAttribute('aria-pressed', String(b.dataset.shade === mode));
     for (const b of page.querySelectorAll('[data-part]'))
       b.setAttribute('aria-pressed', String(b.dataset.part === part));
-    q('.dev-caption h2').textContent = mode === 'lights' ? 'Light rig' : parts[part][0];
-    q('.dev-caption p').textContent =
-      mode === 'lights' ? 'Select a source to switch it on or off. Drag to orbit the rig.' : parts[part][1];
-    q('.dev-caption small').textContent =
-      mode === 'lights'
-        ? assembly.lightLabels.length + ' sources  +  sky'
-        : Math.round(assembly.counts[part]).toLocaleString('en-US') + ' triangles';
+    q('.dev-caption h2').textContent = part === 'all' ? tools[mode][1] : parts[part][0];
+    q('.dev-caption p').textContent = part === 'all' ? tools[mode][2] : parts[part][1];
+    const sample = mode === 'materials' && assembly.finishes[part];
+    finish.hidden = !sample;
+    if (sample) {
+      const { label, material } = sample;
+      finish.innerHTML = `<i style="background:#${material.color.getHexString()}"></i>
+        <span>${label}</span>
+        <small>Roughness ${material.roughness.toFixed(2)} · Metalness ${material.metalness.toFixed(2)}</small>`;
+    }
     q('.dev-markers').hidden = mode !== 'lights';
     q('.dev-zoom').title = zoom > 1 ? 'Zoom out' : 'Zoom in';
     q('.dev-zoom').setAttribute('aria-label', q('.dev-zoom').title);
+    q('.dev-zoom svg path').setAttribute('d', 'm16 16 5 5M7 10.5h7' + (zoom > 1 ? '' : 'M10.5 7v7'));
     range.value = separation * 100;
   }
   function focus(id) {
@@ -474,13 +698,15 @@ export function open({ page, root, world, reduced, cue, leave }) {
     rotation = { all: 0.51, display: 0.86, keyboard: 0.28, coffee: -0.55, mouse: -0.55, books: 0.44,
       phone: 0.66, notebook: -0.35, plant: 0.42 }[id];
     elevation = { keyboard: 0.95, display: 0.21, all: 0.47, phone: 0.17, notebook: 0.72 }[id] ?? 0.55;
-    if (mode === 'lights') mode = 'wireframe';
+    if (mode === 'lights' && id !== 'all') mode = 'materials';
     update();
     cue(1);
   }
   for (const b of page.querySelectorAll('[data-shade]'))
     b.onclick = () => {
       mode = b.dataset.shade;
+      if (mode === 'parts') separation = 0.88;
+      if (mode === 'final' || mode === 'lights') separation = 0;
       if (mode === 'lights') {
         part = 'all';
         zoom = 1;
@@ -493,11 +719,20 @@ export function open({ page, root, world, reduced, cue, leave }) {
   for (const b of page.querySelectorAll('[data-part]')) b.onclick = () => focus(b.dataset.part);
   range.oninput = () => {
     separation = range.value / 100;
+    if (mode === 'final' && separation > 0) {
+      mode = 'parts';
+      update();
+    }
     dirty = true;
   };
   q('.dev-reset').onclick = () => {
-    separation = 0.77;
-    mode = 'wireframe';
+    separation = 0;
+    mode = 'final';
+    for (const light of assembly.lightLabels) {
+      light.preview.intensity = light.intensity;
+      light.marker.visible = light.line.visible = true;
+      light.node.setAttribute('aria-pressed', 'true');
+    }
     focus('all');
   };
   q('.dev-zoom').onclick = () => {
@@ -578,11 +813,17 @@ export function open({ page, root, world, reduced, cue, leave }) {
       projected.min.min(box.min);
       projected.max.max(box.max);
     }
-    for (const mesh of assembly.solid) {
-      if (!mesh.visible) continue;
+    function includeMesh(mesh) {
       mesh.updateMatrix();
       view.multiplyMatrices(rotationMatrix, mesh.matrix);
       include(piece.copy(mesh.geometry.boundingBox).applyMatrix4(view));
+    }
+    // Fit the tabletop from the start of reassembly so the camera settles
+    // even when the animation loop returns to idle on the very last frame.
+    if (mode === 'final' && part === 'all') assembly.tabletop.children.forEach(includeMesh);
+    for (const mesh of assembly.solid) {
+      if (!mesh.visible) continue;
+      includeMesh(mesh);
     }
     if (lights)
       for (const { point } of assembly.lightLabels) {
@@ -601,6 +842,10 @@ export function open({ page, root, world, reduced, cue, leave }) {
   update();
   return {
     key(e) {
+      if (!e.metaKey && !e.altKey && !e.ctrlKey && /^[1-5]$/.test(e.key)) {
+        if (!e.repeat) page.querySelectorAll('[data-shade]')[Number(e.key) - 1].click();
+        return;
+      }
       if (e.target === range) return;
       const dir = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 2, ArrowDown: -2 }[e.key];
       if (dir) {
@@ -617,28 +862,33 @@ export function open({ page, root, world, reduced, cue, leave }) {
         else leave();
         return;
       }
+      if (studio.wood.version !== woodVersion) {
+        woodVersion = studio.wood.version;
+        dirty = true;
+      }
       if (dirty) rest = now;
       const dt = clamp((now - last) / 1000, 0, 0.09);
       last = now;
       const w = innerWidth,
         h = innerHeight,
         lights = mode === 'lights';
-      if (!exit && reduced.matches && !dirty && camera.aspect === w / h) return;
       if (
         !exit &&
         !dirty &&
-        now - started > 2100 &&
         camera.aspect === w / h &&
-        Math.abs(amount - separation) < 0.00006 &&
-        Math.abs(yaw - rotation) + Math.abs(pitch - elevation) < 0.0001 &&
-        Math.abs(now - rest) > 1500
-      )
+        (reduced.matches || (
+          Math.abs(amount - separation) < 0.00006 &&
+          Math.abs(yaw - rotation) + Math.abs(pitch - elevation) < 0.0001 &&
+          Math.abs(now - rest) > 900
+        ))
+      ) {
+        if (!down) assembly.prepare(renderer, camera);
         return;
+      }
       dirty = false;
       const out = exit ? smoothstep(now - exitAt, 0, 720) : 0;
-      const begin = reduced.matches ? 1 : smoothstep(now - started, 0, 970);
       const response = reduced.matches ? 1 : 1 - Math.exp(-dt * 9);
-      const aim = lerp(separation * begin, 0, out);
+      const aim = lerp(separation, 0, out);
       amount = lerp(amount, aim, response);
       if (first && reduced.matches) amount = aim;
       assembly.set(mode, part, amount);
@@ -652,7 +902,8 @@ export function open({ page, root, world, reduced, cue, leave }) {
       renderer.setRenderTarget(null);
       renderer.setClearColor(0x010619, 0);
       renderer.clear();
-      renderer.render(assembly.scene, camera);
+      assembly.render(renderer, camera);
+      readout();
       if (lights) {
         const labels = [];
         for (const lamp of assembly.lightLabels) {

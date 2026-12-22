@@ -1,0 +1,351 @@
+/* Let the four dots, keys and notebook shortcut share a stable area as
+   mobile browser chrome moves. Keep the underlying wallpaper in place. */
+.ip-code {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: calc(6.7cqh + var(--safe-top)) 0 max(5.3cqh, var(--safe));
+  color: white;
+  background: linear-gradient(145deg, #14224782, #14163077 48%, #12183d66);
+  backdrop-filter: blur(27px) saturate(135%);
+  -webkit-backdrop-filter: blur(27px) saturate(135%);
+  visibility: hidden;
+  opacity: 0;
+  touch-action: manipulation;
+  transition:
+    opacity 0.24s,
+    visibility 0s 0.24s;
+  --pad-key: min(19.35cqw, 10.8cqh);
+}
+.ip-glass.ip-asking .ip-code {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.ip-glass.ip-asking .ip-lock {
+  opacity: 0;
+  translate: 0 -16%;
+  pointer-events: none;
+}
+.ip-question {
+  display: grid;
+  justify-items: center;
+  gap: min(1.3cqh, 2.4cqw);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+.ip-question > svg {
+  width: 5.9cqw;
+  height: 5.9cqw;
+  stroke-width: 2.25;
+  margin-bottom: 1cqh;
+}
+.ip-question strong {
+  font-size: 5.9cqw;
+  font-weight: 540;
+  letter-spacing: -0.025em;
+}
+.ip-question p {
+  font-size: 3.7cqw;
+  letter-spacing: -0.01em;
+}
+.ip-dots {
+  display: flex;
+  gap: 5.75cqw;
+  padding: 2.2cqh 0 0.75cqh;
+}
+.ip-dots i {
+  width: 3.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 max(1.3px, 0.35cqw) #fff;
+}
+.ip-dots .ip-filled {
+  background: white;
+}
+.ip-pad {
+  display: grid;
+  grid-template-columns: repeat(3, var(--pad-key));
+  gap: min(1.68cqh, 3.8cqw) 6.4cqw;
+}
+.ip-pad button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: var(--pad-key);
+  height: var(--pad-key);
+  border-radius: 50%;
+  font:
+    400 calc(var(--pad-key) * 0.48)/1 -apple-system,
+    BlinkMacSystemFont,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  background: linear-gradient(150deg, #ffffff47, #fbfbff2b);
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    inset 1px 0 1px #fff4,
+    inset 0 -1px 1px #ffffff63,
+    0 3px 8px #0809180c;
+  color: white;
+  transition:
+    scale 0.15s,
+    background-color 0.22s;
+  touch-action: manipulation;
+}
+.ip-pad button:last-child {
+  grid-column: 2;
+}
+.ip-pad small {
+  font-size: calc(var(--pad-key) * 0.13);
+  font-weight: 680;
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+  min-height: 1em;
+  line-height: 1.13;
+  margin-top: 0.14em;
+}
+.ip-pad button:last-child small {
+  display: none;
+}
+.ip-glass .ip-pad button:active {
+  scale: 0.94;
+  background-color: #ffffff63;
+  filter: none;
+  transition-duration: 0.065s;
+}
+.ip-code-actions {
+  display: flex;
+  justify-content: space-between;
+  width: 83%;
+  font-size: 4cqw;
+  font-weight: 550;
+}
+.ip-code-actions button {
+  min-height: 44px;
+  padding: 0 2cqw;
+  text-shadow: 0 1px 6px #0003;
+}
+.ip-lock-mark {
+  position: absolute;
+  top: calc(8.1% + var(--safe-top));
+  left: 47.5%;
+  width: 5%;
+  display: grid;
+  place-items: center;
+}
+.ip-lock-mark svg {
+  width: 100%;
+  height: auto;
+}
+.ip-lock-mark + .ip-clock {
+  top: calc(12% + var(--safe-top));
+}
+.ip-lock-mark[hidden] {
+  display: none;
+}
+.ip-glass .ip-code:focus-within button:focus:not(:focus-visible) {
+  outline: 0;
+}
+@media (hover: hover) {
+  .ip-pad button:hover {
+    background-color: #fff2;
+  }
+  .ip-code-actions button:hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ip-asking .ip-pad {
+    animation: ip-pad-in 0.37s cubic-bezier(0.17, 0.8, 0.23, 1);
+  }
+  @keyframes ip-pad-in {
+    from {
+      transform: translateY(6%) scale(0.96);
+      opacity: 0.45;
+    }
+  }
+  .ip-asking .ip-filled {
+    animation: ip-dot 0.22s;
+  }
+  @keyframes ip-dot {
+    50% {
+      transform: scale(1.21);
+    }
+  }
+  .ip-accepted .ip-question svg {
+    animation: ip-pop 0.3s;
+  }
+  @keyframes ip-pop {
+    50% {
+      transform: translateY(-4px) scale(1.25);
+    }
+  }
+}
+@media (max-height: 510px) {
+  .ip-lock-mark {
+    display: none;
+  }
+  .ip-code {
+    padding: 13cqh 3cqw 5cqh;
+    display: grid;
+    grid-template-columns: 43% 55%;
+    grid-template-rows: 1fr auto;
+    gap: 0 2%;
+    --pad-key: min(15cqw, 17cqh);
+  }
+  .ip-question {
+    align-self: end;
+    gap: 2.8cqh;
+  }
+  .ip-question strong {
+    font-size: 4.25cqw;
+  }
+  .ip-question p {
+    font-size: 3.3cqw;
+    max-width: 35cqw;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .ip-dots {
+    gap: 4cqw;
+  }
+  .ip-dots i {
+    width: 2.6cqw;
+  }
+  .ip-pad {
+    grid-column: 2;
+    grid-row: 1/3;
+    gap: 2.2cqh 2.3cqw;
+    justify-content: center;
+  }
+  .ip-code-actions {
+    width: 100%;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 3.6cqw;
+    margin-top: 2cqh;
+  }
+  .ip-code-actions button {
+    min-height: min(12cqh, 44px);
+  }
+}
+
+/* The visitor can tap the voice waveform to finish the spoken handoff. */
+.ip-speaking {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 1.35cqh;
+  width: min(39cqw, 42cqh);
+  height: min(9.4cqw, 8.3cqh);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 99px;
+  background: #020204;
+  color: white;
+  padding-inline: min(4.3cqw, 4cqh);
+  touch-action: manipulation;
+}
+.ip-speaking[hidden] {
+  display: none;
+}
+.ip-speaking svg {
+  width: min(4.55cqw, 5cqh);
+  height: auto;
+}
+.ip-speaking span {
+  display: flex;
+  height: 66%;
+  align-items: center;
+  gap: clamp(1px, 0.5cqw, 2px);
+}
+.ip-speaking i {
+  width: min(0.73cqw, 0.82cqh);
+  border-radius: 10px;
+  background: #ffaf55;
+  height: 100%;
+  transform-origin: center;
+  scale: 1 calc(0.18 + var(--level, 0.6) * 0.82);
+  transition: scale 0.075s linear;
+}
+.ip-speaking i:nth-child(1),
+.ip-speaking i:nth-child(7) {
+  height: 34%;
+  transition-delay: 0.05s;
+}
+.ip-speaking i:nth-child(3),
+.ip-speaking i:nth-child(6) {
+  height: 62%;
+  transition-delay: 0.1s;
+}
+.ip-speaking i:nth-child(2),
+.ip-speaking i:nth-child(5) {
+  height: 82%;
+  transition-delay: 0.03s;
+}
+.ip-status .ip-control {
+  touch-action: none;
+}
+@media (max-width: 590px), (max-height: 510px) {
+  .ip-status {
+    height: max(44px, 6.65cqh);
+  }
+  .ip-lock-mark {
+    top: calc(max(44px, 8.1%) + var(--safe-top));
+  }
+  .ip-lock-mark + .ip-clock {
+    top: calc(max(64px, 12%) + var(--safe-top));
+  }
+  .ip-glass {
+    --topbar: calc(max(44px, 6.65cqh) + var(--safe-top));
+  }
+  .ip-status .ip-control {
+    padding-inline: 2cqw;
+    margin-right: -2cqw;
+  }
+  .ip-actions {
+    bottom: calc(6.2% + 0.56 * var(--safe));
+  }
+  .ip-actions button {
+    width: max(44px, 13cqw);
+  }
+  .ip-hint {
+    bottom: calc(2.9% + var(--safe) * 0.6);
+  }
+  .ip-alert {
+    bottom: calc(19% + var(--safe) * 0.5);
+  }
+  .ip-hint:before {
+    content: '';
+    position: absolute;
+    inset: -10px -5px;
+  }
+}
+@media (max-height: 550px) {
+  .ip-lock-mark + .ip-clock {
+    top: 13%;
+  }
+  .ip-alert b {
+    font-size: 4.1cqh;
+  }
+  .ip-alert small {
+    font-size: 3.3cqh;
+  }
+  .ip-actions button {
+    width: 11cqh;
+  }
+  .ip-hint {
+    bottom: 5.5%;
+  }
+  .ip-alert {
+    bottom: 23%;
+  }
+}

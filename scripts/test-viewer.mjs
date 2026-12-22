@@ -58,7 +58,7 @@ export async function viewer(page, url) {
   await click('[data-filter=History]');
   assert.deepEqual(await ids(), ['debate', 'fingerprint']);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('charfi.projects.v1')));
-  assert.deepEqual(stored, { saved: ['fingerprint'], list: true }, 'Watch history should stay in this tab');
+  assert.deepEqual(stored, { saved: ['fingerprint'], list: true }, 'Keep watch history separate from layout preferences');
   await page.reload();
   await page.locator('#loader').waitFor({ state: 'hidden' });
   await click('[data-filter=Saved]');

@@ -1,13 +1,14 @@
+import { sketch } from './note-drawings.js';
 import { journalSketch } from './journal-sketch.js';
 
-const notes = [
+export const notes = [
   {
     name: 'About me',
     preview: 'Hi, I’m Mohamed.',
     title: 'Hi, I’m Mohamed.',
     paragraphs: [
       'When I like an app, I take it apart to see how it works. Usually I end up building my own.',
-      'I’ll happily spend a whole evening writing code to save myself thirty seconds.',
+      'I’ll happily spend a whole evening writing code to save myself thirty seconds. Then I’ll spend the next one making the button feel right.',
     ],
     illustration: `<div class="mc-note-signature"><img src="/images/room/charfi.png" alt="Charfi" width="388" height="180" draggable="false"></div>`,
     links: [
@@ -28,29 +29,46 @@ const notes = [
   },
   {
     name: 'Aura Home',
-    preview: 'My apartment in 3D',
-    title: 'My apartment in 3D',
+    preview: 'The donut lamp',
+    title: 'Which light is that?',
     paragraphs: [
-      'I made a miniature version of my apartment. I call it Aura Home.',
-      'When I tap the little lamp in the model, the real one lights up.',
+      'I know where the donut lamp is in my apartment. Why should I have to remember what I called it in an app?',
+      'So I drew my apartment in 3D. Now I tap the little lamp on the tablet and the real one lights up.',
     ],
-    illustration: `<svg class="mc-note-sketch" viewBox="0 0 172 76" aria-hidden="true">
-      <path d="M7 38 36 23l28 13-29 16ZM7 38l1 11 27 14 29-16V36M35 52v11M36 22v-9M28 27l3-8 10 1 3 8zM36 28v7m-4 1h8"/>
-      <path d="M69 30Q88 15 104 25m-6-8 7 8-10 2"/>
-      <path class="mc-note-shade" fill="#ffdf7a" d="M116 37l7-22q12-1 25 0l7 21q-17 2-39 1Z"/>
-      <path d="M135 38v22m-11 4q12-8 24 0-14 2-24 0Zm23-26v8"/>
-      <path d="M111 45l-7 6m11-3-4 9m45-12 9 6m-13-1 4 8"/>
-    </svg>`,
+    illustration: sketch.lamp,
     links: [['Open Aura Home', 'projects/aura']],
+  },
+  {
+    name: 'Aura Bot',
+    preview: 'One rule for my bots',
+    title: 'Nothing today? Good.',
+    paragraphs: [
+      'I wanted a secondhand Echo Dot. Checking three marketplaces every morning felt like a job for a bot.',
+      'The part I care about most is what happens on a bad day. No good listings, no message. I get my morning back.',
+    ],
+    illustration: sketch.ping,
+    links: [['Open Aura Bot', 'projects/bot'], ['Check my phone', 'iphone']],
+  },
+  {
+    name: 'On my mind',
+    preview: 'An Echo Dot for Aura',
+    title: 'What if Aura could hear me?',
+    paragraphs: [
+      'I want to take apart an Echo Dot and see how much of it I can reuse for my own home assistant.',
+      'A little test I’d like to try while I’m cooking. Hands full, phone in the other room. “Aura, turn on the donut lamp.”',
+    ],
+    illustration: sketch.speaker,
+    links: [['See the apartment', 'projects/aura']],
   },
   {
     name: 'Back at EPFL',
     preview: 'From Java to robotics',
-    title: 'My first year at EPFL',
+    title: 'Pong with a real paddle',
     paragraphs: [
-      'In my first semester I wrote a Java library for secret messages. A few months later, I was laying railway tracks across Switzerland in a two-player game.',
-      'By my second year, I was playing Pong with a real robot as my paddle.',
+      'In my first semester I was writing a Java library for secret messages. By my second year, I was working on a game for rehabilitation.',
+      'The paddle was a little robot. Move it across the table with your hand and you could return a serve on screen.',
     ],
+    illustration: sketch.pong,
     links: [['See my EPFL projects', 'projects/category/epfl']],
   },
 ];
@@ -118,6 +136,11 @@ export function mountNotes(host, navigate) {
       return;
     }
     selected = index;
+    if (list.scrollWidth > list.clientWidth) {
+      const rect = buttons[index].getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      list.scrollLeft += Math.min(0, rect.left - bounds.left - 6) + Math.max(0, rect.right - bounds.right + 6);
+    }
     title.textContent = note.name;
     page.innerHTML = `<div class="mc-note-content">
       <div class="mc-note-place">Lausanne, Switzerland</div>
@@ -221,6 +244,8 @@ export function mountNotes(host, navigate) {
 const email = 'mohamedcharfi@icloud.com';
 const external = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3H4m9 0v9"/></svg>';
 const icons = {
+  iphone:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1" width="14" height="22" rx="3"/><path d="M10 4h4m-5 16h6"/></svg>',
   developer:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 10L3 7m9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>',
   contact:

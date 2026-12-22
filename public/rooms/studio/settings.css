@@ -1,6 +1,6 @@
 .mx-window[data-window='settings'] {
   --width: 535px;
-  --height: 399px;
+  --height: 448px;
   background: #f6f6f8;
 }
 [data-window='settings'] .mx-title {
@@ -88,6 +88,32 @@
   box-shadow:
     inset 0 1px 1px #fff6,
     inset 0 0 0 1px #0001;
+}
+.pref-memory {
+  background: linear-gradient(#888f9d, #505965);
+}
+.pref-confirm {
+  border-top: 1px solid #8883;
+  padding: 12px 0;
+}
+.pref-confirm p {
+  line-height: 1.45;
+  margin: 6px 0 14px;
+}
+.pref-confirm > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pref-confirm .pref-clean {
+  margin-left: 0;
+}
+#mac [data-window=settings] .pref-confirm .pref-erase {
+  background: #c52923;
+  color: #fff;
+}
+#mac [data-window=settings] .pref-confirm .pref-erase:hover {
+  background: #a52420;
 }
 .pref-size {
   background: linear-gradient(#5acaff, #0073ff);

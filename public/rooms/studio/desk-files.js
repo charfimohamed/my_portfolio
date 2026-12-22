@@ -1,3 +1,4 @@
+import { recall, store } from './visit.js';
 import { appIcons } from './app-icons.js';
 
 // Use the same artwork as Finder and the Dock on both the physical and full-screen desktop.
@@ -22,6 +23,16 @@ export function mountFiles(area, open) {
   area.append(rect);
   const selected = new Set();
   const positions = new Map();
+  const saved = recall('positions');
+  for (const item of buttons) {
+    const point = saved?.[item.dataset.launch];
+    if (Number.isFinite(point?.x) && Number.isFinite(point?.y)) positions.set(item, point);
+  }
+  function rememberPositions() {
+    store('positions', Object.fromEntries(
+      Array.from(positions, ([button, { x, y }]) => [button.dataset.launch, { x, y }]),
+    ));
+  }
   let pointer,
     moved = false,
     size = 68,
@@ -58,6 +69,7 @@ export function mountFiles(area, open) {
   }
   const cleanUp = () => {
     positions.clear();
+    rememberPositions();
     layout();
   };
   const setSize = (px) => {
@@ -130,6 +142,7 @@ export function mountFiles(area, open) {
         b.style.translate = '';
         positions.set(b, { x: (x + shift.x) / Math.max(width, 1), y: (y + shift.y) / Math.max(height, 1) });
       }
+      rememberPositions();
       layout();
     }
     pointer = null;

@@ -60,8 +60,8 @@ function instrument(context, felt) {
   return buffer;
 }
 
-export function createAmbience() {
-  let context, mix, strings, piano;
+export function createAmbience(atmosphere) {
+  let context, mix, strings, piano, weather;
   let enabled = false, talking = false;
   let scene = score.intro, step = 0;
   let noteTimer, sleepTimer, releaseTimer, accent;
@@ -125,6 +125,7 @@ export function createAmbience() {
   function update() {
     clearTimeout(noteTimer);
     clearTimeout(sleepTimer);
+    weather?.(enabled && !document.hidden && context.state !== 'closed');
     if (context.state === 'closed') return;
     if (document.hidden) {
       sleep();
@@ -159,6 +160,7 @@ export function createAmbience() {
         mix.connect(context.destination);
         strings = instrument(context, false);
         piano = instrument(context, true);
+        weather = atmosphere?.(context, mix);
         voices.clear();
       }
       enabled = true;
